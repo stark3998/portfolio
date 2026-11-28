@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -8,21 +7,6 @@ import { JsonLd } from "@/components/JsonLd";
 import { getSiteGraph } from "@/lib/structuredData";
 import { OG_IMAGE } from "@/lib/seo";
 import { PERSON_NAME, SITE_URL, X_HANDLE } from "@/lib/profile";
-
-/* Self-hosted at build time by next/font: no request to Google at runtime. */
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-source-serif",
-  display: "swap",
-});
 
 const DEFAULT_TITLE = "Jatin Madan — Enterprise AI Security & Microsoft Entra Identity";
 const DEFAULT_DESCRIPTION =
@@ -76,12 +60,10 @@ export const metadata: Metadata = {
     : {}),
 };
 
+/* Light only: one theme colour, and no dark scheme for the browser to apply. */
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f4f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b131e" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#ffffff",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -90,7 +72,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-US" className={`${archivo.variable} ${sourceSerif.variable}`}>
+    // data-scroll-behavior: Next.js turns the CSS smooth scrolling off while it scrolls a new page
+    // into place, so navigations jump to the top at once (and shared elements land in view).
+    <html lang="en-US" data-scroll-behavior="smooth">
       <head>
         <link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="Jatin Madan: writing (RSS)" />
         <JsonLd data={getSiteGraph(SITE_URL, `${SITE_URL}${OG_IMAGE.url}`)} />

@@ -70,6 +70,10 @@ const nextConfig: NextConfig = {
   // container image (Dockerfile). Pages that show posts render on request from Cosmos DB.
   output: "standalone",
   poweredByHeader: false,
+  experimental: {
+    // React <ViewTransition> for page transitions (src/components/PageTransition.tsx, Morph.tsx).
+    viewTransition: true,
+  },
   images: {
     // Images are served as they are: no optimizer, and no sharp at runtime.
     unoptimized: true,

@@ -1,13 +1,13 @@
 /*
- * Code highlighting for blog posts, in the site's "Credential" palette. Token classes are Pygments
+ * Code highlighting for blog posts, in the site's palette. Token classes are Pygments
  * 2.21.0's (the version the Blog Writer server renderer pins): HtmlFormatter(nowrap=True) classes
  * (k, nf, s2, ...) inside <pre class="highlight"><code class="language-x">, the shape
  * docs/v2/article-dialect.md specifies. Only classes the sanitizer profile allows on <span>
  * (^[a-z]{1,3}[0-9]?$) are listed. Legacy posts' codehilite blocks are rewritten to
  * <pre class="highlight"> when loaded.
  *
- * Light and dark (prefers-color-scheme) use the same token groups; every colour has at least
- * 4.5:1 contrast on its code background (--code-bg in globals.css), whitespace markers excepted.
+ * Light only. Every colour has at least 4.5:1 contrast on the code background (--code-bg in
+ * globals.css, #f4f6f5), whitespace markers excepted.
  */
 
 .blog-content pre.highlight {
@@ -28,28 +28,6 @@
   --tok-deleted-bg: #f8e9eb;
   --tok-inserted: #0a5545;
   --tok-inserted-bg: #e1ede7;
-}
-
-@media (prefers-color-scheme: dark) {
-  .blog-content pre.highlight {
-    --tok-comment: #8b9aa6;
-    --tok-preproc: #d7b56d;
-    --tok-keyword: #7ad6b6;
-    --tok-type: #8cc4f0;
-    --tok-string: #f2a3ac;
-    --tok-escape: #f0c36d;
-    --tok-number: #e2b45c;
-    --tok-builtin: #7ad6b6;
-    --tok-decorator: #c9b3f5;
-    --tok-variable: #c9b3f5;
-    --tok-operator: #a5b2bd;
-    --tok-space: #4b5b6b;
-    --tok-strong: #eef2ee;
-    --tok-deleted: #ffb4bd;
-    --tok-deleted-bg: #3a1820;
-    --tok-inserted: #9ee6c9;
-    --tok-inserted-bg: #12322d;
-  }
 }
 
 /* Comments */

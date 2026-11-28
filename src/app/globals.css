@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 /* ==========================================================================
- * Jatin Madan: design system ("Credential")
+ * Jatin Madan: design system
  *
- * The visual language of security printing (passports, certificates,
- * banknotes) for an identity and AI-security architect: a sage "security
- * paper" ground, Prussian ink, and one guilloche green. The guilloche seal
- * in the home hero is the single decorative element; everything else is
- * typography and structure.
+ * Light only. White paper, Prussian ink, one seal green. Typography and
+ * whitespace carry the page; cards appear only for things you can open (work,
+ * posts, topics), and shadows only on the work. The one ornament left from the
+ * earlier "Credential" system is the guilloche microprint around the monogram
+ * in the identity strip.
  *
- *   Archivo (variable, width axis)  display and interface
- *   Source Serif 4                  reading text
- *   system monospace                code only
+ *   System UI sans   everything (SF Pro on Apple devices, Segoe UI Variable on
+ *                    Windows): no web fonts to load, nothing to swap
+ *   ui-monospace     code only
  *
- * Tokens are CSS custom properties that flip with prefers-color-scheme.
- * Tailwind utilities read them directly (@theme inline), so a subtree can
- * re-theme itself by redefining the properties (see .theme-ink).
+ * Tokens are CSS custom properties; Tailwind utilities read them through
+ * @theme inline (bg-paper, text-ink-muted, border-rule, ...).
  * ========================================================================== */
 
 @theme inline {
   --color-paper: var(--paper);
   --color-raised: var(--raised);
   --color-sunken: var(--sunken);
+  --color-mist: var(--mist);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-rule: var(--rule);
@@ -36,87 +36,58 @@
   --color-caution-wash: var(--caution-wash);
 
   --font-display: var(--ff-display);
-  --font-ui: var(--ff-display);
-  --font-serif: var(--ff-serif);
+  --font-ui: var(--ff-sans);
+  --font-sans: var(--ff-sans);
   --font-mono: var(--ff-mono);
 }
 
 /* ------------------------------------------------------------------ *
- * Palette and type stacks
+ * Palette, type stacks, shape and motion
+ * Every text colour passes WCAG AA on white and on mist:
+ *   ink 14.9:1, ink-muted 6.2:1, seal 6.4:1 (on white).
  * ------------------------------------------------------------------ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  --paper: #f1f4f1; /* sage security paper */
-  --raised: #fafbf9;
-  --sunken: #e7ece8;
+  --paper: #ffffff;
+  --raised: #ffffff;
+  --mist: #f4f6f5; /* quiet bands and insets: the old sage paper, almost white */
+  --sunken: var(--mist);
   --ink: #13233b; /* Prussian ink */
-  --ink-muted: #4a5868;
-  --rule: #d3dad5;
-  --rule-strong: #7d8b85;
-  --seal: #0d6b58; /* guilloche green */
+  --ink-muted: #556270;
+  --rule: #e3e8e5;
+  --rule-strong: #c3ccc7;
+  --seal: #0d6b58; /* the one accent: links, focus, verified and live signals */
   --seal-strong: #0a5545;
-  --seal-wash: #e1ede7;
+  --seal-wash: #e7f2ed;
   --on-seal: #ffffff;
   --alert: #a3263a;
   --alert-wash: #f8e9eb;
-  --caution: #8a5a06;
-  --caution-wash: #f6eddc;
+  --caution: #845605;
+  --caution-wash: #f8f0e1;
 
-  --ff-display: var(--font-archivo), "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ff-serif: var(--font-source-serif), "Source Serif 4", ui-serif, Georgia, "Times New Roman", serif;
-  --ff-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ff-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --ff-display:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --ff-mono: ui-monospace, "Cascadia Code", "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 10px;
+  /* Radius follows hierarchy: chips < images < posts < work and the identity strip. */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+
+  /* Ink-tinted, two-layer shadows: used on the work cards only. */
+  --shadow-rest: 0 1px 2px rgb(19 35 59 / 0.05), 0 12px 32px -18px rgb(19 35 59 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(19 35 59 / 0.06), 0 28px 56px -24px rgb(19 35 59 / 0.32);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
   --header-h: 4rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b131e;
-    --raised: #111c2a;
-    --sunken: #08101a;
-    --ink: #e6ece7;
-    --ink-muted: #a5b2bd;
-    --rule: #223144;
-    --rule-strong: #56687c;
-    --seal: #62cba9;
-    --seal-strong: #8fdcc2;
-    --seal-wash: #12322d;
-    --on-seal: #08131a;
-    --alert: #f08a97;
-    --alert-wash: #3a1820;
-    --caution: #e2b45c;
-    --caution-wash: #33270f;
-  }
-}
-
-/* An inverted ink band (the featured-work band). Everything inside reads the
- * same tokens, so utilities and components need no special cases. */
-.theme-ink {
-  --paper: #13233b;
-  --raised: #1a2d48;
-  --sunken: #0f1c30;
-  --ink: #eef2ee;
-  --ink-muted: #b4c0cb;
-  --rule: #2c4060;
-  --rule-strong: #5c7190;
-  --seal: #7ad6b6;
-  --seal-strong: #a5e6cf;
-  --seal-wash: #1c3a44;
-  --on-seal: #0b1a24;
-  background-color: var(--paper);
-  color: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  .theme-ink {
-    --paper: #101d30;
-    --raised: #16263d;
-    border-block: 1px solid var(--rule);
-  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -137,19 +108,14 @@
   }
 
   body {
-    font-family: var(--ff-serif);
+    font-family: var(--ff-sans);
     font-size: 1.0625rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-kerning: normal;
+    font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
-  }
-
-  @media (min-width: 64rem) {
-    body {
-      font-size: 1.125rem;
-    }
   }
 
   h1,
@@ -176,7 +142,7 @@
   :focus-visible {
     outline: 2px solid var(--seal);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: 4px;
   }
 
   code,
@@ -189,86 +155,71 @@
 
 /* ------------------------------------------------------------------ *
  * Type roles
- * Scale: a 1.25 ratio on an 18px reading size, fluid between 360px and
- * 1440px viewports. Archivo carries display and interface text; its width
- * axis widens with the size, so the name reads like a credential.
+ * A 1.25 scale on a 17px text size, fluid between 360px and 1440px
+ * viewports. Weight and tracking tighten as the size grows, so the name
+ * reads as one shape.
  * ------------------------------------------------------------------ */
 @layer components {
   .t-display {
     font-family: var(--ff-display);
-    font-size: clamp(2.875rem, 1.6rem + 5.6vw, 6.75rem);
-    font-weight: 640;
-    font-variation-settings: "wdth" 104;
-    line-height: 0.94;
-    letter-spacing: -0.035em;
-  }
-
-  @media (min-width: 40rem) {
-    .t-display {
-      font-variation-settings: "wdth" 125;
-    }
+    font-size: clamp(3.25rem, 1.6rem + 7.4vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.92;
+    letter-spacing: -0.052em;
   }
 
   .t-h1 {
     font-family: var(--ff-display);
-    font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
-    font-weight: 640;
-    font-variation-settings: "wdth" 118;
-    line-height: 1.02;
-    letter-spacing: -0.028em;
+    font-size: clamp(2.25rem, 1.55rem + 2.9vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.036em;
   }
 
   .t-h2 {
     font-family: var(--ff-display);
     font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
-    font-weight: 620;
-    font-variation-settings: "wdth" 116;
-    line-height: 1.08;
-    letter-spacing: -0.022em;
+    font-weight: 680;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 
   .t-h3 {
     font-family: var(--ff-display);
     font-size: clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem);
-    font-weight: 600;
-    font-variation-settings: "wdth" 104;
+    font-weight: 640;
     line-height: 1.25;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.016em;
   }
 
   .t-h4 {
     font-family: var(--ff-display);
     font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.005em;
-  }
-
-  .t-lede {
-    font-family: var(--ff-serif);
-    font-size: clamp(1.25rem, 1.08rem + 0.75vw, 1.625rem);
-    font-weight: 400;
-    line-height: 1.38;
+    font-weight: 640;
+    line-height: 1.35;
     letter-spacing: -0.008em;
   }
 
+  .t-lede {
+    font-size: clamp(1.1875rem, 1.04rem + 0.62vw, 1.5rem);
+    font-weight: 420;
+    line-height: 1.42;
+    letter-spacing: -0.014em;
+  }
+
   .t-ui {
-    font-family: var(--ff-display);
     font-size: 0.9375rem;
     line-height: 1.45;
   }
 
   .t-label {
-    font-family: var(--ff-display);
     font-size: 0.8125rem;
-    font-weight: 500;
+    font-weight: 560;
     line-height: 1.35;
-    letter-spacing: 0.01em;
     color: var(--ink-muted);
   }
 
   .t-meta {
-    font-family: var(--ff-display);
     font-size: 0.875rem;
     line-height: 1.45;
     color: var(--ink-muted);
@@ -288,38 +239,23 @@
    * ---------------------------------------------------------------- */
   .page-container {
     width: 100%;
-    max-width: 76rem;
+    max-width: 74rem;
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 4vw, 3rem);
+    padding-inline: clamp(1.25rem, 5vw, 3rem);
   }
 
   .section {
-    padding-block: clamp(3.25rem, 2.4rem + 3.4vw, 5.5rem);
+    padding-block: clamp(3.5rem, 2.4rem + 4vw, 6rem);
     scroll-margin-top: var(--header-h);
   }
 
-  .section-rule {
-    border-top: 1px solid var(--rule);
-  }
-
-  /* Margin heads: the section heading sits in a narrow left column and
-   * stays in view while its content scrolls, like a briefing document. */
-  .section-grid {
-    display: grid;
-    gap: 2rem;
-  }
-
-  @media (min-width: 64rem) {
-    .section-grid {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-      gap: 4rem;
-    }
-
-    .section-head {
-      position: sticky;
-      top: calc(var(--header-h) + 2rem);
-      align-self: start;
-    }
+  /* A section heading row: the title and its short intro on the left, a "see all" link on the right. */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
   }
 
   /* ---------------------------------------------------------------- *
@@ -331,24 +267,24 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0.625rem 1.125rem;
+    padding: 0.625rem 1.25rem;
     border: 1px solid transparent;
-    border-radius: var(--radius);
-    font-family: var(--ff-display);
+    border-radius: 999px;
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.2;
+    letter-spacing: -0.005em;
     text-decoration: none;
     white-space: nowrap;
     transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease;
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
   }
 
   .btn-primary {
-    background-color: var(--seal);
-    color: var(--on-seal);
+    background-color: var(--ink);
+    color: var(--paper);
   }
 
   .btn-primary:hover {
@@ -356,19 +292,25 @@
   }
 
   .btn-secondary {
-    border-color: var(--ink);
+    border-color: var(--rule-strong);
+    background-color: var(--paper);
     color: var(--ink);
   }
 
   .btn-secondary:hover {
-    background-color: var(--ink);
-    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .btn-sm {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.875rem;
   }
 
   .link {
     color: inherit;
     text-decoration-line: underline;
-    text-decoration-color: color-mix(in oklab, var(--seal) 60%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--seal) 55%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
     transition: text-decoration-color 0.15s ease;
@@ -395,7 +337,6 @@
 
   .link-seal {
     color: var(--seal);
-    font-family: var(--ff-display);
     font-weight: 600;
     text-decoration-line: underline;
     text-decoration-color: transparent;
@@ -416,6 +357,19 @@
     flex-shrink: 0;
   }
 
+  /* A card whose title link covers the whole card; other links in it sit above the cover. */
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .above-card-link {
+    position: relative;
+    z-index: 1;
+  }
+
   /* ---------------------------------------------------------------- *
    * Surfaces and lists
    * ---------------------------------------------------------------- */
@@ -425,6 +379,11 @@
     border-radius: var(--radius-lg);
   }
 
+  .inset {
+    background-color: var(--mist);
+    border-radius: var(--radius-xl);
+  }
+
   .ruled-list > * + * {
     border-top: 1px solid var(--rule);
   }
@@ -432,15 +391,19 @@
   .tag {
     display: inline-flex;
     align-items: center;
-    padding: 0.0625rem 0.5rem;
-    border: 1px solid var(--rule);
+    padding: 0.125rem 0.625rem;
     border-radius: 999px;
-    font-family: var(--ff-display);
-    font-size: 0.75rem;
-    font-weight: 500;
+    background-color: var(--mist);
+    font-size: 0.78125rem;
+    font-weight: 520;
     line-height: 1.6;
     color: var(--ink-muted);
     white-space: nowrap;
+  }
+
+  .tag-seal {
+    background-color: var(--seal-wash);
+    color: var(--seal-strong);
   }
 
   /* Native disclosure. The summary carries two labels so it says what
@@ -452,7 +415,6 @@
     min-height: 2.25rem;
     cursor: pointer;
     list-style: none;
-    font-family: var(--ff-display);
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--seal);
@@ -501,10 +463,12 @@
     content: "";
     position: absolute;
     left: 0.125rem;
-    top: 0.78em;
-    width: 0.4rem;
-    height: 1px;
-    background-color: var(--rule-strong);
+    top: 0.72em;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 999px;
+    background-color: var(--seal);
+    opacity: 0.7;
   }
 
   .skip-link {
@@ -513,10 +477,9 @@
     top: -4rem;
     z-index: 100;
     padding: 0.625rem 1rem;
-    border-radius: var(--radius);
+    border-radius: 999px;
     background-color: var(--ink);
     color: var(--paper);
-    font-family: var(--ff-display);
     font-weight: 600;
   }
 
@@ -525,64 +488,260 @@
   }
 
   /* ---------------------------------------------------------------- *
-   * Guilloche seal (home hero). Bands are separate SVG layers so the
-   * load animation only rotates composited layers; they settle into
-   * register once. Static when the visitor prefers reduced motion.
+   * Topic navigation (blog index, topic hubs, Ignite 2026): links that
+   * filter by moving to the hub. The current one is filled.
    * ---------------------------------------------------------------- */
-  .rosette {
+  .topic-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    color: var(--ink);
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .topic-nav a:hover {
+    border-color: var(--ink);
+  }
+
+  .topic-nav a[aria-current="page"] {
+    border-color: var(--ink);
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .topic-nav .count {
+    font-size: 0.8125rem;
+    font-weight: 520;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic-nav a[aria-current="page"] .count {
+    color: color-mix(in oklab, var(--paper) 78%, transparent);
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Identity strip: the monogram inside a guilloche microprint ring.
+   * ---------------------------------------------------------------- */
+  .monogram {
     position: relative;
-    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 4.25rem;
+    height: 4.25rem;
     color: var(--seal);
   }
 
-  .rosette > svg {
+  .monogram > svg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    overflow: visible;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .rosette {
-      animation: rosette-fade 1.2s ease-out both;
+  .monogram > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.875rem;
+    height: 2.875rem;
+    border-radius: 999px;
+    background-color: var(--seal-wash);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--seal-strong);
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Work cards: the screenshot sits in a mist mat like a print, with
+   * the live address under it. The only shadows on the site.
+   * ---------------------------------------------------------------- */
+  .work-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-xl);
+    background-color: var(--raised);
+    box-shadow: var(--shadow-rest);
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out),
+      border-color 0.35s var(--ease-out);
+  }
+
+  .work-card:hover,
+  .work-card:focus-within {
+    border-color: var(--rule-strong);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-4px);
+  }
+
+  .work-shot {
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background-color: var(--paper);
+  }
+
+  .work-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  .work-card:hover .work-shot img {
+    transform: scale(1.025);
+  }
+
+  /* Post cards: flat until hovered. */
+  .post-card {
+    position: relative;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    background-color: var(--raised);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .post-card:hover,
+  .post-card:focus-within {
+    border-color: var(--rule-strong);
+    box-shadow: 0 10px 28px -20px rgb(19 35 59 / 0.35);
+  }
+
+  .post-card:hover .card-title,
+  .post-card:focus-within .card-title {
+    text-decoration-line: underline;
+    text-decoration-color: var(--seal);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .work-card,
+    .work-shot img {
+      transition: none;
     }
 
-    .rosette > .rosette-cw,
-    .rosette > .rosette-ccw {
-      animation: rosette-settle-cw 2.4s cubic-bezier(0.16, 0.84, 0.3, 1) both;
-    }
-
-    .rosette > .rosette-ccw {
-      animation-name: rosette-settle-ccw;
+    .work-card:hover,
+    .work-card:focus-within,
+    .work-card:hover .work-shot img {
+      transform: none;
     }
   }
 }
 
-@keyframes rosette-fade {
+/* ------------------------------------------------------------------ *
+ * Scroll-driven reveal for the work: each screenshot rises into place as
+ * it enters the viewport. CSS only; browsers without scroll timelines,
+ * and visitors who prefer reduced motion, see it in place from the start.
+ * ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes reveal-rise {
   from {
-    opacity: 0;
+    opacity: 0.001;
+    transform: translateY(2.5rem) scale(0.965);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes rosette-settle-cw {
-  from {
-    transform: rotate(-28deg);
-  }
+/* ------------------------------------------------------------------ *
+ * Page transitions (React <ViewTransition>, View Transitions API).
+ *
+ * - .vt-page-out / .vt-page-in: the page you leave fades out, the one you
+ *   open rises a few pixels as it fades in (src/components/PageTransition).
+ *   The header stays put.
+ * - .vt-morph: a shared element (a post's title and image, a work
+ *   screenshot) travels from the card you clicked to where it lands.
+ * Browsers without the API navigate as before; reduced motion turns every
+ * animation off.
+ * ------------------------------------------------------------------ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.vt-page-out) {
+  animation: 160ms var(--ease-in) both vt-fade-out;
+}
+
+::view-transition-new(.vt-page-in) {
+  animation: 340ms var(--ease-out) 90ms both vt-rise-in;
+}
+
+::view-transition-group(.vt-morph) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+::view-transition-old(.vt-morph),
+::view-transition-new(.vt-morph) {
+  animation-duration: 460ms;
+}
+
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@keyframes vt-fade-out {
   to {
-    transform: rotate(0deg);
+    opacity: 0;
   }
 }
 
-@keyframes rosette-settle-ccw {
+@keyframes vt-rise-in {
   from {
-    transform: rotate(28deg);
+    opacity: 0;
+    transform: translateY(0.75rem);
   }
-  to {
-    transform: rotate(0deg);
+}
+
+/* Full page loads between pages of the site (links inside article HTML):
+   the browser's own cross-document crossfade. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -616,16 +775,17 @@
 
 /* ------------------------------------------------------------------ *
  * Articles: sanitized Blog Writer HTML (the article dialect)
- * Source Serif at a reading size on a ~68-character measure, Archivo
- * headings, and the dialect's code, callouts, tables, diagrams,
- * footnote citations and the employer disclaimer that can end the body.
- * Code token colours live in src/app/blog/[slug]/pygments.css.
+ * The system sans at a reading size on a ~68-character measure, with the
+ * dialect's code, callouts, tables, diagrams, footnote citations and the
+ * employer disclaimer that can end the body. Code token colours live in
+ * src/app/blog/[slug]/pygments.css. The footnotes are lifted out of the
+ * HTML and rendered as References (src/lib/references.ts); the rules for
+ * section.footnotes below only apply if that ever fails.
  * ------------------------------------------------------------------ */
 .blog-content {
-  --code-bg: #eef2ef;
+  --code-bg: #f4f6f5;
   --code-ink: #13233b;
-  max-width: 42.5rem;
-  font-family: var(--ff-serif);
+  max-width: 42rem;
   font-size: 1.125rem;
   line-height: 1.72;
   color: var(--ink);
@@ -638,15 +798,8 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .blog-content {
-    --code-bg: #0e1925;
-    --code-ink: #dfe6ee;
-  }
-}
-
 .blog-content p {
-  margin: 0 0 1.15em;
+  margin: 0 0 1.2em;
 }
 
 .blog-content h1,
@@ -660,26 +813,25 @@
 
 .blog-content h1,
 .blog-content h2 {
-  margin: 2.2em 0 0.6em;
+  margin: 2.3em 0 0.6em;
   font-size: 1.45em;
-  font-weight: 620;
-  font-variation-settings: "wdth" 110;
+  font-weight: 680;
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.024em;
 }
 
 .blog-content h3 {
   margin: 1.8em 0 0.5em;
   font-size: 1.15em;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.3;
-  letter-spacing: -0.008em;
+  letter-spacing: -0.014em;
 }
 
 .blog-content h4 {
   margin: 1.6em 0 0.4em;
   font-size: 1em;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.35;
 }
 
@@ -689,14 +841,15 @@
 
 .blog-content h2[id],
 .blog-content h3[id],
-.blog-content li[id] {
+.blog-content li[id],
+.blog-content sup a[id] {
   scroll-margin-top: calc(var(--header-h) + 2rem);
 }
 
 .blog-content a {
   color: inherit;
   text-decoration-line: underline;
-  text-decoration-color: color-mix(in oklab, var(--seal) 60%, transparent);
+  text-decoration-color: color-mix(in oklab, var(--seal) 55%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -712,7 +865,7 @@
 
 .blog-content ul,
 .blog-content ol {
-  margin: 0 0 1.15em;
+  margin: 0 0 1.2em;
   padding-left: 1.4em;
 }
 
@@ -753,7 +906,6 @@
   padding: 0.1em 0 0.1em 1.25em;
   border-left: 3px solid var(--seal);
   color: var(--ink-muted);
-  font-style: italic;
 }
 
 .blog-content blockquote > :last-child {
@@ -769,7 +921,7 @@
 .blog-content img {
   max-width: 100%;
   height: auto;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
 }
 
 .blog-content figure {
@@ -778,12 +930,11 @@
 
 .blog-content figcaption {
   margin-top: 0.6em;
-  font-family: var(--ff-display);
   font-size: 0.8em;
   color: var(--ink-muted);
 }
 
-/* Diagrams are rendered on white: keep them on a white sheet in either scheme. */
+/* Diagrams are rendered on white: keep them on a white sheet. */
 .blog-content figure.mermaid {
   padding: 1rem;
   border: 1px solid var(--rule);
@@ -801,7 +952,7 @@
   padding: 0.08em 0.35em;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background-color: var(--sunken);
+  background-color: var(--mist);
   font-family: var(--ff-mono);
   font-size: 0.84em;
   overflow-wrap: anywhere;
@@ -837,7 +988,6 @@
 .blog-content table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--ff-display);
   font-size: 0.8125em;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -853,7 +1003,7 @@
 
 .blog-content th {
   border-bottom-color: var(--rule-strong);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ink);
 }
 
@@ -867,7 +1017,7 @@
   padding: 1rem 1.25rem;
   border-left: 3px solid var(--rule-strong);
   border-radius: 0 var(--radius) var(--radius) 0;
-  background-color: var(--raised);
+  background-color: var(--mist);
   font-size: 0.95em;
 }
 
@@ -885,7 +1035,7 @@
   background-color: var(--caution-wash);
 }
 
-/* Footnote citations: [n] markers in the text, the list at the end. */
+/* Footnote citations: [n] markers in the text, linked to the References list. */
 .blog-content sup.footnote-ref {
   font-size: 0.68em;
   line-height: 0;
@@ -895,14 +1045,18 @@
 .blog-content a.footnote-backref {
   padding: 0 0.1em;
   color: var(--seal);
-  font-family: var(--ff-display);
-  font-weight: 600;
+  font-weight: 650;
   text-decoration: none;
 }
 
 .blog-content sup.footnote-ref a:hover,
 .blog-content a.footnote-backref:hover {
   text-decoration: underline;
+}
+
+.blog-content sup.footnote-ref a:target {
+  border-radius: 3px;
+  background-color: var(--seal-wash);
 }
 
 .blog-content hr.footnotes-sep {
@@ -916,12 +1070,11 @@
 }
 
 .blog-content section.footnotes::before {
-  content: "Sources";
+  content: "References";
   display: block;
   margin-bottom: 0.75rem;
-  font-family: var(--ff-display);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ink);
 }
 
@@ -937,17 +1090,12 @@
   overflow-wrap: anywhere;
 }
 
-.blog-content li.footnote-item:target {
-  background-color: var(--seal-wash);
-}
-
 /* The employer disclaimer Blog Writer can append: <hr><p><em>…</em></p> at the very end. */
 .blog-content > hr:has(+ p:last-child > em:only-child) {
   margin: 3em 0 1.25em;
 }
 
 .blog-content > hr + p:last-child:has(> em:only-child) {
-  font-family: var(--ff-display);
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--ink-muted);
@@ -962,26 +1110,32 @@
   display: none;
 }
 
+/* References: the post's footnotes, lifted out of the HTML (src/lib/references.ts). */
+.references li:target {
+  border-radius: var(--radius);
+  background-color: var(--seal-wash);
+  box-shadow: 0 0 0 0.5rem var(--seal-wash);
+}
+
 /* ------------------------------------------------------------------ *
  * Frontier Threat Defense source documents (/ai/frontier-threat-defense-*)
  * rendered natively. Their stylesheet is generated by
- * scripts/build-ftd-native.mjs and hard-codes light surfaces, so the
- * document always renders as a light sheet; these overrides (doubled
- * class, to outrank the generated rules) move it onto the site's ink and
- * type. Its own variable names happen to match ours (--ink, --paper):
- * inside .ftd-doc they mean the document's colours.
+ * scripts/build-ftd-native.mjs and hard-codes light surfaces; these
+ * overrides (doubled class, to outrank the generated rules) move it onto
+ * the site's ink and type. Its own variable names happen to match ours
+ * (--ink, --paper): inside .ftd-doc they mean the document's colours.
  * ------------------------------------------------------------------ */
 .ftd-doc.ftd-doc {
   color-scheme: light;
   --serif: var(--ff-display);
-  --sans: var(--ff-display);
+  --sans: var(--ff-sans);
   --mono: var(--ff-mono);
   --brand: #1d4f7a;
   --brand-dk: #13233b;
   --brand-wash: #eef3f7;
   --brand-rule: #c3d2df;
   --ink: #13233b;
-  --ground: #f6f8f6;
+  --ground: #f6f8f7;
   --paper: #ffffff;
   background: var(--ground);
   color: var(--ink);

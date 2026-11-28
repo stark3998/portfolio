@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Jatin Madan, Engineering Manager 2 and Enterprise AI Program Architect: enterprise AI security and governance, and Microsoft Entra identity modernization.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f1f4f1",
-    theme_color: "#13233b",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [
       {
         src: "/icon.png",
