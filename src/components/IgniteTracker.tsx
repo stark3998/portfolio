@@ -70,6 +70,7 @@ export function IgniteTracker({
                     <span className={row.status === "GA" ? "tag tag-seal" : "tag"}>
                       {row.status === "GA" ? "GA" : "Preview"}
                     </span>
+                    {row.note ? <span className="t-meta mt-1 block">{row.note}</span> : null}
                   </td>
                   <td className="whitespace-nowrap">
                     <time dateTime={row.announced}>{formatPostDate(`${row.announced}T00:00:00Z`)}</time>

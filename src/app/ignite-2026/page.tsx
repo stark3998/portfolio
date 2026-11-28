@@ -19,9 +19,11 @@ import { IGNITE_PATH, groupByTopic, isIgnite2026 } from "@/lib/topics";
 
 // A tracker only once it tracks something: until the announcement rows are in, the page is coverage.
 const TITLE =
-  IGNITE_2026_ANNOUNCEMENTS.length > 0 ? "Microsoft Ignite 2026 security tracker" : "Microsoft Ignite 2026 coverage";
+  IGNITE_2026_ANNOUNCEMENTS.length > 0 ? "Microsoft Ignite 2026 announcements tracker" : "Microsoft Ignite 2026 coverage";
 const DESCRIPTION =
-  "Articles on Microsoft Ignite 2026, grouped by topic: AI agents on Foundry and Agent 365, Entra Agent ID, and sovereign cloud and governance.";
+  IGNITE_2026_ANNOUNCEMENTS.length > 0
+    ? "Microsoft Ignite 2026 announcements for AI agents, security and identity: GA or preview, the day announced and Microsoft's own sources, with in-depth articles."
+    : "Articles on Microsoft Ignite 2026, grouped by topic: AI agents on Foundry and Agent 365, Entra Agent ID, and sovereign cloud and governance.";
 const BOOK_OF_NEWS = "https://news.microsoft.com/events/ignite/2026/book-of-news/";
 
 /**

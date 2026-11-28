@@ -32,7 +32,7 @@ describe("page titles", () => {
       "Writing: AI security, identity and governance",
       "Editorial standards",
       "Microsoft Ignite 2026 coverage",
-      "Microsoft Ignite 2026 security tracker",
+      "Microsoft Ignite 2026 announcements tracker",
       ...TOPICS.map((topic) => topic.metaTitle),
     ]) {
       assert.ok(fullPageTitle(title).length <= TITLE_MAX, title);

@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { START_HERE_MIN_CITATIONS, nowTracking, startHere } from "../src/lib/entry-points.ts";
+import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED } from "../src/lib/ignite2026.ts";
 
 function cites(count: number) {
   return Array.from({ length: count }, (_, i) => ({ id: `s${i}`, title: `Source ${i}`, url: `https://learn.microsoft.com/${i}` }));
@@ -60,7 +61,11 @@ describe("Now tracking", () => {
     ]);
     assert.equal(tracking.href, "/ignite-2026");
     assert.equal(tracking.articles, 2);
-    assert.equal(tracking.updated?.toISOString(), "2026-11-26T08:00:00.000Z");
+    // The newest Ignite post's change, or the day the tracker rows last changed when that is later.
+    const tracker =
+      IGNITE_2026_ANNOUNCEMENTS.length > 0 && IGNITE_2026_UPDATED ? Date.parse(`${IGNITE_2026_UPDATED}T00:00:00Z`) : 0;
+    const newest = Math.max(Date.parse("2026-11-26T08:00:00Z"), tracker);
+    assert.equal(tracking.updated?.toISOString(), new Date(newest).toISOString());
   });
 
   test("while the blog cannot be read: the link alone", () => {

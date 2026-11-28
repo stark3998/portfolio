@@ -48,6 +48,20 @@ describe("Ignite 2026 tracker data", () => {
     assert.deepEqual(trackerProblems(rows, "2026-11-27"), []);
   });
 
+  test("a note is short plain text", () => {
+    assert.deepEqual(trackerProblems([row({ note: "Preview from January 2027" })], "2026-11-27"), []);
+    const problems = trackerProblems(
+      [
+        row({ note: " " }),
+        row({ feature: "Long note", note: "x".repeat(41) }),
+        row({ feature: "Markup", note: "<b>soon</b>" }),
+      ],
+      "2026-11-27",
+    );
+    assert.equal(problems.length, 3, problems.join("\n"));
+    assert.ok(problems.every((problem) => problem.includes("a note is plain text")), problems.join("\n"));
+  });
+
   test("rows without an https source, with a bad date or a duplicate anchor are caught", () => {
     const problems = trackerProblems(
       [
