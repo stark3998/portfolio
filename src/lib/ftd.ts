@@ -28,7 +28,10 @@ export function getFtdAsset(slug: string): FtdAsset | null {
   const read = (ext: string) => fs.readFileSync(path.join(dir, `${slug}.${ext}`), "utf8");
   try {
     return {
-      html: read("html"),
+      // The page's own <h1> is the artifact title. The documents bring their own h1s (one per tab in
+      // the strategy document); their CSS styles them by tag, so keep the tag and expose them to
+      // assistive technology as level-2 headings.
+      html: read("html").replace(/<h1(?=[\s>])/g, '<h1 aria-level="2"'),
       css: read("css"),
       js: read("js"),
       cite: read("cite.json"),

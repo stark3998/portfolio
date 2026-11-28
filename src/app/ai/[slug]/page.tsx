@@ -1,16 +1,13 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getAllItems, getItemBySlug } from "@/lib/content";
 import { getFtdAsset, isNativeFtd } from "@/lib/ftd";
-import { notFound } from "next/navigation";
-import { Metadata } from "next";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { NativeArtifact } from "@/components/NativeArtifact";
-import {
-  getCreativeWorkSchema,
-  getBreadcrumbSchema,
-} from "@/lib/structuredData";
 import { JsonLd } from "@/components/JsonLd";
-
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
+import { getBreadcrumbSchema, getCreativeWorkSchema } from "@/lib/structuredData";
+import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/profile";
 
 export async function generateStaticParams() {
   const items = await getAllItems();
@@ -22,45 +19,23 @@ export async function generateStaticParams() {
   return artifacts.map((i) => ({ slug: i.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const item = await getItemBySlug(slug);
-  if (!item) return { title: "Artifact Not Found" };
+  if (!item || item.type !== "artifact") {
+    return { title: "Artifact not found", robots: { index: false, follow: true } };
+  }
 
-  const url = `${baseUrl}/ai/${slug}`;
-
-  return {
-    title: `${item.title} — AI · Jatin Madan`,
-    description: item.excerpt,
+  return pageMetadata({
+    title: item.title,
+    description: item.excerpt || `${item.title}: an interactive AI artifact by Jatin Madan.`,
+    path: `/ai/${slug}`,
     keywords: item.tags,
-    alternates: { canonical: url },
-    openGraph: {
-      title: item.title,
-      description: item.excerpt,
-      url,
-      type: "article",
-      publishedTime: item.publishedAt,
-      authors: ["Jatin Madan"],
-      images: [{ url: `${baseUrl}/og-image.png`, width: 1200, height: 630, alt: item.title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: item.title,
-      description: item.excerpt,
-      images: [`${baseUrl}/og-image.png`],
-    },
-  };
+    article: { publishedTime: item.publishedAt, modifiedTime: item.updatedAt, tags: item.tags },
+  });
 }
 
-export default async function ArtifactPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function ArtifactPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const item = await getItemBySlug(slug);
 
@@ -69,18 +44,18 @@ export default async function ArtifactPage({
   }
 
   const creativeWorkSchema = getCreativeWorkSchema(
-    baseUrl,
+    SITE_URL,
     slug,
     item.title,
     item.excerpt || "Interactive AI artifact",
     item.publishedAt,
-    item.tags
+    item.tags,
   );
 
   const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: baseUrl },
-    { name: "AI", url: `${baseUrl}/ai` },
-    { name: item.title, url: `${baseUrl}/ai/${slug}` },
+    { name: "Home", url: `${SITE_URL}/` },
+    { name: "AI", url: `${SITE_URL}/ai` },
+    { name: item.title, url: `${SITE_URL}/ai/${slug}` },
   ]);
 
   const ftdAsset = isNativeFtd(slug) ? getFtdAsset(slug) : null;
@@ -92,6 +67,7 @@ export default async function ArtifactPage({
       {ftdAsset ? (
         <NativeArtifact
           title={item.title}
+          description={item.excerpt}
           css={ftdAsset.css}
           html={ftdAsset.html}
           js={ftdAsset.js}
@@ -99,11 +75,7 @@ export default async function ArtifactPage({
           src={item.artifactUrl}
         />
       ) : (
-        <ArtifactViewer
-          title={item.title}
-          src={item.artifactUrl}
-          html={item.htmlContent}
-        />
+        <ArtifactViewer title={item.title} description={item.excerpt} src={item.artifactUrl} html={item.htmlContent} />
       )}
     </>
   );

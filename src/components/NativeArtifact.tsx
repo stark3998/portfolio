@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { HiArrowLeft, HiArrowTopRightOnSquare } from "react-icons/hi2";
+import { ArtifactHeader } from "./ArtifactHeader";
 
 interface NativeArtifactProps {
   title: string;
+  description?: string;
   /** Scoped, re-themed stylesheet (under `.ftd-doc`). */
   css: string;
   /** Inner body content of the source document. */
@@ -22,8 +22,11 @@ interface NativeArtifactProps {
  * Renders an FTD document natively inside the portfolio app (no iframe):
  * injects the scoped/re-themed stylesheet and citation data, mounts the body
  * content, and runs the document's own interaction scripts once after mount.
+ *
+ * Note for the CSP: running the scripts with `new Function` needs
+ * 'unsafe-eval' on these pages.
  */
-export function NativeArtifact({ title, css, html, js, cite, src }: NativeArtifactProps) {
+export function NativeArtifact({ title, description, css, html, js, cite, src }: NativeArtifactProps) {
   useEffect(() => {
     try {
       // The source scripts are self-contained IIFEs that wire up tabs, modal
@@ -38,44 +41,17 @@ export function NativeArtifact({ title, css, html, js, cite, src }: NativeArtifa
   }, [js]);
 
   return (
-    <div className="pt-16">
-      {/* Portfolio chrome */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 lg:px-20 pt-6 flex flex-wrap items-center gap-3">
-        <Link
-          href="/ai"
-          className="inline-flex items-center gap-1.5 text-sm text-azure hover:text-azure-dark transition-colors"
-        >
-          <HiArrowLeft className="w-4 h-4" />
-          Back to AI
-        </Link>
-        <h1 className="font-heading font-semibold text-lg text-slate-dark truncate">
-          {title}
-        </h1>
-        {src && (
-          <a
-            href={src}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-white/70 border border-azure/15 text-slate-dark hover:border-azure/30 transition-colors"
-          >
-            <HiArrowTopRightOnSquare className="w-4 h-4" />
-            Original document
-          </a>
-        )}
-      </div>
+    <div>
+      <ArtifactHeader title={title} description={description} src={src} srcLabel="Original document" />
 
       {/* Scoped, re-themed stylesheet */}
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       {/* Citation data consumed by the document's scripts */}
-      <script
-        type="application/json"
-        id="citeData"
-        dangerouslySetInnerHTML={{ __html: cite }}
-      />
+      <script type="application/json" id="citeData" dangerouslySetInnerHTML={{ __html: cite }} />
 
-      {/* Document body, rendered natively */}
-      <div className="ftd-doc" dangerouslySetInnerHTML={{ __html: html }} />
+      {/* Document body, rendered natively. It is a light document in either colour scheme. */}
+      <div className="ftd-doc border-t border-rule" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
 }

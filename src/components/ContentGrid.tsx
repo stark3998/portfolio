@@ -8,14 +8,18 @@ interface ContentGridProps {
   items: ContentItemMeta[];
   showFilters?: boolean;
   emptyMessage?: string;
+  /** A category every item shares on this page, so its tag is noise. */
+  hideCategory?: string;
 }
 
 const ALL = "All";
 
+/** A content list with optional category filters (shown when there are two or more categories). */
 export function ContentGrid({
   items,
   showFilters = true,
-  emptyMessage = "No posts yet. Check back soon!",
+  emptyMessage = "No posts are published yet.",
+  hideCategory,
 }: ContentGridProps) {
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -27,42 +31,41 @@ export function ContentGrid({
 
   const filtered = useMemo(
     () => (active === ALL ? items : items.filter((i) => i.category === active)),
-    [items, active]
+    [items, active],
   );
 
   if (items.length === 0) {
-    return (
-      <div className="mt-16 text-center">
-        <p className="text-slate-mid">{emptyMessage}</p>
-      </div>
-    );
+    return <p className="t-small mt-8 text-ink-muted">{emptyMessage}</p>;
   }
 
   return (
-    <>
-      {showFilters && categories.length > 2 && (
-        <div className="mt-8 flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActive(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                active === cat
-                  ? "bg-azure text-white"
-                  : "bg-white/60 text-slate-mid border border-azure/15 hover:border-azure/30"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+    <div className="mt-8">
+      {showFilters && categories.length > 2 ? (
+        <div role="group" aria-label="Filter by category" className="mb-6 flex flex-wrap gap-2">
+          {categories.map((cat) => {
+            const pressed = active === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => setActive(cat)}
+                className={`t-ui min-h-9 rounded-full border px-3.5 py-1 font-medium transition-colors ${
+                  pressed ? "border-ink bg-ink text-paper" : "border-rule-strong/70 text-ink hover:border-ink"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
-      )}
+      ) : null}
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
+      <div className="ruled-list border-y border-rule" aria-live="polite">
         {filtered.map((item) => (
-          <ContentCard key={`${item.type}:${item.slug}`} item={item} />
+          <ContentCard key={`${item.type}:${item.slug}`} item={item} hideCategory={hideCategory} />
         ))}
       </div>
-    </>
+    </div>
   );
 }

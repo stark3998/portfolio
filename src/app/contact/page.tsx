@@ -1,162 +1,128 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ExternalMark } from "@/components/ExternalMark";
+import { JsonLd } from "@/components/JsonLd";
+import { getBreadcrumbSchema } from "@/lib/structuredData";
+import { pageMetadata } from "@/lib/seo";
 import {
-  FaLinkedinIn,
-  FaYoutube,
-  FaXTwitter,
-  FaGithub,
-} from "react-icons/fa6";
-import { HiOutlineEnvelope, HiOutlineShieldCheck } from "react-icons/hi2";
+  CERTIFICATION_COUNTS,
+  EMAIL,
+  EMPLOYER,
+  JOB_TITLES,
+  LOCATION,
+  RESUME_PATH,
+  SITE_URL,
+  SOCIAL_PROFILES,
+} from "@/lib/profile";
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
+const DESCRIPTION =
+  "Contact Jatin Madan about enterprise AI security, Microsoft Entra identity modernization, cloud security architecture, consulting or speaking. Email, LinkedIn and GitHub.";
 
-export const metadata: Metadata = {
-  title: "Contact — Jatin Madan",
-  description: "Get in touch with Jatin Madan for cloud security, identity modernization, Azure platform consulting, and collaboration.",
-  alternates: {
-    canonical: `${baseUrl}/contact`,
-  },
-  openGraph: {
-    title: "Contact — Jatin Madan",
-    description: "Get in touch with Jatin Madan for cloud security, identity modernization, Azure platform consulting, and collaboration.",
-    url: `${baseUrl}/contact`,
-    type: "website",
-    images: [{ url: `${baseUrl}/og-image.png`, width: 1200, height: 630, alt: "Jatin Madan — Contact" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Contact — Jatin Madan",
-    description: "Get in touch with Jatin Madan for cloud security, identity modernization, Azure platform consulting, and collaboration.",
-    images: [`${baseUrl}/og-image.png`],
-  },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Contact",
+  description: DESCRIPTION,
+  path: "/contact",
+});
 
-const socials = [
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/jatin39/",
-    icon: FaLinkedinIn,
-    color: "bg-[#0A66C2]/10 text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white",
-    description: "Connect professionally",
-  },
-  {
-    name: "GitHub",
-    href: "https://github.com/stark3998",
-    icon: FaGithub,
-    color: "bg-slate-100 text-slate-700 hover:bg-slate-800 hover:text-white",
-    description: "View my repositories",
-  },
-  {
-    name: "YouTube",
-    href: "https://www.youtube.com/channel/UCBr5dcWxXgJqptb3X6SmZdg",
-    icon: FaYoutube,
-    color: "bg-red-50 text-red-600 hover:bg-red-600 hover:text-white",
-    description: "Watch tutorials & talks",
-  },
-  {
-    name: "X (Twitter)",
-    href: "https://twitter.com/jatumadan",
-    icon: FaXTwitter,
-    color: "bg-slate-100 text-slate-700 hover:bg-black hover:text-white",
-    description: "Follow for updates",
-  },
+const facts = [
+  `Based in ${LOCATION.label}`,
+  `${JOB_TITLES[0]} at ${EMPLOYER}`,
+  `${CERTIFICATION_COUNTS.microsoft}× Microsoft Certified, ${CERTIFICATION_COUNTS.claude}× Claude Certified`,
+  "Open to speaking engagements",
 ];
 
 export default function ContactPage() {
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", url: `${SITE_URL}/` },
+    { name: "Contact", url: `${SITE_URL}/contact` },
+  ]);
+
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="max-w-4xl mx-auto px-6 md:px-12 lg:px-20">
-        {/* Header */}
-        <div className="max-w-xl">
-          <h1 className="font-heading font-bold text-3xl md:text-4xl text-slate-dark section-heading">
-            Get in Touch
-          </h1>
-          <p className="mt-6 text-lg text-slate-mid leading-relaxed">
-            Interested in cloud security, identity modernization, or Azure
-            platform engineering? Let&apos;s connect.
+    <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
+      <JsonLd data={breadcrumbSchema} />
+
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+        <div>
+          <h1 className="t-h1">Contact</h1>
+          <p className="t-lede mt-6 max-w-[34ch]">
+            Interested in AI security, identity modernization, or Azure platform engineering? Let&apos;s talk.
           </p>
-        </div>
+          <p className="mt-5 measure text-ink-muted">
+            Email is best for professional inquiries, consulting opportunities and speaking engagements.
+          </p>
 
-        <div className="mt-12 grid md:grid-cols-2 gap-8">
-          {/* Social Links */}
-          <div className="space-y-4">
-            <h2 className="font-heading font-semibold text-lg text-slate-dark flex items-center gap-2">
-              <HiOutlineShieldCheck className="w-5 h-5 text-azure" />
-              Connect
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <a
+              href={`mailto:${EMAIL}`}
+              className="btn btn-primary"
+              data-track="cta"
+              data-track-location="contact-page"
+              data-track-action="email"
+            >
+              Send an email
+            </a>
+            <a href={RESUME_PATH} target="_blank" rel="noopener" className="btn btn-secondary">
+              Résumé (PDF)
+            </a>
+          </div>
+          <p className="t-meta mt-4">
+            Or write to{" "}
+            <a href={`mailto:${EMAIL}`} className="link text-ink">
+              {EMAIL}
+            </a>
+          </p>
+
+          <section aria-labelledby="contact-elsewhere" className="mt-14">
+            <h2 id="contact-elsewhere" className="t-h3">
+              Elsewhere
             </h2>
-            <div className="space-y-3">
-              {socials.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="glass-card p-4 flex items-center gap-4 group hover:border-azure/25"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${social.color}`}
+            <ul className="ruled-list mt-4 border-y border-rule">
+              {SOCIAL_PROFILES.map((profile) => (
+                <li key={profile.id}>
+                  <a
+                    href={profile.href}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    className="group flex min-h-16 flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4"
+                    data-track="social"
+                    data-track-platform={profile.id}
+                    data-track-location="contact-page"
                   >
-                    <social.icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-slate-dark group-hover:text-azure transition-colors">
-                      {social.name}
-                    </p>
-                    <p className="text-xs text-slate-mid">{social.description}</p>
-                  </div>
-                </a>
+                    <span className="t-ui inline-flex items-center font-semibold text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-seal">
+                      {profile.label}
+                      <ExternalMark />
+                    </span>
+                    <span className="t-meta">{profile.description}</span>
+                  </a>
+                </li>
               ))}
-            </div>
-          </div>
-
-          {/* Email card */}
-          <div className="space-y-4">
-            <h2 className="font-heading font-semibold text-lg text-slate-dark flex items-center gap-2">
-              <HiOutlineEnvelope className="w-5 h-5 text-azure" />
-              Email
-            </h2>
-            <div className="glass-card p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-azure-light flex items-center justify-center mx-auto mb-4">
-                <HiOutlineEnvelope className="w-8 h-8 text-azure" />
-              </div>
-              <p className="text-slate-mid text-sm leading-relaxed mb-6">
-                For professional inquiries, consulting opportunities, or
-                speaking engagements.
-              </p>
-              <a
-                href="mailto:jatinmadan39@gmail.com"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-azure text-white font-medium text-sm hover:bg-azure-dark transition-colors shadow-lg shadow-azure/20"
-              >
-                <HiOutlineEnvelope className="w-4 h-4" />
-                Send an Email
-              </a>
-            </div>
-
-            {/* Quick facts */}
-            <div className="glass-card p-6">
-              <h3 className="font-heading font-semibold text-sm text-slate-dark mb-3">
-                Quick Facts
-              </h3>
-              <div className="space-y-2 text-sm text-slate-mid">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-azure" />
-                  Based in Seattle, Washington
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal" />
-                  Engineering Manager 2 at Deloitte
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-azure" />
-                  11× Microsoft Certified · 2× Claude Certified
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal" />
-                  Open to speaking engagements
-                </div>
-              </div>
-            </div>
-          </div>
+            </ul>
+          </section>
         </div>
+
+        <aside aria-labelledby="contact-facts" className="lg:pt-3">
+          <div className="surface p-6 sm:p-8">
+            <h2 id="contact-facts" className="t-h3">
+              Quick facts
+            </h2>
+            <ul className="bullets t-small mt-4">
+              {facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+            <p className="t-small mt-6 border-t border-rule pt-5 text-ink-muted">
+              Before you write: my{" "}
+              <Link href="/blog" className="link text-ink">
+                articles
+              </Link>{" "}
+              cover AI security and identity, and{" "}
+              <Link href="/frontier-threat-defense" className="link text-ink">
+                Frontier Threat Defense
+              </Link>{" "}
+              is a long-form example of my work.
+            </p>
+          </div>
+        </aside>
       </div>
     </div>
   );
