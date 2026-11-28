@@ -1,0 +1,179 @@
+/**
+ * /blog-media/<slug>/<file> (src/lib/blog-media.ts) on the committed fixtures: only listed assets,
+ * the security headers, and the integrity checks.
+ */
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { directoryBlobReader } from "../src/lib/blog-assets.ts";
+import type { BlobReader } from "../src/lib/blog-assets.ts";
+import { MEDIA_CACHE_CONTROL, mediaSitePath, serveMedia, verifyingStream } from "../src/lib/blog-media.ts";
+import type { MediaDependencies, MediaRequest } from "../src/lib/blog-media.ts";
+import { processDocuments } from "../src/lib/blog-normalize.ts";
+import type { AssetRef } from "../src/lib/blog-normalize.ts";
+import { readFixtureDocuments } from "../src/lib/blog-sync.ts";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const fixturesDir = path.join(root, "test", "fixtures", "blog");
+const blobsDir = path.join(fixturesDir, "blobs");
+const NOW = new Date("2026-11-26T20:00:00Z");
+const { renderable } = readFixtureDocuments(fixturesDir, NOW);
+const assets = new Map(processDocuments(renderable, [], NOW).assets.map((asset) => [asset.path, asset]));
+
+const SLUG = "least-privilege-tool-calls-for-ai-agents";
+const svgPath = [...assets.keys()].find((key) => key.startsWith(`/blog-media/${SLUG}/hero-`)) as string;
+const pngPath = [...assets.keys()].find((key) => key.startsWith(`/blog-media/${SLUG}/og-`)) as string;
+const segments = (sitePath: string) => sitePath.slice("/blog-media/".length).split("/");
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+function deps(overrides: Partial<MediaDependencies> = {}, lookup: Map<string, AssetRef> = assets) {
+  const logged: string[] = [];
+  return {
+    logged,
+    deps: {
+      findAsset: async (sitePath: string) => lookup.get(sitePath) ?? null,
+      reader: () => directoryBlobReader(blobsDir),
+      log: { warn: (message: string) => logged.push(message), error: (message: string) => logged.push(message) },
+      ...overrides,
+    } satisfies MediaDependencies,
+  };
+}
+
+function get(sitePath: string, extra: Partial<MediaRequest> = {}): MediaRequest {
+  return { method: "GET", segments: segments(sitePath), ifNoneMatch: null, ...extra };
+}
+
+function assertSecurityHeaders(response: Response) {
+  assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+}
+
+describe("/blog-media", () => {
+  test("serves an SVG listed in a post's assets, with immutable caching and a sandboxing CSP", async () => {
+    const response = await serveMedia(get(svgPath), deps().deps);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/svg+xml");
+    assert.equal(response.headers.get("cache-control"), MEDIA_CACHE_CONTROL);
+    assertSecurityHeaders(response);
+    const body = new Uint8Array(await response.arrayBuffer());
+    assert.equal(sha256(body), assets.get(svgPath)?.sha256);
+    assert.equal(response.headers.get("etag"), `"${assets.get(svgPath)?.sha256}"`);
+  });
+
+  test("streams a PNG and checks its hash", async () => {
+    const response = await serveMedia(get(pngPath), deps().deps);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/png");
+    const body = new Uint8Array(await response.arrayBuffer());
+    assert.equal(response.headers.get("content-length"), String(body.length));
+    assert.equal(sha256(body), assets.get(pngPath)?.sha256);
+  });
+
+  test("anything not listed in a rendered post's assets is a 404, never a blob lookup", async () => {
+    const { deps: d } = deps({ reader: () => assert.fail("no blob may be read") as never });
+    for (const request of [
+      get(`/blog-media/${SLUG}/unknown.png`),
+      get("/blog-media/withdrawn-post/og.png"),
+      { method: "GET" as const, segments: [SLUG], ifNoneMatch: null },
+      { method: "GET" as const, segments: [SLUG, "..", "og.png"], ifNoneMatch: null },
+      { method: "GET" as const, segments: [`${SLUG}/hero.svg`], ifNoneMatch: null },
+      { method: "GET" as const, segments: [SLUG, "notes.html"], ifNoneMatch: null },
+      { method: "GET" as const, segments: undefined, ifNoneMatch: null },
+    ]) {
+      const response = await serveMedia(request, d);
+      assert.equal(response.status, 404, JSON.stringify(request.segments));
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assertSecurityHeaders(response);
+    }
+    assert.equal(mediaSitePath(["a", "b.png"]), "/blog-media/a/b.png");
+    assert.equal(mediaSitePath(["a/b", "c.png"]), null);
+  });
+
+  test("HEAD answers with the size and no body; a matching If-None-Match gets 304", async () => {
+    const head = await serveMedia(get(pngPath, { method: "HEAD" }), deps().deps);
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get("content-length"), String(fs.statSync(path.join(blobsDir, assets.get(pngPath)?.blob as string)).size));
+    assert.equal(head.body, null);
+    const etag = head.headers.get("etag");
+    const notModified = await serveMedia(get(pngPath, { ifNoneMatch: etag }), deps().deps);
+    assert.equal(notModified.status, 304);
+    assertSecurityHeaders(notModified);
+  });
+
+  test("a PNG whose bytes do not match the document is cut short", async () => {
+    const tampered = new Map(assets);
+    tampered.set(pngPath, { ...(assets.get(pngPath) as AssetRef), sha256: "0".repeat(64) });
+    const { deps: d, logged } = deps({}, tampered);
+    const response = await serveMedia(get(pngPath), d);
+    assert.equal(response.status, 200); // headers are sent before the last byte is checked
+    await assert.rejects(response.arrayBuffer());
+    assert.ok(logged.some((line) => line.includes("cut short")));
+  });
+
+  test("an SVG with a hash mismatch or active content is not served", async () => {
+    const tampered = new Map(assets);
+    tampered.set(svgPath, { ...(assets.get(svgPath) as AssetRef), sha256: "0".repeat(64) });
+    const mismatch = await serveMedia(get(svgPath), deps({}, tampered).deps);
+    assert.equal(mismatch.status, 502);
+    assertSecurityHeaders(mismatch);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-media-"));
+    try {
+      const evil = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+      fs.mkdirSync(path.join(dir, SLUG));
+      fs.writeFileSync(path.join(dir, SLUG, "evil.svg"), evil);
+      const evilPath = `/blog-media/${SLUG}/evil.svg`;
+      const lookup = new Map([[evilPath, { slug: SLUG, path: evilPath, blob: `${SLUG}/evil.svg`, sha256: sha256(evil), isOgImage: false }]]);
+      const { deps: d, logged } = deps({ reader: () => directoryBlobReader(dir) }, lookup);
+      const response = await serveMedia(get(evilPath), d);
+      assert.equal(response.status, 502);
+      assert.ok(logged.some((line) => line.includes("<script>")));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a listed asset missing from storage is a 404; a blog outage is a 503", async () => {
+    const lookup = new Map([[`/blog-media/${SLUG}/gone.png`, { slug: SLUG, path: `/blog-media/${SLUG}/gone.png`, blob: `${SLUG}/gone.png`, sha256: "0".repeat(64), isOgImage: false }]]);
+    const missing = await serveMedia(get(`/blog-media/${SLUG}/gone.png`), deps({}, lookup).deps);
+    assert.equal(missing.status, 404);
+    const failing: BlobReader = {
+      description: "failing",
+      open: async () => {
+        throw new Error("storage refused the identity (HTTP 403)");
+      },
+      size: async () => 0,
+    };
+    const refused = await serveMedia(get(pngPath), deps({ reader: () => failing }).deps);
+    assert.equal(refused.status, 502);
+    const outage = await serveMedia(get(pngPath), deps({ findAsset: async () => Promise.reject(new Error("Cosmos DB is down")) }).deps);
+    assert.equal(outage.status, 503);
+    assertSecurityHeaders(outage);
+  });
+
+  test("verifyingStream holds the last chunk back until the hash matches", async () => {
+    const bytes = new TextEncoder().encode("hello, world");
+    const run = async (expected: string) => {
+      const source = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(bytes.slice(0, 5));
+          controller.enqueue(bytes.slice(5));
+          controller.close();
+        },
+      });
+      const received: Uint8Array[] = [];
+      const reader = source.pipeThrough(verifyingStream(expected, () => {})).getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return Buffer.concat(received).toString();
+        received.push(value);
+      }
+    };
+    assert.equal(await run(sha256(bytes)), "hello, world");
+    await assert.rejects(run("0".repeat(64)));
+  });
+});
