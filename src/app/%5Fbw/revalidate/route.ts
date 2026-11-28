@@ -40,6 +40,10 @@ export async function POST(request: Request): Promise<Response> {
   return json({ revalidated: paths }, 200);
 }
 
-export function GET(): Response {
-  return notFound();
-}
+/** Every other method is a 404 too (Next.js would answer OPTIONS with 204 and the rest with 405). */
+export const GET = notFound;
+export const HEAD = notFound;
+export const OPTIONS = notFound;
+export const PUT = notFound;
+export const PATCH = notFound;
+export const DELETE = notFound;

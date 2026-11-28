@@ -145,6 +145,10 @@ describe("standalone server (fixtures)", () => {
   test("/_bw/revalidate needs x-bw-internal: 1 and a valid body", async () => {
     const body = JSON.stringify({ slugs: [POST] });
     assert.equal((await get("/_bw/revalidate", { method: "POST", body })).response.status, 404);
+    for (const method of ["GET", "OPTIONS", "PUT", "DELETE"]) {
+      const other = await get("/_bw/revalidate", { method, headers: { "x-bw-internal": "1" } });
+      assert.equal(other.response.status, 404, method);
+    }
     const ok = await get("/_bw/revalidate", { method: "POST", body, headers: { "x-bw-internal": "1", "content-type": "application/json" } });
     assert.equal(ok.response.status, 200);
     assert.deepEqual(JSON.parse(ok.text).revalidated, ["/", "/blog", "/ai", `/blog/${POST}`, "/sitemap.xml", "/blog/rss.xml"]);
