@@ -35,6 +35,9 @@
   --color-caution: var(--caution);
   --color-caution-wash: var(--caution-wash);
 
+  --default-transition-duration: var(--dur-1);
+  --default-transition-timing-function: var(--ease-out);
+
   --font-display: var(--ff-display);
   --font-ui: var(--ff-sans);
   --font-sans: var(--ff-sans);
@@ -84,8 +87,13 @@
   --shadow-rest: 0 1px 2px rgb(19 35 59 / 0.05), 0 12px 32px -18px rgb(19 35 59 / 0.22);
   --shadow-lift: 0 2px 6px rgb(19 35 59 / 0.06), 0 28px 56px -24px rgb(19 35 59 / 0.32);
 
+  /* Hover and state motion: one curve, three durations. Colours and borders at --dur-1, shadows and
+   * lifts at --dur-2, image zoom at --dur-3. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-1: 150ms;
+  --dur-2: 220ms;
+  --dur-3: 400ms;
 
   --header-h: 4rem;
 }
@@ -304,9 +312,9 @@
     text-decoration: none;
     white-space: nowrap;
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      color 0.18s ease;
+      background-color var(--dur-1) var(--ease-out),
+      border-color var(--dur-1) var(--ease-out),
+      color var(--dur-1) var(--ease-out);
   }
 
   .btn-primary {
@@ -340,7 +348,7 @@
     text-decoration-color: color-mix(in oklab, var(--seal) 55%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--dur-1) var(--ease-out);
   }
 
   .link:hover {
@@ -355,7 +363,7 @@
     text-decoration-color: transparent;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--dur-1) var(--ease-out);
   }
 
   .link-quiet:hover {
@@ -368,7 +376,7 @@
     text-decoration-line: underline;
     text-decoration-color: transparent;
     text-underline-offset: 0.25em;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--dur-1) var(--ease-out);
   }
 
   .link-seal:hover {
@@ -382,6 +390,11 @@
     margin-left: 0.3em;
     vertical-align: 0.02em;
     flex-shrink: 0;
+  }
+
+  /* In a button the flex gap already spaces the mark. */
+  .btn .external-mark {
+    margin-left: 0;
   }
 
   /* A card whose title link covers the whole card; other links in it sit above the cover. */
@@ -459,7 +472,7 @@
     border-right: 1.5px solid currentColor;
     border-bottom: 1.5px solid currentColor;
     transform: translateY(-0.1rem) rotate(45deg);
-    transition: transform 0.15s ease;
+    transition: transform var(--dur-1) var(--ease-out);
   }
 
   .disclosure[open] > summary::before {
@@ -530,8 +543,8 @@
     font-weight: 560;
     color: var(--ink);
     transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+      border-color var(--dur-1) var(--ease-out),
+      background-color var(--dur-1) var(--ease-out);
   }
 
   @media (min-width: 40rem) {
@@ -605,7 +618,7 @@
     text-decoration-line: underline;
     text-decoration-color: transparent;
     text-underline-offset: 0.2em;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--dur-1) var(--ease-out);
   }
 
   .entry-link:hover {
@@ -616,7 +629,7 @@
     display: inline-block;
     margin-left: 0.35em;
     color: var(--seal);
-    transition: transform 0.2s var(--ease-out);
+    transition: transform var(--dur-2) var(--ease-out);
   }
 
   .entry-link:hover .entry-arrow {
@@ -735,9 +748,9 @@
     background-color: var(--raised);
     box-shadow: var(--shadow-rest);
     transition:
-      transform 0.35s var(--ease-out),
-      box-shadow 0.35s var(--ease-out),
-      border-color 0.35s var(--ease-out);
+      transform var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out),
+      border-color var(--dur-1) var(--ease-out);
   }
 
   .work-card:hover,
@@ -768,7 +781,7 @@
     display: block;
     width: 100%;
     height: auto;
-    transition: transform 0.6s var(--ease-out);
+    transition: transform var(--dur-3) var(--ease-out);
   }
 
   .work-card:hover .work-shot img {
@@ -848,7 +861,7 @@
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.1),
       0 calc(var(--phone-w) * 0.05) calc(var(--phone-w) * 0.12) calc(var(--phone-w) * -0.04) rgb(19 35 59 / 0.42);
-    transition: transform 0.6s var(--ease-out);
+    transition: transform var(--dur-3) var(--ease-out);
   }
 
   /* The camera island, over the blank top of the capture. */
@@ -938,8 +951,18 @@
     border-radius: var(--radius-lg);
     background-color: var(--raised);
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      border-color var(--dur-1) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+
+  /* Cards that open something answer hover alike: a post's image zooms a little, as a work's does
+   * (its wrapper clips). */
+  .post-card img {
+    transition: transform var(--dur-3) var(--ease-out);
+  }
+
+  .post-card:hover img {
+    transform: scale(1.02);
   }
 
   .post-card:hover,
@@ -959,14 +982,16 @@
   @media (prefers-reduced-motion: reduce) {
     .work-card,
     .work-shot img,
-    .device {
+    .device,
+    .post-card img {
       transition: none;
     }
 
     .work-card:hover,
     .work-card:focus-within,
     .work-card:hover .work-shot img,
-    .work-card:hover .device {
+    .work-card:hover .device,
+    .post-card:hover img {
       transform: none;
     }
   }
