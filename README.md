@@ -1,6 +1,6 @@
 # Jatin Madan — Portfolio
 
-Personal portfolio and blog built with **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS 4**, and **Framer Motion**. Statically exported and deployed to **GitHub Pages**.
+Personal portfolio and blog built with **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS 4**, and **Framer Motion**. It runs as a **Next.js standalone server** in a container: the second container of the **Blog Writer** app on **Azure Container Apps**, which serves it on the site's hosts.
 
 Production domain: **https://jatinmadan.com**
 
@@ -12,11 +12,12 @@ Production domain: **https://jatinmadan.com**
 - **Tech Stack** — Categorized skill grid centered on identity platforms, security governance, cloud infrastructure, data/reporting, and DevSecOps automation
 - **Experience** — Interactive timeline covering Deloitte, UC Irvine, ZS, IIT Bombay, Aam Aadmi Party, and HPCL-Mittal Energy roles
 - **Projects** — Filterable/sortable project cards focused on identity modernization, hybrid access, security assessments, IAM automation, and remediation reporting
+- **Open Source & GitHub** — Public repositories, fetched from the GitHub API at runtime (cached for 6 hours)
 - **Certifications** — 11 Microsoft certifications displayed as badge cards (Expert, Associate, Specialty, Fundamentals) linked to Credly
 - **Research & Publications** — 5 published papers across Springer, IEEE, and CRC Press covering cryptography, digital forensics, NLP, cloud computing, and IoT
 
 ### Blog (`/blog`)
-- Posts published by **Blog Writer** into **Azure Cosmos DB** (`published-blogs`), read at build time with Entra ID and merged with repo-hosted content (see [Blog pipeline](#blog-pipeline))
+- Posts published by **Blog Writer** into **Azure Cosmos DB** (`published-blogs`), read **at request time** with Entra ID and merged with repo-hosted content (see [Blog data](#blog-data))
 - Lists **everything** — written posts and interactive AI artifacts — with category filter chips
 - Individual post pages with reading progress bar, table of contents sidebar, share buttons, series and reading time, hero image, corrections, and highlighted code
 - Renamed posts keep their old URL as a redirect page; RSS feed at `/blog/rss.xml`
@@ -24,7 +25,7 @@ Production domain: **https://jatinmadan.com**
 ### AI (`/ai`)
 - AI section surfacing **AI-tagged posts and interactive HTML artifacts**
 - Artifacts are self-contained HTML documents rendered in a full-screen sandboxed `<iframe>` viewer at `/ai/<slug>`
-- Artifacts are **repo-hosted now** (`public/artifacts/*.html` registered in `content/artifacts.ts`) and can be **served from Cosmos DB later** with no code changes — both sources flow through the unified content layer (`src/lib/content.ts`)
+- Artifacts are **repo-hosted** (`public/artifacts/*.html` registered in `content/artifacts.ts`) and prerendered at build time; posts from Cosmos DB always render at `/blog/<slug>`
 
 ### Contact (`/contact`)
 - Social links (LinkedIn, GitHub, YouTube, X/Twitter) and email contact card
@@ -33,177 +34,190 @@ Production domain: **https://jatinmadan.com**
 
 | Category | Technologies |
 |---|---|
-| Framework | Next.js 16 (App Router, static export) |
+| Framework | Next.js 16 (App Router, standalone server) |
 | Language | TypeScript, React 19 |
 | Styling | Tailwind CSS 4, Framer Motion |
-| Blog Backend | Azure Cosmos DB + Blob Storage (Entra ID, read at build time) |
+| Blog Backend | Azure Cosmos DB + Blob Storage (Entra ID, read at request time) |
 | Analytics | Google Analytics 4, Microsoft Clarity, Vercel Analytics |
-| Deployment | GitHub Actions → GitHub Pages |
+| Hosting | Azure Container Apps (second container of the Blog Writer app) |
+| Deployment | GitHub Actions → `az acr build` → `az containerapp update` |
 | Particles | tsparticles |
 
-## Project Structure
+## Architecture
 
 ```
-src/
-  app/
-    page.tsx              # Homepage (renders shared HomeSections)
-    ai/
-      page.tsx            # AI section listing (AI posts + artifacts)
-      [slug]/page.tsx     # Artifact viewer (sandboxed iframe, SSG)
-    blog/
-      page.tsx            # Blog listing (all content, filterable)
-      [slug]/page.tsx     # Blog post or redirect stub (SSG via generateStaticParams)
-      [slug]/pygments.css # Code highlighting (light/dark) for Pygments token classes
-      rss.xml/route.ts    # RSS feed
-    contact/page.tsx      # Contact page
-    sitemap.ts            # Dynamic sitemap
-    robots.ts             # Robots.txt
-    layout.tsx            # Root layout with analytics
-  components/
-    HomeSections.tsx      # Shared homepage composition
-    Hero.tsx              # Animated hero with particles
-    About.tsx             # About section with stats
-    TechStack.tsx         # Categorized skill grid
-    Experience.tsx        # Timeline component
-    Projects.tsx          # Filterable project grid
-    ProjectCard.tsx       # Project card component
-    ProjectModal.tsx      # Project detail modal
-    Certifications.tsx    # Certification badge grid
-    Research.tsx          # Publications list
-    JsonLd.tsx            # JSON-LD <script> with "<" escaped
-    ContentCard.tsx       # Blog/AI content card
-    ContentGrid.tsx       # Filterable content grid
-    ArtifactViewer.tsx    # Full-screen sandboxed artifact iframe
-    Navbar.tsx            # Navigation bar
-    Footer.tsx            # Site footer
-    ReadingProgress.tsx   # Blog reading progress bar
-    TableOfContents.tsx   # Blog sidebar TOC
-    ShareButtons.tsx      # Social share buttons
-    ParticleBackground.tsx # tsparticles background
-    AnalyticsProvider.tsx # GA4 + Vercel analytics
-    SectionWrapper.tsx    # Reusable section container
-  lib/
-    content.ts            # Unified content layer (Cosmos + repo artifacts)
-    blog.ts               # Blog data for the pages (reads .blog-build/snapshot.json)
-    blog-sync.ts          # Build step: Cosmos -> validate -> sanitize -> media -> snapshot
-    cosmos.ts             # Cosmos DB client (Entra ID) and queries
-    blog-assets.ts        # Blob media download with SHA-256 verification
-    blog-normalize.ts     # v2 documents and the v1 fallback, redirects
-    blog-contract.ts      # Ajv validation against the published-blogs v2 schema
-    blog-manifest.ts      # Post-count floor (content/blog-manifest.json)
-    sanitize.ts           # rehype-sanitize schema generated from the sanitizer profile
-    sanitizer-profile.json, published-blogs.v2.schema.json  # Pinned contract copies
-    analytics.ts          # Shared event tracking helpers
-    structuredData.ts     # JSON-LD schema generators
-  hooks/
-    useScrollTracking.ts  # Intersection observer for section tracking
-content/
-  artifacts.ts            # Repo-hosted AI artifact manifest
-  blog-manifest.json      # Post-count floor for the blog build
-scripts/
-  sync-blog.ts            # Blog build step (runs in prebuild)
-test/
-  *.test.ts               # node:test suites (sanitizer XSS corpus, blog pipeline)
-  fixtures/xss/           # XSS corpus copied from the Blog Writer contracts
-  fixtures/blog/          # Offline fixture documents and media (BLOG_SOURCE=fixtures)
-public/
-  artifacts/              # Standalone HTML artifact files
-  ...                     # Other static assets (images, og-image)
+                     Azure Container App (one replica, Blog Writer's)
+ visitors ──https──▶ ingress ──▶ app container: Blog Writer (FastAPI, :8000)
+                                   │  Host jatinmadan.com / www: GET and HEAD only,
+                                   │  cookies, Authorization, x-ms-*, x-middleware-*
+                                   │  and x-bw-* removed; /_bw/* never forwarded
+                                   ▼
+                                 portfolio container: this repository
+                                   Next.js standalone server on 127.0.0.1:3000
+                                   │  managed identity (AZURE_CLIENT_ID), Entra ID only
+                                   ├──▶ Cosmos DB  published-blogs  (Built-in Data Reader)
+                                   └──▶ Blob       published        (Storage Blob Data Reader)
 ```
+
+- **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
+- **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
+- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/blog`, `/blog/<slug>`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`. `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
+- **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off.
+
+### Internal routes (`/_bw/*`)
+
+Reachable only inside the replica: the server listens on `127.0.0.1`, and the gateway never forwards `/_bw/*` from the public hosts, forwards nothing but GET and HEAD, and strips `x-bw-*` headers. They live in `src/app/%5Fbw/` because Next.js treats folders that start with `_` as private.
+
+| Route | Behavior |
+|---|---|
+| `GET /_bw/health` | `200 ok`. Never touches Cosmos DB or Blob storage. |
+| `POST /_bw/revalidate` | Requires `x-bw-internal: 1` (anything else: 404). Body `{"slugs"?: ["<slug>", ...]}` (each slug must match the contract's slug pattern; at most 100; body at most 16 KB; otherwise 400). Drops the blog cache, revalidates `/`, `/blog`, `/ai`, `/blog/<slug>` for each slug, `/sitemap.xml` and `/blog/rss.xml`, starts the reload, and answers `{"revalidated": [...]}`. |
+
+## Blog data
+
+`src/lib/blog.ts` keeps one cache per server process in front of the loader (`src/lib/blog-sync.ts`):
+
+- **Fresh for 60 seconds**; the next request then reloads. A reload first lists the newest `BLOG_MAX_POSTS` (default 50) renderable documents' ids and `_etag`s (a few KB, ~7 RU) and reads and processes only the documents that changed.
+- **One load at a time**: concurrent requests share it.
+- **Last good data**: a failed load (Cosmos DB unreachable, credentials, timeouts of 10 s per request and 20 s per query) is logged without secrets, the last good data keeps being served, and the load is retried after 15 seconds. With no good data yet (a fresh process), blog pages fail with HTTP 500 instead of showing an empty blog.
+- **`POST /_bw/revalidate`** makes the next request reload whatever the age of the data.
+- **Never during `next build`**: reading the blog while prerendering throws, so a page cannot bake posts into the image by accident.
+
+What renders is decided as before:
+
+1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first, capped at `BLOG_MAX_POSTS` (0 = all). Future-dated and unpublished documents never render. `status: "redirect"` stubs become `/blog/<old-slug>` pages with a meta refresh and `rel=canonical` to the new slug, provided the target is a rendered post (otherwise a 404).
+2. **Validation**: every v2 document against the pinned contract (`src/lib/published-blogs.v2.schema.json`, Ajv 2020-12, strict) and the reader-side invariants (id equals slug, media listed in `assets`, `toc` equal to the headings). A document that violates the contract is never rendered and is logged; if an earlier version of it rendered, that version stays until the document is fixed.
+3. **Sanitization**: every `htmlContent` (v2 and legacy) with a `rehype-sanitize` schema generated from the pinned sanitizer profile (`src/lib/sanitizer-profile.json`, `clobberPrefix: ''`).
+4. **Post-count floor**: a load that returns fewer than `max(1, 50%)` of the posts of the last good load fails, so a wrong account, an emptied container or a broken query never wipes the blog (the site keeps the last good data). `ALLOW_POST_DROP=1` accepts the drop; a restarted process has no previous load and only needs one post.
+5. **The publish marker**: each article page renders `<meta name="bw-updated-at" content="...">` with the document's `updatedAt` exactly as stored.
+
+The contract copies and `test/fixtures/xss` are pinned to Blog Writer commit `aae7232626fa7ff6a914ad954f902985cf3ae435` (see the `$comment` in each JSON file). Update them by copying the files again, never by editing them here.
+
+### Post media (`/blog-media/<slug>/<file>`)
+
+Post HTML, hero images and Open Graph images reference media on this origin as `/blog-media/<slug>/<file>` (`og:image` as `https://jatinmadan.com/blog-media/...`). The route handler looks the exact path up in the `assets[]` of the rendered posts and streams the blob that entry names (`<slug>/<file>` in the private `published` container). URL segments are never turned into blob names; anything not listed is a 404.
+
+- Content type from a fixed list: png, jpg/jpeg, webp, gif, avif, svg.
+- Every response: `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, so an SVG opened directly runs nothing.
+- Successful responses: `Cache-Control: public, max-age=31536000, immutable` (file names are content-hashed) and the document's SHA-256 as `ETag` (`If-None-Match` gets a 304).
+- Integrity: an SVG is read whole and must match the document's SHA-256 and carry nothing active (scripts, event handlers, external references) before it is sent; a raster image is streamed with its last chunk held back until the hash matches, so a mismatch ends the response incomplete and no cache keeps it.
 
 ## Environment Variables
 
+The container needs no secrets. Blog Writer's Terraform (`infra/v2`) sets these on the `portfolio` container:
+
 | Variable | Required | Description |
 |---|---|---|
-| `COSMOS_ENDPOINT` | Yes (build) | Cosmos DB account endpoint of Blog Writer v2, `https://<account>.documents.azure.com:443/` |
-| `COSMOS_DATABASE` | Yes (build) | Cosmos DB database (`blog-writer`) |
-| `COSMOS_CONTAINER` | No | Container to read; default `published-blogs` (the preview workflow uses `published-blogs-staging`) |
-| `BLOB_ENDPOINT` | Yes (build) | Blob endpoint of the Blog Writer storage account, `https://<account>.blob.core.windows.net/` |
+| `AZURE_CLIENT_ID` | Yes (Azure) | Client ID of the user-assigned managed identity the site reads with (`DefaultAzureCredential` picks it) |
+| `COSMOS_ENDPOINT` | Yes | Cosmos DB account endpoint of Blog Writer v2, `https://<account>.documents.azure.com:443/` |
+| `COSMOS_DATABASE` | Yes | Cosmos DB database (`blog-writer`) |
+| `COSMOS_CONTAINER` | No | Container to read; default `published-blogs` |
+| `BLOB_ENDPOINT` | Yes | Blob endpoint of the Blog Writer storage account, `https://<account>.blob.core.windows.net/` |
 | `BLOB_CONTAINER` | No | Private container holding post media; default `published` |
-| `BLOG_SOURCE` | No | `cosmos` (default) or `fixtures` for an offline build from `test/fixtures/blog` |
-| `ALLOW_POST_DROP` | No | `1` accepts a sharp drop in the post count for one build (see [Post-count floor](#post-count-floor)) |
+| `PORTFOLIO_BIND` | No | Address to listen on; default `127.0.0.1` (the image's default too) |
+| `PORT` | No | Port; default `3000` |
 
-- `BLOG_MAX_POSTS` (optional, default 50): how many posts the site renders, newest first. The v2 database holds every migrated post; raise it (or set 0 for all) when you want older posts back on the site.
-| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical site URL for metadata/sitemap |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional | Google Analytics 4 Measurement ID |
-| `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Optional | Microsoft Clarity project ID |
+Optional:
 
-There is no Cosmos DB key: the build signs in with **Entra ID** (`DefaultAzureCredential`). Server-side variables are only used at build time and are **never** exposed to the browser. Only `NEXT_PUBLIC_*` variables are bundled client-side.
+| Variable | Description |
+|---|---|
+| `BLOG_SOURCE` | `cosmos` (default) or `fixtures`: serve `test/fixtures/blog` instead (offline development and tests; never deploy it) |
+| `BLOG_FIXTURES_DIR` | Fixture directory for `BLOG_SOURCE=fixtures`; default `test/fixtures/blog` relative to the working directory |
+| `BLOG_MAX_POSTS` | How many posts render, newest first; default 50, 0 = all |
+| `ALLOW_POST_DROP` | `1` accepts a load that loses more than half of the posts (see the post-count floor) |
+| `GITHUB_TOKEN` | Raises the GitHub API limit for the homepage's repository list (unauthenticated: 60 requests an hour per IP; a cold fetch costs one per repository) |
+| `AZURE_TOKEN_CREDENTIALS` | Narrows `DefaultAzureCredential`, e.g. `AzureCliCredential` locally |
+| `PORTFOLIO_WARMUP` | `0` turns off the warm-up requests `start.mjs` makes once the server answers |
+| `NODE_OPTIONS` | The image sets `--max-old-space-size=256` (the container has 0.5 GiB) |
+
+Build time (inlined into the pages by `next build`; setting them on the running container changes nothing):
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL for metadata, sitemap and feed; the Docker build argument defaults to `https://jatinmadan.com` |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 Measurement ID |
+| `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Microsoft Clarity project ID |
 
 ## Local Development
 
 ```bash
 npm install
-BLOG_SOURCE=fixtures npm run blog:sync   # or `az login` and the COSMOS_*/BLOB_* variables, then npm run blog:sync
+BLOG_SOURCE=fixtures npm run dev        # offline: the committed fixtures in test/fixtures/blog
+```
+
+Open `http://localhost:3000`. Against the real blog, sign in with your own account (it needs Cosmos DB Built-in Data Reader on `published-blogs` and Storage Blob Data Reader on `published`; Blog Writer's owner has both):
+
+```bash
+az login
+export COSMOS_ENDPOINT=https://<account>.documents.azure.com:443/ COSMOS_DATABASE=blog-writer
+export BLOB_ENDPOINT=https://<account>.blob.core.windows.net/
+export AZURE_TOKEN_CREDENTIALS=AzureCliCredential
 npm run dev
 ```
 
-Open `http://localhost:3000`. Blog pages read the snapshot that `npm run blog:sync` writes to `.blog-build/` (`npm run build` creates it automatically).
+The endpoints are Blog Writer's Terraform outputs (`terraform -chdir=infra/v2 output -raw cosmos_endpoint`, `... storage_blob_endpoint` in the Blog Writer repository).
+
+The production server, as the container runs it:
 
 ```bash
-npm test    # node:test suites: sanitizer XSS corpus, blog pipeline
+npm run build
+PORTFOLIO_BIND=127.0.0.1 PORT=3100 BLOG_SOURCE=fixtures node start.mjs   # or the variables above
+```
+
+`start.mjs` copies `.next/static` and `public/` next to `.next/standalone/server.js` the first time (the Dockerfile does that in the image), sets `HOSTNAME` from `PORTFOLIO_BIND`, and requests `/blog` and `/` once to warm the caches.
+
+```bash
 npm run lint
+npm test              # node:test: sanitizer XSS corpus, document processing, loader and cache, media, revalidate, GitHub
+npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks it
 ```
 
 ## Build & Deploy
 
 ```bash
-npm run build                          # Generates the static site in out/ (needs Azure access, see below)
-BLOG_SOURCE=fixtures npm run build     # Offline build from the committed fixtures (never deploy it)
+npm run build    # prebuild renders the OG images and the native FTD assets, then next build (no Azure access)
+docker build -t portfolio .    # or az acr build, below
 ```
 
-Without the Cosmos/Blob configuration the build **fails** and lists the missing variables; it never publishes an empty blog.
+The image (`Dockerfile`): `node:24-bookworm-slim` pinned by digest, `npm ci` and `npm run build`, then a runtime stage with `.next/standalone`, `.next/static`, `public/` and `start.mjs`, `tini` as PID 1, the non-root `node` user over read-only files, `NODE_ENV=production`, `NEXT_TELEMETRY_DISABLED=1`.
 
-Deployment is automated via GitHub Actions (`.github/workflows/deploy.yml`). On push to `master` (or a manual run, which Blog Writer also dispatches after publishing):
-1. Installs dependencies and runs `npm test`
-2. Signs in to Azure with GitHub OIDC (`azure/login`, portfolio-build identity; no stored secret)
-3. Builds: `prebuild` runs the blog step (read, validate, sanitize, copy media), then `next build`
-4. Uploads the `out/` directory and deploys it to GitHub Pages
+### GitHub Actions
 
-`.github/workflows/preview.yml` (manual only) builds the same site from `published-blogs-staging` and uploads it as a workflow artifact; it never deploys.
+- **`.github/workflows/ci.yml`** (pull requests and pushes to `master`): `npm ci`, lint, unit tests, `npm run build` with `BLOG_SOURCE=fixtures` and no Azure access, and the standalone smoke test.
+- **`.github/workflows/deploy.yml`** (after CI succeeds on a push to `master`, or run by hand from `master`): signs in to Azure with GitHub OIDC, builds `portfolio:<short sha>-<UTC time>` in the registry with `az acr build`, runs `az containerapp update --container-name portfolio --image ...`, and waits until the new revision runs it. A manual run can roll back to an existing tag (`rollback_to`).
 
-## Blog pipeline
+The job runs in the **`deploy`** environment: the federated credential of the **portfolio-deploy** managed identity trusts `repo:<owner>/portfolio:environment:deploy` (any other subject fails the sign-in). Settings → Environments → `deploy`:
 
-`scripts/sync-blog.ts` runs before `next build` (`prebuild`) and writes `.blog-build/snapshot.json`, which the pages read:
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `AZURE_CLIENT_ID` | Client ID of the portfolio-deploy managed identity |
+| Secret | `AZURE_TENANT_ID` | Entra tenant ID |
+| Secret | `AZURE_SUBSCRIPTION_ID` | Subscription of the registry and the container app |
+| Variable | `ACR_NAME` | The shared container registry |
+| Variable | `RESOURCE_GROUP` | Resource group of the container app |
+| Variable | `CONTAINER_APP` | The Blog Writer v2 container app |
 
-1. **Read** every renderable document of `COSMOS_CONTAINER` (published v2 documents and legacy v1 documents whose `publishedAt` has passed), plus redirect stubs, paginating to the end (no 50-post cap). Authentication is Entra ID only: `DefaultAzureCredential`, which uses the `az login` session (in CI, the one `azure/login` creates).
-2. **Validate** every v2 document against the pinned contract (`src/lib/published-blogs.v2.schema.json`, Ajv 2020-12, strict) and the reader-side invariants (id equals slug, media listed in `assets`, `toc` equal to the headings). Any violation fails the build; GitHub Pages keeps serving the last good build.
-3. **Sanitize** every `htmlContent` (v2 and legacy) with a `rehype-sanitize` schema generated from the pinned sanitizer profile (`src/lib/sanitizer-profile.json`, `clobberPrefix: ''`). Legacy v1 pages also lose their v1 frontmatter banner and `/api/images` links (those images never existed on this site).
-4. **Copy media**: every `assets[]` entry is downloaded from the private Blob container into `public/blog-media/<slug>/…` and checked against its SHA-256 (a mismatch fails the build); SVGs must carry nothing active. Pages reference `/blog-media/…` on this origin.
-5. Future-dated and unpublished documents never render. `status: "redirect"` stubs become `/blog/<old-slug>` pages with a meta refresh and `rel=canonical` to the new slug, provided the target is a rendered post (otherwise a 404). Posts use their 1200×630 PNG `ogImage`, falling back to `public/og-image.png`.
+Restrict the environment's deployment branches to `master`: the identity can push to the whole registry and update the whole container app.
 
-The contract copies and `test/fixtures/xss` are pinned to Blog Writer commit `aae7232626fa7ff6a914ad954f902985cf3ae435` (see the `$comment` in each JSON file). Update them by copying the files again, never by editing them here.
+Blog Writer's Terraform (`infra/v2`) creates both identities: **portfolio-deploy** (AcrPush and Container Registry Tasks Contributor on the registry, Container Apps Contributor on the app) and the site's runtime identity (Cosmos DB Built-in Data Reader on `published-blogs`, Storage Blob Data Reader on `published`; attached to the app and named by `AZURE_CLIENT_ID`). It also owns the `portfolio` container's environment variables and keeps whatever image the deploy sets.
 
-### Post-count floor
+### From a laptop
 
-`content/blog-manifest.json` records how many posts each container returned in the last recorded build. A build that gets fewer than `max(1, 50%)` of that count fails, naming the missing slugs, so a wrong account or an empty container can never wipe the blog. Successful builds rewrite the file, but CI never commits it: commit it after a local build, or copy the updated JSON from the deploy job's summary.
+```bash
+az login
+scripts/deploy-aca.sh --registry <registry> --resource-group <resource-group> --app <container-app>
+# or ACR_NAME=... RESOURCE_GROUP=... CONTAINER_APP=... scripts/deploy-aca.sh
+scripts/deploy-aca.sh -r <registry> -g <resource-group> -a <container-app> --skip-build --tag <old tag>   # roll back
+```
 
-If a drop is intended, run the deploy workflow manually with **allow_post_drop** checked (or set `ALLOW_POST_DROP=1` locally), then commit the updated manifest so later builds use the new floor. The committed manifest starts at the 50 posts the site served before this pipeline: the first build against the new Blog Writer v2 account fails until the existing posts have been migrated there, or until you accept the drop.
+The default tag is `<git short sha>-<UTC YYYYMMDDHHMM>`; `--help` lists the options. Output is filtered for GUIDs and email addresses, like the workflow's.
 
-### Azure and GitHub setup (OIDC)
+### Cutting over from GitHub Pages
 
-Blog Writer's Terraform (`infra/v2`) creates the **portfolio-build** managed identity with a federated credential for `repo:<owner>/portfolio:ref:refs/heads/master`, **Cosmos DB Built-in Data Reader** on `published-blogs` and `published-blogs-staging`, and **Storage Blob Data Reader** on the `published` blob container. Nothing else.
-
-Set these **repository variables** (Settings → Secrets and variables → Actions → Variables). They are not secrets, but keep them out of files in this public repository:
-
-| Variable | Value |
-|---|---|
-| `AZURE_CLIENT_ID` | Client ID of the portfolio-build managed identity |
-| `AZURE_TENANT_ID` | Entra tenant ID |
-| `AZURE_SUBSCRIPTION_ID` | Optional. The build needs no subscription (`allow-no-subscriptions: true`); if set, the identity must be able to see it or the sign-in fails |
-| `COSMOS_ENDPOINT`, `COSMOS_DATABASE` | The Blog Writer v2 Cosmos DB account endpoint and `blog-writer` |
-| `BLOB_ENDPOINT` | The Blog Writer v2 storage account blob endpoint |
-| `COSMOS_CONTAINER`, `BLOB_CONTAINER` | Optional overrides of `published-blogs` and `published` |
-
-Use repository variables, not environment variables: the build job must not declare an `environment:`, because that changes the OIDC subject to `environment:<name>` and the federated credential no longer matches. For the same reason, run the preview workflow from `master`.
-
-The preview artifact contains staging content. This repository is public, so any signed-in GitHub user can download it while it exists (one day).
-
-### Migrating from the Cosmos DB key
-
-1. Set the repository variables above and run the deploy workflow; check the build log (post count, media) and the site.
-2. **Delete the `COSMOS_KEY` repository secret** (and the old `COSMOS_ENDPOINT` / `COSMOS_DATABASE` secrets, which the workflow no longer reads).
-3. **Rotate both account keys of the old Cosmos DB account** that `COSMOS_KEY` belonged to. That key is a full account key, so first check which other applications use that account and update them to the new key.
+1. Deploy the image (above) and check the site through the app's custom domain or a hosts-file entry.
+2. Bind `jatinmadan.com` and `www.jatinmadan.com` to the container app and point DNS at it (Blog Writer's README, section Portfolio). The `CNAME` file is gone from this repository.
+3. Disable GitHub Pages for the repository.
+4. Delete what the Pages build used: the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `COSMOS_*` and `BLOB_*` (the deploy job now uses the `deploy` environment), and, if still present, the `COSMOS_KEY` secret. If `COSMOS_KEY` ever existed, rotate both keys of the Cosmos DB account it belonged to.
 
 ## Adding an AI Artifact
 
@@ -223,9 +237,64 @@ Interactive artifacts are self-contained HTML documents shown in the AI section.
    }
    ```
 
-3. It automatically appears in `/ai` (and `/blog`), and opens at `/ai/my-demo` in the sandboxed viewer.
+3. It automatically appears in `/ai` (and `/blog`), and opens at `/ai/my-demo` in the sandboxed viewer after the next deploy.
 
-Later, the same content can be published from Azure Cosmos DB (set `type: "artifact"` on the document) instead of the repo — no code changes required.
+## Project Structure
+
+```
+src/
+  app/
+    page.tsx              # Homepage (renders shared HomeSections; GitHub list at runtime)
+    ai/
+      page.tsx            # AI section listing (AI posts + artifacts)
+      [slug]/page.tsx     # Repo artifact viewer (prerendered)
+    blog/
+      page.tsx            # Blog listing (all content, filterable)
+      [slug]/page.tsx     # Blog post or redirect stub, with the bw-updated-at marker
+      [slug]/pygments.css # Code highlighting (light/dark) for Pygments token classes
+      rss.xml/route.ts    # RSS feed
+    blog-media/[...path]/route.ts  # Post media from Blob storage
+    %5Fbw/health/route.ts          # GET /_bw/health
+    %5Fbw/revalidate/route.ts      # POST /_bw/revalidate
+    contact/page.tsx      # Contact page
+    sitemap.ts            # Sitemap
+    robots.ts             # Robots.txt
+    layout.tsx            # Root layout with analytics
+  components/             # Sections and UI (HomeSections, Hero, ContentGrid, ArtifactViewer, ...)
+  lib/
+    content.ts            # Unified content layer (Cosmos posts + repo artifacts)
+    blog.ts               # Blog data for the pages: the in-process cache
+    blog-sync.ts          # Loader: configuration, change detection, post-count floor, fixtures
+    blog-normalize.ts     # v2 documents and the v1 fallback, redirects
+    blog-contract.ts      # Ajv validation against the published-blogs v2 schema
+    sanitize.ts           # rehype-sanitize schema generated from the sanitizer profile
+    cosmos.ts             # Cosmos DB client (Entra ID) and queries
+    blog-assets.ts        # Blob reader and media content checks
+    blog-media.ts         # /blog-media responses
+    revalidate.ts         # /_bw/revalidate request checks
+    published-marker.ts   # The bw-updated-at meta tag
+    refreshing-cache.ts   # TTL cache with one load at a time and last good value
+    github.ts             # GitHub repositories (runtime, 6 h)
+    sanitizer-profile.json, published-blogs.v2.schema.json  # Pinned contract copies
+    analytics.ts          # Shared event tracking helpers
+    structuredData.ts     # JSON-LD schema generators
+content/
+  artifacts.ts            # Repo-hosted AI artifact manifest
+scripts/
+  generate-og-image.js    # OG image and icons (prebuild)
+  build-ftd-native.mjs    # Native FTD assets (prebuild)
+  deploy-aca.sh           # Build in ACR and roll out the portfolio container
+test/
+  *.test.ts               # node:test suites
+  standalone.smoke.mjs    # Smoke test of the built server
+  fixtures/xss/           # XSS corpus copied from the Blog Writer contracts
+  fixtures/blog/          # Fixture documents and media (BLOG_SOURCE=fixtures)
+public/
+  artifacts/              # Standalone HTML artifact files
+  ...                     # Other static assets (images, og-image, resume.pdf)
+start.mjs                 # Starts the standalone server on PORTFOLIO_BIND:PORT
+Dockerfile, .dockerignore # The container image
+```
 
 ## Analytics
 
@@ -239,7 +308,7 @@ Analytics are initialized globally via `AnalyticsProvider` and tracked through `
 
 ### Troubleshooting Analytics
 
-1. **Check environment variables**: Verify `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_CLARITY_PROJECT_ID` are set in `.env` (local) or GitHub Actions secrets (production).
+1. **Check environment variables**: `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_CLARITY_PROJECT_ID` are inlined at build time: set them in `.env` (local) or for the image build.
 2. **Verify script loading**: Open DevTools → Network tab. Confirm requests to `googletagmanager.com` (GA4) and `clarity.ms` (Clarity).
 3. **Test events in real-time**: GA4 Realtime report → Events. Clarity Recordings → filter by session.
 4. **Disable ad blockers**: Extensions like uBlock Origin block analytics. Test in Incognito mode.
@@ -247,22 +316,24 @@ Analytics are initialized globally via `AnalyticsProvider` and tracked through `
 ## SEO
 
 - **Open Graph + Twitter Card** metadata on all pages, with a real **PNG social image** (`public/og-image.png`, 1200×630) generated at build time via `scripts/generate-og-image.js` (uses `sharp`). Blog posts use their own 1200×630 PNG `ogImage` from Blog Writer when they have one. PNG is used instead of SVG because most social platforms don't render SVG previews.
-- **JSON-LD structured data** (native `<script type="application/ld+json">` in the static HTML, with `<` escaped as `\u003c`):
+- **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<` escaped as `\u003c`):
   - `Person` + `WebSite` on all pages
   - `BlogPosting` + `BreadcrumbList` on blog posts
   - `CreativeWork` + `BreadcrumbList` on AI artifacts
   - `CollectionPage` + `ItemList` + `BreadcrumbList` on the AI section
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
 - **Favicon + Apple touch icon** as real PNGs (`public/icon.png`, `public/apple-icon.png`) wired via metadata `icons`.
-- **Dynamic sitemap** covering static pages, blog posts (Cosmos), and AI artifacts.
+- **Sitemap** covering static pages, blog posts (Cosmos), and AI artifacts, rendered on request.
 - **RSS feed** including all content (posts + artifacts) with categories.
 - Canonical URLs, per-page keywords, and `robots.txt`.
 
-Branding images are regenerated automatically on every build via the `prebuild` npm script. Run `npm run generate-images` to regenerate them manually.
+Branding images are regenerated on every build via the `prebuild` npm script. Run `npm run generate-images` to regenerate them manually.
 
 ## Configuration Files
 
-- `next.config.ts` — Static export configuration for GitHub Pages custom-domain deployment
+- `next.config.ts` — Standalone output, no `X-Powered-By`, unoptimized images, and what file tracing leaves out of the server
+- `start.mjs` — Starts the standalone server on `PORTFOLIO_BIND:PORT`
+- `Dockerfile`, `.dockerignore` — The container image
 - `eslint.config.mjs` — ESLint configuration
 - `tsconfig.json` — TypeScript configuration
 - `scripts/generate-og-image.js` — Generates `og-image.png`, `icon.png`, and `apple-icon.png` (runs on `prebuild`)
