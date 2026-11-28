@@ -101,9 +101,9 @@ export default function EditorialPage() {
 
             <Part id="older-posts" title="Older posts">
               <p>
-                Some older posts were drafted by an earlier, more automated version of the pipeline. They are short
-                summaries, many without references, and they predate these standards. Read them as summaries and check
-                the source they link to.
+                The posts published before these standards were drafted by an earlier, more automated version of the
+                pipeline. They are short summaries without references, and each one says so at its end. Read them as
+                summaries and check the source they are based on.
               </p>
             </Part>
           </div>

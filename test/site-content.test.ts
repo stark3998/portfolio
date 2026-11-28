@@ -8,7 +8,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communityIn } from "../src/lib/community.ts";
-import { EDITORIAL_UPDATED, reportErrorHref } from "../src/lib/editorial.ts";
+import { EDITORIAL_UPDATED, meetsEditorialStandards, reportErrorHref } from "../src/lib/editorial.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
 import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
@@ -123,6 +123,14 @@ describe("editorial standards", () => {
   test("the page carries a real date", () => {
     assert.match(EDITORIAL_UPDATED, /^\d{4}-\d{2}-\d{2}$/u);
     assert.ok(!Number.isNaN(Date.parse(EDITORIAL_UPDATED)));
+  });
+
+  test("only a current article that cites its sources claims the standards", () => {
+    const cited = [{ id: "s1", title: "Agent ID", url: "https://learn.microsoft.com/en-us/entra/agent-id/" }];
+    assert.equal(meetsEditorialStandards({ schemaVersion: 2, citations: cited }), true);
+    // Posts migrated from the earlier pipeline are v2 documents without citations.
+    assert.equal(meetsEditorialStandards({ schemaVersion: 2, citations: [] }), false);
+    assert.equal(meetsEditorialStandards({ schemaVersion: 1, citations: cited }), false);
   });
 
   test("Report an error writes to the author about the article, its title and address filled in", () => {

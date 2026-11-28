@@ -208,6 +208,13 @@ describe("standalone server (fixtures)", () => {
     assert.ok((await get("/")).text.includes('href="/editorial"'), "the footer links the editorial standards");
   });
 
+  test("a post without sources does not claim the editorial standards", async () => {
+    const text = (await get("/blog/code-blocks-callouts-and-tables")).text.replaceAll("<!-- -->", "");
+    assert.match(text, /<h2 id="provenance-title"[^>]*>About this post<\/h2>/u);
+    assert.match(text, /earlier, more automated version of the publishing pipeline/u);
+    assert.doesNotMatch(text, /How this article was made/u);
+  });
+
   test("unknown, unpublished and future posts are real 404s", async () => {
     for (const slug of ["not-a-post", "withdrawn-post", "scheduled-for-next-year"]) {
       assert.equal((await get(`/blog/${slug}`)).response.status, 404, slug);

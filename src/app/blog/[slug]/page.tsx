@@ -16,7 +16,7 @@ import {
   wrapTables,
 } from "@/lib/post-display";
 import { prepareArticleHtml } from "@/lib/article-html";
-import { EDITORIAL_PATH, reportErrorHref } from "@/lib/editorial";
+import { EDITORIAL_PATH, meetsEditorialStandards, reportErrorHref } from "@/lib/editorial";
 import type { ArticleParts } from "@/lib/references";
 import { IGNITE_PATH, isIgnite2026, primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
@@ -115,6 +115,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const topic = primaryTopic(post);
   const { body, references } = partsOf(post);
   const learnSources = references.filter((reference) => reference.learn).length;
+  const standard = meetsEditorialStandards(post);
   const toc =
     references.length > 0 ? [...post.toc, { id: "references", text: "References", level: 2 as const }] : post.toc;
 
@@ -295,13 +296,29 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 className="mt-12 max-w-[42rem] border-t border-rule pt-6 text-[0.9375rem] leading-[1.6]"
               >
                 <h2 id="provenance-title" className="t-h4">
-                  {post.schemaVersion === 2 ? "How this article was made" : "About this post"}
+                  {standard ? "How this article was made" : "About this post"}
                 </h2>
-                <p className="mt-2 text-ink-muted">
-                  {post.schemaVersion === 2
-                    ? `Researched and drafted with AI assistance, checked against primary sources (Microsoft Learn and official documentation first) and approved by ${PERSON_NAME} before publishing.`
-                    : "An older post, drafted with AI by an earlier, more automated version of the publishing pipeline. It predates the editorial standards."}
-                </p>
+                {standard ? (
+                  <p className="mt-2 text-ink-muted">
+                    Researched and drafted with AI assistance, checked against primary sources (Microsoft Learn and
+                    official documentation first) and approved by {PERSON_NAME} before publishing.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-ink-muted">
+                    Drafted with AI by an earlier, more automated version of the publishing pipeline, before the
+                    editorial standards, and it cites no sources: read it as a summary
+                    {post.sourceUrl ? (
+                      <>
+                        {" "}
+                        and check{" "}
+                        <a href={post.sourceUrl} className="link text-ink">
+                          the source it is based on
+                        </a>
+                      </>
+                    ) : null}
+                    .
+                  </p>
+                )}
                 <p className="t-ui mt-3 flex flex-wrap gap-x-5 gap-y-1">
                   <Link href={EDITORIAL_PATH} className="link-seal">
                     Editorial standards
