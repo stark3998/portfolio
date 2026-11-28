@@ -6,11 +6,25 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getArticleSchema, getBreadcrumbSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
-import { displayHero, formatPostDate, relatedPosts, wrapTables } from "@/lib/post-display";
+import {
+  displayHero,
+  formatPostDate,
+  relatedPosts,
+  seriesParts,
+  toPostSummary,
+  wasUpdated,
+  wrapTables,
+} from "@/lib/post-display";
+import { splitReferences, type ArticleParts } from "@/lib/references";
+import { primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 import { JsonLd } from "@/components/JsonLd";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { Morph } from "@/components/Morph";
+import { PageTransition } from "@/components/PageTransition";
 import { ReadingProgress } from "@/components/ReadingProgress";
+import { ReferencesList } from "@/components/ReferencesList";
+import { SeriesNav } from "@/components/SeriesNav";
 import { ShareButtons } from "@/components/ShareButtons";
 import { TableOfContents } from "@/components/TableOfContents";
 import { AuthorBox } from "@/components/AuthorBox";
@@ -35,6 +49,25 @@ function openGraphImage(post: BlogPost) {
     return { url: absoluteUrl(post.ogImage.url), width: post.ogImage.width, height: post.ogImage.height };
   }
   return { url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 };
+}
+
+/**
+ * The article HTML without its footnotes, and the footnotes as references. Parsed once per loaded
+ * version of a post: the blog cache keeps a post's object until the document changes.
+ */
+const articleParts = new WeakMap<BlogPost, ArticleParts>();
+function partsOf(post: BlogPost): ArticleParts {
+  let parts = articleParts.get(post);
+  if (!parts) {
+    try {
+      parts = splitReferences(post.htmlContent);
+    } catch (error) {
+      console.error(`[blog] references of ${post.slug}: ${error instanceof Error ? error.message : String(error)}`);
+      parts = { body: post.htmlContent, references: [] };
+    }
+    articleParts.set(post, parts);
+  }
+  return parts;
 }
 
 /** A renamed post's old slug: a real HTTP permanent redirect to the new URL. */
@@ -65,11 +98,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-/** Updated more than a day after it was published: worth saying. */
-function wasUpdated(post: BlogPost): boolean {
-  return Boolean(post.updatedAt && Date.parse(post.updatedAt) - Date.parse(post.publishedAt) > 24 * 60 * 60 * 1000);
-}
-
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   await redirectIfRenamed(slug);
@@ -81,12 +109,20 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const postUrl = `${SITE_URL}/blog/${slug}`;
   const hero = displayHero(post);
-  // Related by tags and pillar; topped up with the newest other posts so readers always get a next step.
+  const topic = primaryTopic(post);
+  const { body, references } = partsOf(post);
+  const toc =
+    references.length > 0 ? [...post.toc, { id: "references", text: "References", level: 2 as const }] : post.toc;
+
   const allPosts = await getAllPosts();
-  const related = relatedPosts(post, allPosts, 3);
+  const parts = post.series ? seriesParts(post, allPosts) : [];
+  // Related by tags and pillar, topped up with the newest other posts so readers always get a next
+  // step. Parts of the series are listed by the series navigation instead (once per page).
+  const candidates = allPosts.filter((other) => !parts.some((part) => part.slug === other.slug));
+  const related = relatedPosts(post, candidates, 3);
   const nextReads = [
     ...related,
-    ...allPosts.filter((other) => other.slug !== post.slug && !related.includes(other)).slice(0, 3 - related.length),
+    ...candidates.filter((other) => other.slug !== post.slug && !related.includes(other)).slice(0, 3 - related.length),
   ];
 
   const articleSchema = getArticleSchema({
@@ -104,130 +140,151 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     citations: post.citations,
   });
 
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "Writing", url: `${SITE_URL}/blog` },
-    { name: post.title, url: postUrl },
-  ]);
+  const crumbs = [
+    { name: "Home", url: `${SITE_URL}/`, href: "/" },
+    { name: "Writing", url: `${SITE_URL}/blog`, href: "/blog" },
+    ...(topic ? [{ name: topic.name, url: `${SITE_URL}/topics/${topic.id}`, href: `/topics/${topic.id}` }] : []),
+  ];
+  const breadcrumbSchema = getBreadcrumbSchema([...crumbs, { name: post.title, url: postUrl }]);
 
   return (
     <>
       <ReadingProgress />
-      <JsonLd data={articleSchema} />
-      <JsonLd data={breadcrumbSchema} />
+      <PageTransition>
+        <JsonLd data={articleSchema} />
+        <JsonLd data={breadcrumbSchema} />
 
-      <article className="page-container pb-24 pt-8 sm:pt-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Writing", href: "/blog" }, { name: post.title }]} />
+        <article className="page-container pb-24 pt-8 sm:pt-10">
+          <Breadcrumbs items={[...crumbs.map(({ name, href }) => ({ name, href })), { name: post.title }]} />
 
-        <header className="mt-8 max-w-[52rem] sm:mt-10">
-          {post.category || post.series ? (
-            <p className="t-label flex flex-wrap gap-x-4 gap-y-1">
-              {post.category ? <span className="font-semibold text-seal">{post.category}</span> : null}
-              {post.series ? (
+          <header className="mt-10 max-w-[52rem] sm:mt-14">
+            {topic || post.series ? (
+              <p className="t-meta flex flex-wrap items-center gap-x-4 gap-y-2">
+                {topic ? (
+                  <Link href={`/topics/${topic.id}`} className="tag tag-seal hover:underline">
+                    {topic.name}
+                  </Link>
+                ) : null}
+                {post.series ? (
+                  <a href="#series" className="link-quiet">
+                    {`Part ${post.series.part}${post.series.total ? ` of ${post.series.total}` : ""} in ${post.series.title}`}
+                  </a>
+                ) : null}
+              </p>
+            ) : null}
+            <Morph kind="post" part="title" id={post.slug}>
+              <h1 className="mt-4 text-[clamp(2rem,1.45rem+2.6vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.038em]">
+                {post.title}
+              </h1>
+            </Morph>
+            {post.excerpt ? <p className="t-lede mt-6 text-ink-muted">{post.excerpt}</p> : null}
+            <p className="t-meta mt-7 flex flex-wrap gap-x-5 gap-y-1">
+              <span>
+                By{" "}
+                <Link href="/about" className="link font-semibold text-ink">
+                  {PERSON_NAME}
+                </Link>
+              </span>
+              <span>
+                Published <time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, "long")}</time>
+              </span>
+              {wasUpdated(post) && post.updatedAt ? (
                 <span>
-                  {post.series.title}, part {post.series.part}
-                  {post.series.total ? ` of ${post.series.total}` : ""}
+                  Updated <time dateTime={post.updatedAt}>{formatPostDate(post.updatedAt, "long")}</time>
                 </span>
               ) : null}
+              {post.readingTimeMinutes ? <span>{post.readingTimeMinutes} min read</span> : null}
             </p>
+          </header>
+
+          {hero ? (
+            <Morph kind="post" part="hero" id={post.slug}>
+              <figure className="mt-10 max-w-[64rem] overflow-hidden rounded-[var(--radius-xl)] border border-rule bg-mist">
+                <Image
+                  src={hero.url}
+                  alt={hero.alt}
+                  width={hero.width}
+                  height={hero.height}
+                  preload
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 1100px) 64rem, 100vw"
+                  className="aspect-[3/2] h-auto w-full object-cover"
+                />
+              </figure>
+            </Morph>
           ) : null}
-          <h1 className="t-h1 mt-3 text-[clamp(1.75rem,1.3rem+2.4vw,3.25rem)]">{post.title}</h1>
-          {post.excerpt ? <p className="t-lede mt-5 text-ink-muted">{post.excerpt}</p> : null}
-          <p className="t-meta mt-6 flex flex-wrap gap-x-5 gap-y-1">
-            <span>
-              By{" "}
-              <Link href="/" className="link font-semibold text-ink">
-                {PERSON_NAME}
-              </Link>
-            </span>
-            <time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, "long")}</time>
-            {wasUpdated(post) && post.updatedAt ? (
-              <span>
-                Updated <time dateTime={post.updatedAt}>{formatPostDate(post.updatedAt, "long")}</time>
-              </span>
-            ) : null}
-            {post.readingTimeMinutes ? <span>{post.readingTimeMinutes} min read</span> : null}
-          </p>
-        </header>
 
-        {hero ? (
-          <figure className="mt-10 max-w-[64rem]">
-            <Image
-              src={hero.url}
-              alt={hero.alt}
-              width={hero.width}
-              height={hero.height}
-              preload
-              loading="eager"
-              fetchPriority="high"
-              sizes="(min-width: 1100px) 64rem, 100vw"
-              className="h-auto w-full rounded-[var(--radius-lg)] border border-rule"
-            />
-          </figure>
-        ) : null}
+          <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <div className="min-w-0">
+              {toc.length > 0 ? (
+                <details className="disclosure surface mb-10 px-5 py-3 lg:hidden">
+                  <summary>On this page</summary>
+                  <ol className="mb-2 mt-2 grid gap-1">
+                    {toc.map((item) => (
+                      <li key={item.id} className={item.level === 3 ? "pl-4" : undefined}>
+                        <a href={`#${item.id}`} className="link-quiet t-ui inline-block py-1 text-ink">
+                          {item.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
 
-        <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_17rem]">
-          <div className="min-w-0">
-            {post.toc.length > 0 ? (
-              <details className="disclosure surface mb-10 px-5 py-3 lg:hidden">
-                <summary>On this page</summary>
-                <ol className="mb-2 mt-2 grid gap-1">
-                  {post.toc.map((item) => (
-                    <li key={item.id} className={item.level === 3 ? "pl-4" : undefined}>
-                      <a href={`#${item.id}`} className="link-quiet t-ui inline-block py-1 text-ink">
-                        {item.text}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ) : null}
+              {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
+              <div className="blog-content" dangerouslySetInnerHTML={{ __html: wrapTables(body) }} />
 
-            {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
-            <div className="blog-content" dangerouslySetInnerHTML={{ __html: wrapTables(post.htmlContent) }} />
+              <ReferencesList references={references} />
 
-            {post.corrections.length > 0 ? (
-              <section
-                aria-labelledby="corrections-title"
-                className="mt-12 max-w-[42.5rem] rounded-[var(--radius-lg)] border border-caution/40 bg-caution-wash p-6"
-              >
-                <h2 id="corrections-title" className="t-h4">
-                  Corrections
-                </h2>
-                <ul className="t-small mt-3 grid gap-2">
-                  {post.corrections.map((correction, index) => (
-                    <li key={`${correction.date}-${index}`}>
-                      <time dateTime={correction.date} className="font-semibold">
-                        {formatPostDate(correction.date, "long")}
-                      </time>
-                      : {correction.note}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+              {post.corrections.length > 0 ? (
+                <section
+                  aria-labelledby="corrections-title"
+                  className="mt-12 max-w-[42rem] rounded-[var(--radius-lg)] border border-caution/40 bg-caution-wash p-6"
+                >
+                  <h2 id="corrections-title" className="t-h4">
+                    Corrections
+                  </h2>
+                  <ul className="t-small mt-3 grid gap-2">
+                    {post.corrections.map((correction, index) => (
+                      <li key={`${correction.date}-${index}`}>
+                        <time dateTime={correction.date} className="font-semibold">
+                          {formatPostDate(correction.date, "long")}
+                        </time>
+                        : {correction.note}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
-            <div className="mt-12 grid max-w-[42.5rem] gap-8">
-              <div className="border-t border-rule pt-6">
-                <ShareButtons title={post.title} url={post.canonicalUrl ?? postUrl} />
+              {post.series ? <SeriesNav series={post.series} slug={post.slug} parts={parts} /> : null}
+
+              <div className="mt-12 grid max-w-[42rem] gap-8">
+                <div className="border-t border-rule pt-6">
+                  <ShareButtons title={post.title} url={post.canonicalUrl ?? postUrl} />
+                </div>
+                <AuthorBox />
               </div>
-              <AuthorBox />
             </div>
+
+            <aside className="hidden lg:block">
+              <div className="sticky top-[calc(var(--header-h)_+_2rem)]">
+                <TableOfContents items={toc} />
+              </div>
+            </aside>
           </div>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-[calc(var(--header-h)_+_2rem)]">
-              <TableOfContents items={post.toc} />
+          {nextReads.length > 0 ? (
+            <div className="mt-20">
+              <RelatedPosts
+                posts={nextReads.map(toPostSummary)}
+                title={related.length > 0 ? "Related writing" : "More writing"}
+              />
             </div>
-          </aside>
-        </div>
-
-        {nextReads.length > 0 ? (
-          <div className="mt-20">
-            <RelatedPosts posts={nextReads} title={related.length > 0 ? "Related writing" : "More writing"} />
-          </div>
-        ) : null}
-      </article>
+          ) : null}
+        </article>
+      </PageTransition>
     </>
   );
 }

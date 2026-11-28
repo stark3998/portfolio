@@ -1,0 +1,64 @@
+import type { Reference } from "@/lib/references";
+
+const BACK = "↩︎"; // ↩ as text, not emoji
+
+/**
+ * The article's references, lifted out of its HTML (src/lib/references.ts): numbered like the
+ * citation markers, each with its title, domain, a Microsoft Learn badge for learn.microsoft.com,
+ * and the way back to where it was cited. Source links are plain, followed links that open here.
+ */
+export function ReferencesList({ references }: { references: Reference[] }) {
+  if (references.length === 0) return null;
+  return (
+    <section id="references" aria-labelledby="references-title" className="references mt-16 max-w-[42rem] scroll-mt-24 border-t border-rule pt-10">
+      <h2 id="references-title" className="t-h3">
+        References
+      </h2>
+      <ol className="mt-6 grid gap-5">
+        {references.map((ref) => (
+          <li key={ref.id} id={ref.id} className="grid scroll-mt-28 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
+            <span className="t-meta pt-px tabular-nums" aria-hidden="true">
+              {ref.number}.
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.9375rem] font-semibold leading-snug text-ink">
+                <span className="sr-only">Reference {ref.number}: </span>
+                {ref.url ? (
+                  <a href={ref.url} className="link-quiet [overflow-wrap:anywhere]">
+                    {ref.title}
+                  </a>
+                ) : (
+                  ref.title
+                )}
+              </p>
+              <p className="t-meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                {ref.domain && ref.domain.toLowerCase() !== ref.title.toLowerCase() ? <span>{ref.domain}</span> : null}
+                {ref.learn ? <span className="tag tag-seal">Microsoft Learn</span> : null}
+                {ref.publisher && !ref.learn ? <span>{ref.publisher}</span> : null}
+                {ref.detail ? <span>{ref.detail}</span> : null}
+                {ref.backrefs.length > 0 ? (
+                  <span className="inline-flex gap-1.5">
+                    {ref.backrefs.map((backref, index) => (
+                      <a
+                        key={backref}
+                        href={`#${backref}`}
+                        className="font-semibold text-seal hover:underline"
+                        aria-label={
+                          ref.backrefs.length === 1
+                            ? `Back to where reference ${ref.number} is cited`
+                            : `Back to citation ${index + 1} of ${ref.backrefs.length} of reference ${ref.number}`
+                        }
+                      >
+                        {ref.backrefs.length === 1 ? BACK : index === 0 ? `${BACK} a` : String.fromCharCode(97 + index)}
+                      </a>
+                    ))}
+                  </span>
+                ) : null}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

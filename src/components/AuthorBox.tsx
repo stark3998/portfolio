@@ -1,48 +1,50 @@
 import Link from "next/link";
-import { ExternalMark } from "./ExternalMark";
-import { EMPLOYER, JOB_TITLES, PERSON_NAME, socialProfile } from "@/lib/profile";
+import { FollowLinks } from "./FollowLinks";
+import { Monogram } from "./Monogram";
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, EMPLOYER, JOB_TITLES, PERSON_NAME } from "@/lib/profile";
 
-/** Who wrote the article, with the way back to the rest of the site. */
+/** The certifications named in the author box: the expert-level ones and the security one. */
+const NAMED = ["Azure Solutions Architect Expert", "DevOps Engineer Expert", "Azure Security Engineer Associate"];
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Who wrote the article, with credentials, the way to follow along and the route to /about. */
 export function AuthorBox() {
-  const linkedin = socialProfile("linkedin");
+  const named = NAMED.filter((title) => CERTIFICATIONS.some((cert) => cert.title === title));
   return (
-    <aside aria-labelledby="author-title" className="surface p-6 sm:p-7">
-      <p className="t-label">Written by</p>
-      <h2 id="author-title" className="t-h3 mt-1">
-        <Link href="/" className="link-quiet">
-          {PERSON_NAME}
+    <aside aria-labelledby="author-title" className="rounded-[var(--radius-xl)] border border-rule p-6 sm:p-7">
+      <div className="flex items-start gap-4">
+        <Monogram />
+        <div className="min-w-0">
+          <p className="t-label">Written by</p>
+          <h2 id="author-title" className="t-h3 mt-0.5">
+            <Link href="/about" className="link-quiet">
+              {PERSON_NAME}
+            </Link>
+          </h2>
+          <p className="t-small mt-2 text-ink-muted">
+            {JOB_TITLES.join(" and ")} at {EMPLOYER}, working on enterprise AI security and governance and Microsoft
+            Entra identity modernization.
+          </p>
+          <p className="t-small mt-2 text-ink-muted">
+            {CERTIFICATION_COUNTS.microsoft} Microsoft certifications, including {joinList(named)}, and{" "}
+            {CERTIFICATION_COUNTS.claude} Claude certifications,{" "}
+            <Link href="/about#certifications" className="link text-ink">
+              each verifiable on Credly
+            </Link>
+            .
+          </p>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 sm:pl-[5.25rem]">
+        <FollowLinks location="author-box" ids={["linkedin", "rss"]} />
+        <Link href="/about" className="link-seal t-ui inline-flex min-h-11 items-center">
+          About Jatin
         </Link>
-      </h2>
-      <p className="t-small mt-2 text-ink-muted">
-        {JOB_TITLES.join(" and ")} at {EMPLOYER}, working on enterprise AI security and governance and Microsoft Entra
-        identity modernization.
-      </p>
-      <ul className="t-ui mt-4 flex flex-wrap gap-x-6 gap-y-1">
-        <li>
-          <Link href="/" className="link inline-flex min-h-11 items-center font-semibold">
-            About Jatin
-          </Link>
-        </li>
-        <li>
-          <Link href="/blog" className="link inline-flex min-h-11 items-center font-semibold">
-            All writing
-          </Link>
-        </li>
-        <li>
-          <a
-            href={linkedin.href}
-            target="_blank"
-            rel="me noopener noreferrer"
-            className="link inline-flex min-h-11 items-center font-semibold"
-            data-track="social"
-            data-track-platform="linkedin"
-            data-track-location="author-box"
-          >
-            LinkedIn
-            <ExternalMark />
-          </a>
-        </li>
-      </ul>
+      </div>
     </aside>
   );
 }

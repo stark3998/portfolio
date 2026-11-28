@@ -1,0 +1,103 @@
+/**
+ * References (src/lib/references.ts): the article page lifts Blog Writer's footnotes out of the
+ * sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
+ * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { splitReferences } from "../src/lib/references.ts";
+import { sanitizeArticleHtml } from "../src/lib/sanitize.ts";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const documents = JSON.parse(fs.readFileSync(path.join(root, "test/fixtures/blog/documents.json"), "utf8")) as Array<{
+  id: string;
+  htmlContent?: string;
+}>;
+const fixture = sanitizeArticleHtml(documents.find((doc) => doc.id === "least-privilege-tool-calls-for-ai-agents")!.htmlContent!);
+
+const FOOTNOTES = `<p>Text<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup> and more<sup class="footnote-ref"><a href="#fn2" id="fnref2">[2]</a></sup><sup class="footnote-ref"><a href="#fn2" id="fnref2:1">[2:1]</a></sup>.</p>
+<hr class="footnotes-sep">
+<section class="footnotes">
+<ol class="footnotes-list">
+<li id="fn1" class="footnote-item"><p>Microsoft. <em>Agent identity blueprints in Microsoft Entra Agent ID | Microsoft Learn</em>. <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint" rel="noopener noreferrer">learn.microsoft.com</a> <a href="#fnref1" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+<li id="fn2" class="footnote-item"><p>NIST. <em>AI RMF 1.0</em>, January 2023. <a href="https://www.nist.gov/itl/ai-risk-management-framework" rel="noopener noreferrer">nist.gov</a> <a href="#fnref2" class="footnote-backref" rel="noopener noreferrer">↩︎</a> <a href="#fnref2:1" class="footnote-backref" rel="noopener noreferrer">↩︎</a></p>
+</li>
+</ol>
+</section>
+`;
+
+describe("splitReferences", () => {
+  test("reads each footnote's title, source, domain and publisher", () => {
+    const { references } = splitReferences(FOOTNOTES);
+    assert.deepEqual(references, [
+      {
+        id: "fn1",
+        number: 1,
+        title: "Agent identity blueprints in Microsoft Entra Agent ID",
+        url: "https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint",
+        domain: "learn.microsoft.com",
+        publisher: "Microsoft",
+        learn: true,
+        backrefs: ["fnref1"],
+      },
+      {
+        id: "fn2",
+        number: 2,
+        title: "AI RMF 1.0",
+        url: "https://www.nist.gov/itl/ai-risk-management-framework",
+        domain: "nist.gov",
+        publisher: "NIST",
+        detail: "January 2023",
+        learn: false,
+        backrefs: ["fnref2", "fnref2:1"],
+      },
+    ]);
+  });
+
+  test("removes the separator and the section, and keeps the citation markers", () => {
+    const { body } = splitReferences(FOOTNOTES);
+    assert.doesNotMatch(body, /footnotes/u);
+    assert.doesNotMatch(body, /<hr/u);
+    assert.match(body, /href="#fn1" id="fnref1"/u);
+    assert.match(body, /id="fnref2:1"/u);
+  });
+
+  test("leaves the sanitized body byte for byte as it was (the fixture post)", () => {
+    const { body, references } = splitReferences(fixture);
+    assert.equal(references.length, 6);
+    const cut = fixture.indexOf('<hr class="footnotes-sep">');
+    assert.ok(cut > 0);
+    assert.equal(body, fixture.slice(0, cut).trimEnd());
+    assert.deepEqual(
+      references.map((ref) => ref.domain),
+      ["genai.owasp.org", "nist.gov", "atlas.mitre.org", "learn.microsoft.com", "cisa.gov", "modelcontextprotocol.io"],
+    );
+    assert.deepEqual(
+      references.filter((ref) => ref.learn).map((ref) => ref.title),
+      ["Workload identity federation"],
+    );
+  });
+
+  test("passes HTML without footnotes through untouched", () => {
+    const html = "<p>No sources here.</p>";
+    assert.deepEqual(splitReferences(html), { body: html, references: [] });
+  });
+
+  test("keeps footnotes it cannot read in place", () => {
+    const html = '<p>x</p>\n<section class="footnotes"><ol><li><p>no id</p></li></ol></section>';
+    assert.deepEqual(splitReferences(html), { body: html, references: [] });
+  });
+
+  test("only http and https sources become links", () => {
+    const html =
+      '<p>x</p><section class="footnotes"><ol><li id="fn1"><p><em>Local</em>. <a href="javascript:alert(1)">x</a> <a href="#fnref1" class="footnote-backref">↩︎</a></p></li></ol></section>';
+    const [ref] = splitReferences(html).references;
+    assert.equal(ref.title, "Local");
+    assert.equal(ref.url, undefined);
+    assert.equal(ref.learn, false);
+  });
+});
