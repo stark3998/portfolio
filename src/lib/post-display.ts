@@ -30,8 +30,19 @@ export function formatPostDate(iso: string, month: "short" | "long" = "short"): 
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "UTC" });
 }
 
-/** The fields the home page's "Latest writing" needs, with the hero only when it is a real image. */
-export function toLatestWritingPost(post: BlogPostMeta) {
+/** What a post card shows (home, blog index, hubs, related posts): no HTML, the hero only when real. */
+export interface PostSummary {
+  slug: string;
+  title: string;
+  excerpt: string;
+  publishedAt: string;
+  readingTimeMinutes?: number;
+  heroImage?: HeroImage;
+  tags: string[];
+  pillar?: string;
+}
+
+export function toLatestWritingPost(post: BlogPostMeta): PostSummary {
   return {
     slug: post.slug,
     title: post.title,
@@ -40,7 +51,35 @@ export function toLatestWritingPost(post: BlogPostMeta) {
     readingTimeMinutes: post.readingTimeMinutes,
     heroImage: displayHero(post),
     tags: post.tags,
+    pillar: post.pillar,
   };
+}
+
+/** Same as toLatestWritingPost: the card fields of any post. */
+export const toPostSummary = toLatestWritingPost;
+
+/**
+ * Updated after it was published, on a later day: worth an "Updated <date>" next to the
+ * publication date. A fix on the day of publishing would only repeat the same date.
+ */
+export function wasUpdated(post: Pick<BlogPostMeta, "publishedAt" | "updatedAt">): boolean {
+  if (!post.updatedAt) return false;
+  const published = Date.parse(post.publishedAt);
+  const updated = Date.parse(post.updatedAt);
+  if (Number.isNaN(published) || Number.isNaN(updated) || updated <= published) return false;
+  return post.updatedAt.slice(0, 10) !== post.publishedAt.slice(0, 10);
+}
+
+/** Every rendered part of the post's series, in part order, the post itself included. */
+export function seriesParts<T extends Pick<BlogPostMeta, "slug" | "series" | "publishedAt">>(
+  post: Pick<BlogPostMeta, "slug" | "series">,
+  candidates: readonly T[],
+): T[] {
+  const id = post.series?.id;
+  if (!id) return [];
+  return candidates
+    .filter((candidate) => candidate.series?.id === id)
+    .sort((a, b) => (a.series?.part ?? 0) - (b.series?.part ?? 0) || a.slug.localeCompare(b.slug));
 }
 
 /**

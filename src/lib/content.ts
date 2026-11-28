@@ -1,4 +1,6 @@
 import { getAllPosts } from "./blog";
+import type { BlogPostMeta } from "./blog";
+import { TOPIC_IDS, isIgnite2026, postsInTopic, type TopicId } from "./topics";
 import { artifacts, ArtifactManifestEntry } from "@content/artifacts";
 
 export type ContentType = "article" | "artifact";
@@ -103,4 +105,16 @@ export function getRepoArtifacts(): ContentItem[] {
 /** A repo-hosted artifact by slug (the /ai/<slug> pages). */
 export function getRepoArtifact(slug: string): ContentItem | null {
   return repoArtifacts().find((a) => a.slug === slug) ?? null;
+}
+
+/**
+ * How many entries each writing list holds, for the topic navigation and the topic cards: all
+ * writing (posts and repo artifacts, as /blog lists them), each topic hub, and Ignite 2026.
+ */
+export function writingCounts(posts: readonly BlogPostMeta[]): Record<"all" | TopicId | "ignite-2026", number> {
+  const topics = Object.fromEntries(TOPIC_IDS.map((id) => [id, postsInTopic(posts, id).length])) as Record<
+    TopicId,
+    number
+  >;
+  return { all: posts.length + artifacts.length, ...topics, "ignite-2026": posts.filter(isIgnite2026).length };
 }

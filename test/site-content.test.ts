@@ -1,0 +1,96 @@
+/**
+ * The work showcase (src/lib/work.ts), the community list (src/lib/community.ts) and the display
+ * helpers the article page uses (src/lib/post-display.ts).
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { COMMUNITY, communityFor } from "../src/lib/community.ts";
+import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
+import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
+import { WORK, WORK_IMAGE_WIDTHS, workSrcSet } from "../src/lib/work.ts";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+describe("work showcase", () => {
+  test("three apps, each with a tagline, three highlights, a stack and a live https link", () => {
+    assert.deepEqual(
+      WORK.map((item) => item.id),
+      ["roadtrip-copilot", "entra-permissions-analyzer", "external-id-lab"],
+    );
+    for (const item of WORK) {
+      assert.equal(item.highlights.length, 3, item.id);
+      assert.ok(item.tagline.length > 0 && item.stack.length > 0, item.id);
+      assert.equal(new URL(item.url).protocol, "https:", item.id);
+      assert.ok(item.image.alt.length > 20, item.id);
+    }
+  });
+
+  test("RoadTrip Copilot is a private beta without a code link; the others link their source", () => {
+    const [roadtrip, analyzer, lab] = WORK;
+    assert.equal(roadtrip.status, "Private beta");
+    assert.equal(roadtrip.source, undefined);
+    assert.equal(analyzer.source, "https://github.com/stark3998/Entra-Privilege-Analyzer");
+    assert.equal(lab.source, "https://github.com/stark3998/Entra-ExternalID-ReactJS-Sample");
+    assert.equal(lab.url, "https://externalid.jatinmadan.com");
+  });
+
+  test("every screenshot width exists as WebP in public/work", () => {
+    for (const item of WORK) {
+      for (const width of WORK_IMAGE_WIDTHS) {
+        const file = path.join(root, "public", "work", `${item.id}-${width}.webp`);
+        assert.ok(fs.existsSync(file), file);
+      }
+      assert.match(workSrcSet(item.id), /-1440\.webp 1440w$/u);
+    }
+  });
+
+  test("the copy names no employer tools", () => {
+    const text = JSON.stringify(WORK);
+    assert.doesNotMatch(text, /deloitte/iu);
+  });
+
+  test("each topic hub lists work that exists", () => {
+    const ids = new Set(WORK.map((item) => item.id));
+    for (const topic of TOPICS) for (const id of topic.work) assert.ok(ids.has(id), `${topic.id}: ${id}`);
+  });
+});
+
+describe("community", () => {
+  test("every resource is an https link with a topic, and each hub has some", () => {
+    for (const resource of COMMUNITY) {
+      assert.equal(new URL(resource.url).protocol, "https:", resource.name);
+      assert.ok(resource.topics.length > 0, resource.name);
+    }
+    assert.ok(COMMUNITY.some((resource) => resource.url === "https://merill.net/"));
+    assert.ok(COMMUNITY.some((resource) => resource.url === "https://entra.news/"));
+    for (const id of TOPIC_IDS) assert.ok(communityFor(id).length > 0, id);
+  });
+});
+
+describe("article dates and series", () => {
+  test("an update on a later day is shown; the same day, or none, is not", () => {
+    assert.equal(wasUpdated({ publishedAt: "2026-11-20T15:00:00Z", updatedAt: "2026-11-24T09:30:00Z" }), true);
+    assert.equal(wasUpdated({ publishedAt: "2026-11-28T04:16:55Z", updatedAt: "2026-11-28T04:16:55Z" }), false);
+    assert.equal(wasUpdated({ publishedAt: "2026-11-28T04:16:55Z", updatedAt: "2026-11-28T18:00:00Z" }), false);
+    assert.equal(wasUpdated({ publishedAt: "2026-11-28T04:16:55Z" }), false);
+    assert.equal(wasUpdated({ publishedAt: "2026-11-28T04:16:55Z", updatedAt: "2026-11-01T00:00:00Z" }), false);
+  });
+
+  test("the series parts are the rendered posts of the same series, in part order", () => {
+    const series = (part: number) => ({ id: "agent-identity", title: "Agent identity", part, total: 4 });
+    const posts = [
+      { slug: "p3", series: series(3), publishedAt: "2026-11-25T00:00:00Z" },
+      { slug: "other", publishedAt: "2026-11-24T00:00:00Z" },
+      { slug: "p1", series: series(1), publishedAt: "2026-11-01T00:00:00Z" },
+      { slug: "p2", series: series(2), publishedAt: "2026-11-10T00:00:00Z" },
+    ];
+    assert.deepEqual(
+      seriesParts({ slug: "p2", series: series(2) }, posts).map((p) => p.slug),
+      ["p1", "p2", "p3"],
+    );
+    assert.deepEqual(seriesParts({ slug: "other" }, posts), []);
+  });
+});

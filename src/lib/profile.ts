@@ -17,6 +17,8 @@ export const LOCATION = {
 } as const;
 export const EMAIL = "jatinmadan39@gmail.com";
 export const RESUME_PATH = "/resume.pdf";
+/** The writing feed (src/app/blog/rss.xml/route.ts). */
+export const RSS_PATH = "/blog/rss.xml";
 
 export interface SocialProfile {
   id: "linkedin" | "github" | "youtube" | "x";
@@ -336,3 +338,307 @@ export const PAPERS: readonly Paper[] = [
       "Evaluates IoT applications in smart city contexts including transportation, healthcare, waste management, and defense.",
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Experience                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface Role {
+  period: string;
+  title: string;
+  location: string;
+  description: string;
+  highlights: string[];
+  status: "current" | "completed";
+  promotion?: boolean;
+}
+
+export interface CompanyGroup {
+  company: string;
+  overallPeriod: string;
+  roles: Role[];
+}
+
+export const EXPERIENCE: readonly CompanyGroup[] = [
+  {
+    company: "Deloitte",
+    overallPeriod: "Jan 2020 — Present",
+    roles: [
+      {
+        period: "Jun 2026 — Present",
+        title: "Engineering Manager 2",
+        location: "Seattle, WA",
+        description:
+          "Leading identity modernization, enterprise AI security governance, and cloud control engineering across Microsoft Entra, Azure, and agentic platforms.",
+        highlights: [
+          "Directed the Okta-to-Entra migration workstream for approximately 2,000 application instances, establishing Power BI and SharePoint reporting for executive visibility and delivery governance",
+          "Spearheaded Microsoft Entra External ID rollout, orchestrating the migration of applications, users, and groups into a production-ready customer identity platform",
+          "Designed Okta-to-Entra migration accelerators to copy applications, users, groups, and policies into Entra ID and Entra External ID tenants, reducing friction for IDP modernization programs",
+          "Standardized SSO and user-flow patterns across SAML, OIDC, and native authentication workloads to reduce migration risk and accelerate onboarding",
+          "Delivered critical External ID capabilities including JIT migration, native authentication, WAF, tenant monitoring, alerting, and MFA to strengthen security posture from day one",
+          "Architected hybrid identity infrastructure with Application Proxy, Entra ID Connect, firewall, F5 load balancing, and DNS routing for secure and seamless application access",
+          "Implemented domain hints and HRD policies that streamlined sign-in journeys and reduced user friction across migrated applications",
+          "Built Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent365, and Agent ID to improve enterprise AI governance and guardrail enforcement",
+          "Designed an enterprise AI security and governance framework aligned to the OWASP Top 10 for Agentic Applications and MITRE ATLAS/ATT&CK, closing architecture gaps across agent identity, connector secrets, and human-in-the-loop controls",
+          "Specified a six-agent, vendor-agnostic remediation pipeline (discovery correlation, risk-based prioritization, patch orchestration, remediation verification, continuous agentic pentest, machine-speed containment) sequenced across a 30/60/90-day rollout",
+          "Deployed agentic solutions that automated client communication and project coordination workflows across Teams and Outlook",
+          "Produced security gap assessments and remediation recommendations aligned to CIS, MCSB, and CISA, giving leadership a prioritized roadmap for posture improvement",
+        ],
+        status: "current",
+        promotion: true,
+      },
+      {
+        period: "Jan 2025 — Jun 2026",
+        title: "Cloud Security Senior Consultant",
+        location: "Seattle, WA",
+        description: "Built multi-cloud security assessment and governance capabilities for cloud migration programs.",
+        highlights: [
+          "Engineered a multi-cloud security assessment capability that surfaced vulnerabilities and compliance gaps across tenant resources against NIST and CIS",
+          "Defined cloud governance processes, operating procedures, and RACI models that gave migration programs clearer accountability and control boundaries",
+        ],
+        status: "completed",
+        promotion: true,
+      },
+      {
+        period: "Jun 2023 — Dec 2024",
+        title: "Advisory Solution Advisor",
+        location: "Gurugram, India",
+        description:
+          "Drove organizational IAM strategy development and led tabletop exercises for Microsoft Sentinel real-time alert response.",
+        highlights: [
+          "Built organizational IAM strategy frameworks to align identity governance with enterprise security objectives",
+          "Led tabletop exercises for Microsoft Sentinel real-time alerts, improving incident response readiness and team coordination",
+        ],
+        status: "completed",
+        promotion: true,
+      },
+      {
+        period: "Jun 2022 — Jun 2023",
+        title: "Advisory Associate Solution Advisor",
+        location: "Gurugram, India",
+        description:
+          "Focused on identity modernization, controls assessment, and access automation across Azure platforms.",
+        highlights: [
+          "Automated IAM for PaaS databases and Kubernetes namespaces through Azure AD group-to-role mappings, improving consistency and least-privilege enforcement",
+          "Performed Azure controls assessments against CIS 1.5 and Azure Security Benchmark v3, translating findings into actionable remediation priorities",
+          "Supported client application migration to Azure Active Directory, helping modernize authentication and authorization patterns across the estate",
+        ],
+        status: "completed",
+        promotion: true,
+      },
+      {
+        period: "Aug 2020 — Jun 2022",
+        title: "Advisory Analyst",
+        location: "Hyderabad, India",
+        description:
+          "Delivered Azure automation, ETL reporting, tenant assessment tooling, and resource security controls.",
+        highlights: [
+          "Built ETL workflows with Azure services to power Power BI dashboards that improved client reporting and operational visibility",
+          "Developed a dynamic Azure assessment tool that identified tenant-level security configuration and policy gaps at scale",
+          "Contributed to application migrations toward Azure Active Directory to improve identity standardization and access governance",
+          "Implemented automation to keep Azure resources aligned with required security baselines and reduce configuration drift",
+        ],
+        status: "completed",
+        promotion: true,
+      },
+      {
+        period: "Jan — Apr 2020",
+        title: "Cyber Security Advisor Intern",
+        location: "Hyderabad, India",
+        description: "Built Azure security and compliance automation during an early cybersecurity internship.",
+        highlights: [
+          "Created ETL workflows with Azure Synapse and Azure SQL Server that enabled richer Power BI reporting and analysis",
+          "Engineered an Azure DevOps extension to pre-scan Terraform templates for compliance, risk, and security issues before deployment",
+          "Developed a proof of concept for workload migration aligned to China's data regulations, supporting early regulatory compliance planning",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+  {
+    company: "UC Irvine",
+    overallPeriod: "Jan 2024 — Dec 2024",
+    roles: [
+      {
+        period: "Jan 2024 — Dec 2024",
+        title: "Data and Technology Fellow",
+        location: "Irvine, CA",
+        description:
+          "Built an Apple Vision OS application enabling immersive remote development with SSH and VS Code Server.",
+        highlights: [
+          "Built a Vision OS application that enabled secure SSH connectivity to VS Code Servers inside an immersive developer environment",
+          "Created a VR-native workflow that improved the accessibility and usability of remote development in spatial computing contexts",
+          "Designed the SwiftUI experience to balance usability, responsiveness, and visual clarity for day-to-day developer tasks",
+          "Integrated SSH libraries and executed end-to-end testing to raise connection reliability and overall application stability",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+  {
+    company: "ZS",
+    overallPeriod: "Jun 2024 — Aug 2024",
+    roles: [
+      {
+        period: "Jun 2024 — Aug 2024",
+        title: "Business Technology Solutions Associate Consultant",
+        location: "Philadelphia, PA",
+        description:
+          "Designed Azure data engineering foundations for scalable ETL, analytics, governance, and secrets management.",
+        highlights: [
+          "Converted 3,000 Parquet tables to Delta tables using Apache Spark and Databricks, leveraging Delta's ACID transactions and scalable metadata handling to enhance data management efficiency",
+          "Built a custom Docker image for Databricks clusters with preinstalled packages, reducing cluster run time by 14% by eliminating runtime installations",
+          "Established Azure Data Lake foundations that gave the client a secure and scalable storage layer for analytics workloads",
+          "Built Azure Data Factory pipelines that reduced manual data movement and improved the consistency of transformation workflows",
+          "Implemented Unity Catalog and Azure Key Vault to strengthen governance, secrets management, and audit readiness",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+  {
+    company: "Indian Institute of Technology, Bombay",
+    overallPeriod: "Jul 2020 — Sep 2020",
+    roles: [
+      {
+        period: "Jul 2020 — Sep 2020",
+        title: "Azure Architect",
+        location: "Mumbai, India",
+        description: "Designed Azure-hosted collaboration and SSO solutions for IIT Bombay use cases.",
+        highlights: [
+          "Designed a video conferencing platform on Azure using Jitsi and BigBlueButton, combining VMSS, App Service, Storage Account, and Cosmos DB for scalable collaboration",
+          "Created secure SSO API architecture for IIT Bombay applications using Azure App Service, Redis Cache, and Application Gateway",
+          "Implemented CDN capabilities for deployed storage accounts to improve content delivery and end-user performance",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+  {
+    company: "Aam Aadmi Party",
+    overallPeriod: "Jun 2019 — Aug 2019",
+    roles: [
+      {
+        period: "Jun 2019 — Aug 2019",
+        title: "Intern",
+        location: "New Delhi, India",
+        description: "Built data collection and preprocessing pipelines for citizen complaint analytics.",
+        highlights: [
+          "Built a social media scraping tool across Facebook, WhatsApp, and Twitter to support complaint analytics and Power BI reporting",
+          "Created a preprocessing approach for bulk record updates using binning and partitioning to improve data handling efficiency",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+  {
+    company: "HPCL-Mittal Energy Limited",
+    overallPeriod: "Apr 2018 — Jul 2018",
+    roles: [
+      {
+        period: "Apr 2018 — Jul 2018",
+        title: "Intern",
+        location: "Punjab, India",
+        description: "Supported SAP modernization and Azure deployment initiatives for enterprise workloads.",
+        highlights: [
+          "Supported deployment of SAP HANA and SAP BTP on Azure with customized modules aligned to organizational requirements",
+        ],
+        status: "completed",
+      },
+    ],
+  },
+];
+
+/** How many roles EXPERIENCE lists. */
+export const ROLE_COUNT = EXPERIENCE.reduce((count, group) => count + group.roles.length, 0);
+
+/* ------------------------------------------------------------------ */
+/* Tools and platforms                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface ToolCategory {
+  name: string;
+  items: string[];
+}
+
+export const TOOLS: readonly ToolCategory[] = [
+  {
+    name: "Identity Platforms",
+    items: [
+      "Entra ID",
+      "Entra External ID",
+      "Okta",
+      "Application Proxy",
+      "Entra ID Connect",
+      "SAML / OIDC",
+      "Home Realm Discovery",
+    ],
+  },
+  {
+    name: "Security & Governance",
+    items: ["Azure Policy", "CIS", "MCSB", "CISA", "MFA Policies", "WAF", "RBAC", "Purview"],
+  },
+  {
+    name: "AI Platforms",
+    items: ["Copilot Studio", "Microsoft Foundry", "Agent365", "Agent ID", "Agentic Workflows"],
+  },
+  {
+    name: "Agentic AI & Threat Detection",
+    items: [
+      "Microsoft Agent Framework",
+      "Azure AI Foundry Agent Service",
+      "MCP / FastMCP",
+      "OWASP ASI Taxonomy",
+      "MITRE ATLAS / ATT&CK",
+      "Microsoft Sentinel",
+      "Microsoft Defender XDR",
+    ],
+  },
+  {
+    name: "Cloud & Infrastructure",
+    items: ["Azure", "AWS (S3, Lambda)", "Terraform", "Kubernetes", "Docker", "F5 Load Balancer", "DNS Routing"],
+  },
+  {
+    name: "Data & Reporting",
+    items: [
+      "Power BI",
+      "Azure Data Factory",
+      "Databricks",
+      "PySpark",
+      "Azure Synapse",
+      "Data Lake",
+      "Cosmos DB",
+      "Redis Cache",
+      "SharePoint",
+      "Azure SQL",
+    ],
+  },
+  {
+    name: "DevSecOps & Automation",
+    items: [
+      "Azure DevOps",
+      "Git",
+      "Jenkins",
+      "Python",
+      "PowerShell",
+      "Security Automation",
+      "Teams Automation",
+      "Outlook Automation",
+    ],
+  },
+  {
+    name: "Languages",
+    items: ["Python", "C#", "JavaScript", "Java", "SQL", "Bash", "HTML", "YAML"],
+  },
+  {
+    name: "Frameworks & Libraries",
+    items: ["Django", "ASP.NET", "Selenium", "Pandas", "NumPy", "OpenCV", "Scikit-Learn", "NLTK"],
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* Talks                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Talks and tutorials live on the YouTube channel (SOCIAL_PROFILES); speaking requests go to EMAIL. */
+export const SPEAKING = "Open to speaking engagements";

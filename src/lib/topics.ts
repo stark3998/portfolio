@@ -1,0 +1,158 @@
+/**
+ * Topic hubs (/topics/<id>) and the Microsoft Ignite 2026 hub (/ignite-2026): which posts belong
+ * where, decided from the blog data alone (the post's pillar and tags, src/lib/blog.ts). Pure
+ * functions, unit tested in test/topics.test.ts.
+ */
+import type { BlogPostMeta } from "./blog-types.ts";
+import type { WorkId } from "./work.ts";
+
+/** Blog Writer's pillars (published-blogs v2 `pillar`), each with a hub. */
+export const TOPIC_IDS = ["agents", "identity", "governance"] as const;
+export type TopicId = (typeof TOPIC_IDS)[number];
+
+export interface Topic {
+  id: TopicId;
+  /** Short name: navigation, chips, cards. */
+  name: string;
+  /** The name inside a sentence: "More on identity". */
+  noun: string;
+  /** The hub's H1. */
+  title: string;
+  /** One line of value, for the topic cards. */
+  summary: string;
+  /** The hub's introduction. */
+  intro: string;
+  /** Tags (besides the pillar itself) that also put a post in this hub. */
+  tags: readonly string[];
+  /** Work from the showcase (src/lib/work.ts) that belongs with this topic. */
+  work: readonly WorkId[];
+}
+
+export const TOPICS: readonly Topic[] = [
+  {
+    id: "agents",
+    name: "AI agents",
+    noun: "AI agents",
+    title: "AI agents on Microsoft Foundry, Copilot Studio and Agent 365",
+    summary: "Building, securing and running agents on Microsoft Foundry, Copilot Studio and Agent 365.",
+    intro:
+      "How to build, secure and run AI agents in the Microsoft cloud: Microsoft Foundry and its models, Copilot Studio, Agent 365 and the MCP servers that give agents their tools. Written from enterprise AI security work, with each release read for what it changes in practice.",
+    tags: ["agents", "ai-agents", "agentic-ai", "mcp", "copilot-studio", "agent-365", "hosted-agents"],
+    work: ["roadtrip-copilot"],
+  },
+  {
+    id: "identity",
+    name: "Identity",
+    noun: "identity",
+    title: "Microsoft Entra identity for people, apps and agents",
+    summary: "Microsoft Entra ID, External ID and Agent ID: modern identity for people, apps and agents.",
+    intro:
+      "Microsoft Entra for people, workloads and AI agents: Entra ID, External ID, Agent ID, workload identity federation and least privilege. Written from leading Okta-to-Entra migration and Entra External ID work in the enterprise.",
+    tags: [
+      "identity",
+      "entra",
+      "entra-id",
+      "entra-agent-id",
+      "entra-external-id",
+      "microsoft-entra",
+      "azure-entra",
+      "workload-identity-federation",
+      "identity-governance",
+      "identity-and-access-management",
+      "conditional-access",
+      "pim",
+    ],
+    work: ["entra-permissions-analyzer", "external-id-lab"],
+  },
+  {
+    id: "governance",
+    name: "Governance",
+    noun: "governance",
+    title: "Governance for the Microsoft cloud and the AI on it",
+    summary: "Sovereignty, policy, audit and compliance: keeping Azure and AI under control.",
+    intro:
+      "Governance for the Microsoft cloud and the AI running on it: digital sovereignty and Azure Local, Azure Policy, audit logging, and compliance against frameworks such as CIS and MCSB.",
+    tags: [
+      "governance",
+      "ai-governance",
+      "agent-governance",
+      "cloud-governance",
+      "azure-policy",
+      "compliance",
+      "sovereign-cloud",
+      "digital-sovereignty",
+    ],
+    work: ["entra-permissions-analyzer"],
+  },
+];
+
+export function isTopicId(value: string): value is TopicId {
+  return (TOPIC_IDS as readonly string[]).includes(value);
+}
+
+export function topic(id: TopicId): Topic {
+  const found = TOPICS.find((t) => t.id === id);
+  if (!found) throw new Error(`Unknown topic ${id}`);
+  return found;
+}
+
+/** "Azure Policy" and "azure-policy" are the same tag. */
+export function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase().replace(/[\s_]+/gu, "-");
+}
+
+type TopicPost = Pick<BlogPostMeta, "pillar" | "tags">;
+
+/** In the hub: the post's pillar is the topic, or one of its tags is one of the topic's tags. */
+export function isInTopic(post: TopicPost, id: TopicId): boolean {
+  if (post.pillar === id) return true;
+  const tags = new Set(topic(id).tags);
+  return post.tags.some((tag) => tags.has(normalizeTag(tag)));
+}
+
+export function postsInTopic<T extends TopicPost>(posts: readonly T[], id: TopicId): T[] {
+  return posts.filter((post) => isInTopic(post, id));
+}
+
+/** The topic a post is filed under: its pillar when that has a hub. */
+export function primaryTopic(post: Pick<BlogPostMeta, "pillar">): Topic | undefined {
+  return post.pillar && isTopicId(post.pillar) ? topic(post.pillar) : undefined;
+}
+
+/* ------------------------------------------------------------------ */
+/* Microsoft Ignite 2026                                               */
+/* ------------------------------------------------------------------ */
+
+export const IGNITE_PATH = "/ignite-2026";
+
+const YEAR = /(?:19|20)\d{2}/gu;
+const IGNITE_2026_TITLE = /ignite\s*2026/iu;
+const IGNITE_YEAR_TITLE = /ignite\s*((?:19|20)\d{2})/iu;
+
+/**
+ * A post about Microsoft Ignite 2026: its title says "Ignite 2026", or one of its tags contains
+ * "ignite" (case-insensitive). A tag or title that names another Ignite year (ignite2025, "at
+ * Ignite 2025") does not count: those posts are about a different event.
+ */
+export function isIgnite2026(post: Pick<BlogPostMeta, "title" | "tags">): boolean {
+  if (IGNITE_2026_TITLE.test(post.title)) return true;
+  const titleYear = post.title.match(IGNITE_YEAR_TITLE)?.[1];
+  if (titleYear && titleYear !== "2026") return false;
+  return post.tags.some((tag) => {
+    if (!/ignite/iu.test(tag)) return false;
+    const years: string[] = tag.match(YEAR) ?? [];
+    return years.length === 0 || years.includes("2026");
+  });
+}
+
+/** The Ignite 2026 posts grouped by topic hub (in TOPICS order), then anything without a hub. */
+export function groupByTopic<T extends Pick<BlogPostMeta, "pillar">>(
+  posts: readonly T[],
+): { topic?: Topic; posts: T[] }[] {
+  const groups: { topic?: Topic; posts: T[] }[] = TOPICS.map((t) => ({
+    topic: t,
+    posts: posts.filter((post) => post.pillar === t.id),
+  }));
+  groups.push({ posts: posts.filter((post) => !primaryTopic(post)) });
+  return groups.filter((group) => group.posts.length > 0);
+}
