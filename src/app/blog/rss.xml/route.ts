@@ -1,15 +1,16 @@
 import { getBlogData } from "@/lib/blog";
 import { getRepoArtifacts } from "@/lib/content";
-import { FEED_IMAGE, postFeedItem, renderRss, rssResponse, type FeedItem } from "@/lib/feed";
+import { FEED_IMAGE, FEED_ITEMS, lastChanged, postFeedItem, renderRss, rssResponse, type FeedItem } from "@/lib/feed";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 
 /**
- * The feed of all writing: every rendered post, its whole article in content:encoded, and the repo
- * artifacts, newest first. Rendered on request from the blog cache (src/lib/feed.ts builds it).
+ * The feed of all writing: the newest FEED_ITEMS rendered posts and repo artifacts, each post with its
+ * whole article in content:encoded. Rendered on request from the blog cache (src/lib/feed.ts builds
+ * it), gzipped and conditional.
  */
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const { posts, postsBySlug } = await getBlogData();
   const articles: FeedItem[] = posts.flatMap((meta) => {
     const post = postsBySlug.get(meta.slug);
@@ -27,7 +28,9 @@ export async function GET() {
       html: `<p>${escapeHtml(artifact.excerpt)}</p>\n<p><a href="${url}">Open the interactive artifact</a></p>`,
     };
   });
-  const items = [...articles, ...artifacts].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const items = [...articles, ...artifacts]
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, FEED_ITEMS);
 
   return rssResponse(
     renderRss({
@@ -39,6 +42,8 @@ export async function GET() {
       author: PERSON_NAME,
       items,
     }),
+    request,
+    lastChanged(items),
   );
 }
 

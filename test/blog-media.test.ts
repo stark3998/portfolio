@@ -3,6 +3,7 @@
  * the security headers, and the integrity checks.
  */
 import assert from "node:assert/strict";
+import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -62,6 +63,23 @@ describe("/blog-media", () => {
     const body = new Uint8Array(await response.arrayBuffer());
     assert.equal(sha256(body), assets.get(svgPath)?.sha256);
     assert.equal(response.headers.get("etag"), `"${assets.get(svgPath)?.sha256}"`);
+    assert.equal(response.headers.get("vary"), "Accept-Encoding");
+  });
+
+  test("gzips an SVG for a client that takes gzip, as another representation (its own ETag)", async () => {
+    const sha = assets.get(svgPath)?.sha256;
+    const response = await serveMedia(get(svgPath, { acceptEncoding: "br, gzip;q=0.8" }), deps().deps);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-encoding"), "gzip");
+    assert.equal(response.headers.get("etag"), `"${sha}-gz"`);
+    const zipped = Buffer.from(await response.arrayBuffer());
+    assert.equal(Number(response.headers.get("content-length")), zipped.byteLength);
+    assert.equal(sha256(new Uint8Array(gunzipSync(zipped))), sha);
+    const again = await serveMedia(get(svgPath, { acceptEncoding: "gzip", ifNoneMatch: `"${sha}-gz"` }), deps().deps);
+    assert.equal(again.status, 304);
+    // gzip;q=0 means no gzip; PNGs are never gzipped.
+    assert.equal((await serveMedia(get(svgPath, { acceptEncoding: "gzip;q=0" }), deps().deps)).headers.get("content-encoding"), null);
+    assert.equal((await serveMedia(get(pngPath, { acceptEncoding: "gzip" }), deps().deps)).headers.get("content-encoding"), null);
   });
 
   test("streams a PNG and checks its hash", async () => {

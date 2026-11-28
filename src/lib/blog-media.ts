@@ -14,6 +14,7 @@
  * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
 import { createHash } from "node:crypto";
+import { acceptsGzip, gzip, matchesEtag } from "./http-cache.ts";
 import { AssetIntegrityError, BlobNotFoundError, checkAssetContent, sha256Hex } from "./blog-assets.ts";
 import type { BlobBody, BlobReader } from "./blog-assets.ts";
 import type { AssetRef } from "./blog-normalize.ts";
@@ -62,17 +63,9 @@ function errorResponse(status: number, method: string): Response {
   });
 }
 
-/** A strong validator: the content hash the document lists. */
-function etagOf(asset: AssetRef): string {
-  return `"${asset.sha256}"`;
-}
-
-function matchesEtag(ifNoneMatch: string | null, etag: string): boolean {
-  if (!ifNoneMatch) return false;
-  return ifNoneMatch
-    .split(",")
-    .map((value) => value.trim().replace(/^W\//u, ""))
-    .some((value) => value === "*" || value === etag);
+/** A strong validator: the content hash the document lists (and -gz for the gzipped SVG, another set of bytes). */
+function etagOf(asset: AssetRef, gzipped = false): string {
+  return gzipped ? `"${asset.sha256}-gz"` : `"${asset.sha256}"`;
 }
 
 /**
@@ -126,6 +119,8 @@ export interface MediaRequest {
   /** The route's [...path] segments. */
   segments: readonly string[] | undefined;
   ifNoneMatch: string | null;
+  /** Accept-Encoding: an SVG (text, often hundreds of KB) is gzipped when the client takes it. */
+  acceptEncoding?: string | null;
   signal?: AbortSignal;
 }
 
@@ -151,12 +146,16 @@ export async function serveMedia(request: MediaRequest, deps: MediaDependencies)
   }
   if (!asset || mediaContentType(asset.path) !== contentType) return errorResponse(404, method);
 
-  const etag = etagOf(asset);
+  const svg = contentType === "image/svg+xml";
+  // Raster images are compressed already; an SVG is text. HEAD answers for the plain bytes.
+  const gzipped = svg && method === "GET" && acceptsGzip(request.acceptEncoding);
+  const etag = etagOf(asset, gzipped);
   const headers: Record<string, string> = {
     ...MEDIA_SECURITY_HEADERS,
     "Cache-Control": MEDIA_CACHE_CONTROL,
     "Content-Type": contentType,
     ETag: etag,
+    ...(svg ? { Vary: "Accept-Encoding" } : {}),
   };
   if (matchesEtag(request.ifNoneMatch, etag)) return new Response(null, { status: 304, headers });
 
@@ -180,7 +179,11 @@ export async function serveMedia(request: MediaRequest, deps: MediaDependencies)
         deps.log.error(`${where} is not served: ${problems.join("; ")}`);
         return errorResponse(502, method);
       }
-      return new Response(new Uint8Array(bytes), { status: 200, headers: { ...headers, "Content-Length": String(bytes.length) } });
+      const body = gzipped ? gzip(bytes) : new Uint8Array(bytes);
+      return new Response(body, {
+        status: 200,
+        headers: { ...headers, ...(gzipped ? { "Content-Encoding": "gzip" } : {}), "Content-Length": String(body.byteLength) },
+      });
     }
 
     const body = await reader.open(asset.blob, request.signal);

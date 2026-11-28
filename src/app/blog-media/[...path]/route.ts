@@ -15,7 +15,13 @@ function handler(method: "GET" | "HEAD") {
   return async (request: Request, context: { params: Promise<{ path: string[] }> }): Promise<Response> => {
     const { path } = await context.params;
     return serveMedia(
-      { method, segments: path, ifNoneMatch: request.headers.get("if-none-match"), signal: request.signal },
+      {
+        method,
+        segments: path,
+        ifNoneMatch: request.headers.get("if-none-match"),
+        acceptEncoding: request.headers.get("accept-encoding"),
+        signal: request.signal,
+      },
       dependencies
     );
   };

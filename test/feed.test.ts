@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { BlogPost } from "../src/lib/blog-types.ts";
-import { absoluteHtml, cdata, escapeXml, lastChanged, postFeedItem, renderRss, type FeedChannel } from "../src/lib/feed.ts";
+import { gunzipSync } from "node:zlib";
+import { absoluteHtml, cdata, escapeXml, lastChanged, postFeedItem, renderRss, rssResponse, type FeedChannel } from "../src/lib/feed.ts";
+import { acceptsGzip, matchesEtag, notModifiedSince } from "../src/lib/http-cache.ts";
 
 const SITE = "https://jatinmadan.com";
 
@@ -140,5 +142,50 @@ describe("the RSS document", () => {
     assert.ok(!empty.includes("<item>"));
     assert.ok(!empty.includes("<lastBuildDate>"));
     assert.ok(empty.includes("</channel>\n</rss>"));
+  });
+});
+
+describe("the feed response", () => {
+  const xml = renderRss(channel([postFeedItem(post(), SITE)]));
+  const changed = new Date("2026-11-24T09:30:00Z");
+  const request = (headers: Record<string, string>) => new Request(`${SITE}/blog/rss.xml`, { headers });
+
+  test("is gzipped for a client that takes it, with a weak ETag and Last-Modified", async () => {
+    const response = rssResponse(xml, request({ "accept-encoding": "gzip, deflate, br" }), changed);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-encoding"), "gzip");
+    assert.equal(response.headers.get("vary"), "Accept-Encoding");
+    assert.match(response.headers.get("etag") ?? "", /^W\/"[0-9a-f]{40}"$/u);
+    assert.equal(response.headers.get("last-modified"), changed.toUTCString());
+    assert.equal(gunzipSync(Buffer.from(await response.arrayBuffer())).toString("utf8"), xml);
+  });
+
+  test("answers 304 when the reader has this version, by ETag or by date", () => {
+    const etag = rssResponse(xml).headers.get("etag") ?? "";
+    assert.equal(rssResponse(xml, request({ "if-none-match": etag }), changed).status, 304);
+    assert.equal(rssResponse(xml, request({ "if-modified-since": changed.toUTCString() }), changed).status, 304);
+    assert.equal(rssResponse(xml, request({ "if-modified-since": "Sat, 21 Nov 2026 00:00:00 GMT" }), changed).status, 200);
+    // If-None-Match wins over the date: a different version is sent even if the date says not modified.
+    assert.equal(rssResponse(xml, request({ "if-none-match": 'W/"other"', "if-modified-since": changed.toUTCString() }), changed).status, 200);
+  });
+
+  test("plain text for a client that does not take gzip", async () => {
+    const response = rssResponse(xml, request({}), changed);
+    assert.equal(response.headers.get("content-encoding"), null);
+    assert.equal(await response.text(), xml);
+  });
+
+  test("helpers read Accept-Encoding, If-None-Match and If-Modified-Since as HTTP does", () => {
+    assert.equal(acceptsGzip("gzip"), true);
+    assert.equal(acceptsGzip("GZIP;q=0.5"), true);
+    assert.equal(acceptsGzip("gzip;q=0"), false);
+    assert.equal(acceptsGzip("br"), false);
+    assert.equal(acceptsGzip("*"), true);
+    assert.equal(acceptsGzip(null), false);
+    assert.equal(matchesEtag('"a", W/"b"', '"b"'), true);
+    assert.equal(matchesEtag("*", '"b"'), true);
+    assert.equal(matchesEtag('"c"', '"b"'), false);
+    assert.equal(notModifiedSince("Tue, 24 Nov 2026 09:30:00 GMT", new Date("2026-11-24T09:30:00.400Z")), true);
+    assert.equal(notModifiedSince("not a date", changed), false);
   });
 });

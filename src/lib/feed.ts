@@ -9,10 +9,17 @@
  * explicit extensions.
  */
 import type { BlogPost } from "./blog-types.ts";
+import { acceptsGzip, gzip, matchesEtag, notModifiedSince, weakEtag } from "./http-cache.ts";
 import { displayHero } from "./post-display.ts";
 
 /** How long readers may cache a feed, in minutes (<ttl>). Posts show on the site within a minute. */
 export const FEED_TTL_MINUTES = 60;
+
+/**
+ * How many items a feed carries, newest first. Each carries its whole article, so an uncapped feed of
+ * every post would run to megabytes on every poll; readers only need what is new.
+ */
+export const FEED_ITEMS = 30;
 
 /** The channel image: 144 px, RSS's widest. */
 export const FEED_IMAGE = { path: "/feed-icon.png", width: 144, height: 144 } as const;
@@ -152,12 +159,28 @@ export function renderRss(channel: FeedChannel): string {
   ].join("\n");
 }
 
-/** The response for a rendered feed. */
-export function rssResponse(xml: string): Response {
-  return new Response(xml, {
-    headers: {
-      "content-type": "application/rss+xml; charset=UTF-8",
-      "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
-    },
-  });
+/**
+ * The response for a rendered feed: gzip when the client takes it (a full feed is hundreds of KB of
+ * HTML), a weak ETag and Last-Modified (the channel's lastBuildDate), and 304 Not Modified when the
+ * reader already has this version, so polling costs a few bytes.
+ */
+export function rssResponse(xml: string, request?: Request, lastModified?: Date): Response {
+  const etag = weakEtag(xml);
+  const headers: Record<string, string> = {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
+    etag,
+    vary: "Accept-Encoding",
+    ...(lastModified ? { "last-modified": lastModified.toUTCString() } : {}),
+  };
+  const ifNoneMatch = request?.headers.get("if-none-match");
+  const notModified = ifNoneMatch
+    ? matchesEtag(ifNoneMatch, etag)
+    : notModifiedSince(request?.headers.get("if-modified-since"), lastModified);
+  if (notModified) return new Response(null, { status: 304, headers });
+  if (acceptsGzip(request?.headers.get("accept-encoding"))) {
+    const body = gzip(xml);
+    return new Response(body, { headers: { ...headers, "content-encoding": "gzip", "content-length": String(body.byteLength) } });
+  }
+  return new Response(xml, { headers });
 }
