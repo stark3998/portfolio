@@ -228,6 +228,32 @@ describe("standalone server (fixtures)", () => {
     assert.ok(feed.text.includes(`/blog/${POST}</link>`));
   });
 
+  test("the feeds carry whole articles, a channel image, and one feed per topic", async () => {
+    const feed = (await get("/blog/rss.xml")).text;
+    assert.match(feed, /<guid isPermaLink="true">https:\/\/[^<]+\/blog\/least-privilege-tool-calls-for-ai-agents<\/guid>/u);
+    assert.match(feed, /<dc:creator>Jatin Madan<\/dc:creator>/u);
+    assert.match(feed, /<image>\s*<url>https:\/\/[^<]+\/feed-icon\.png<\/url>/u);
+    assert.match(feed, /<content:encoded><!\[CDATA\[<p><img src="https:\/\/[^"]+\/blog-media\/least-privilege-tool-calls-for-ai-agents\/hero-de938de3de85\.svg"/u);
+    assert.equal((await get("/feed-icon.png")).response.status, 200);
+
+    const agents = await get("/topics/agents/rss.xml");
+    assert.equal(agents.response.status, 200);
+    assert.match(agents.response.headers.get("content-type") ?? "", /^application\/rss\+xml/u);
+    assert.ok(agents.text.includes(`/blog/${POST}</link>`));
+    assert.match(agents.text, /<title>Jatin Madan: AI agents<\/title>/u);
+    assert.equal((await get("/topics/platform/rss.xml")).response.status, 404);
+
+    const hub = (await get("/topics/agents")).text;
+    assert.match(hub, /<link rel="alternate" type="application\/rss\+xml"[^>]* href="[^"]*\/topics\/agents\/rss\.xml"/u);
+    assert.match(hub, /<link rel="alternate" type="application\/rss\+xml"[^>]* href="\/blog\/rss\.xml"/u);
+
+    for (const guess of ["/feed.xml", "/rss.xml"]) {
+      const { response } = await get(guess);
+      assert.equal(response.status, 308, guess);
+      assert.equal(new URL(response.headers.get("location"), base).pathname, "/blog/rss.xml", guess);
+    }
+  });
+
   test("the IndexNow key file answers only for the configured key", async () => {
     const key = await get(`/${INDEXNOW_KEY}.txt`);
     assert.equal(key.response.status, 200);

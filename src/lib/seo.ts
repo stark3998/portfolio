@@ -35,6 +35,11 @@ export interface PageMetadataInput {
   /** The page's own social card (a post's ogImage); the site card otherwise. */
   image?: SocialImage;
   noindex?: boolean;
+  /**
+   * Feeds of this page to announce (<link rel="alternate" type="application/rss+xml">), besides the
+   * feed of all writing the root layout announces on every page.
+   */
+  feeds?: { url: string; title: string }[];
 }
 
 /**
@@ -58,7 +63,10 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
     title: input.absoluteTitle ? { absolute: input.absoluteTitle } : input.title,
     description: input.description,
     ...(input.keywords?.length ? { keywords: input.keywords } : {}),
-    alternates: { canonical: input.canonical ?? input.path },
+    alternates: {
+      canonical: input.canonical ?? input.path,
+      ...(input.feeds?.length ? { types: { "application/rss+xml": input.feeds } } : {}),
+    },
     ...(input.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: input.article
       ? {

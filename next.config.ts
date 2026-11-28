@@ -78,6 +78,13 @@ const nextConfig: NextConfig = {
     // Images are served as they are: no optimizer, and no sharp at runtime.
     unoptimized: true,
   },
+  async redirects() {
+    // Feed addresses readers and tools guess: the feed of all writing lives at /blog/rss.xml.
+    return [
+      { source: "/feed.xml", destination: "/blog/rss.xml", permanent: true },
+      { source: "/rss.xml", destination: "/blog/rss.xml", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       {

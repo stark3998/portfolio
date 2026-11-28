@@ -33,7 +33,8 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 - **Topic hubs** `/topics/agents`, `/topics/identity`, `/topics/governance`: the posts whose pillar is the topic or whose tags put them in it (`src/lib/topics.ts`), the work built on the topic and **From the community**: two to five community sources offered on the topic (`communityFor`: the closest matches first, at most one newsletter or podcast). Other topics are 404s.
 - **`/ignite-2026`**: every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic, and the community recaps of the event
 - Article pages: a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when `updatedAt` falls on a later day than `publishedAt`, corrections, series navigation, share links, an author box with credentials and follow links, and related posts (by tags and pillar)
-- Renamed posts answer their old URL with a permanent redirect (308); RSS feed at `/blog/rss.xml`
+- Renamed posts answer their old URL with a permanent redirect (308)
+- **Feeds** (`src/lib/feed.ts`): `/blog/rss.xml` (every post and repo artifact) and one per hub, `/topics/<pillar>/rss.xml` (the posts the hub lists), announced on the hub with `<link rel="alternate">`. Each post carries its whole sanitized article in `content:encoded` (hero image first, links and media absolute); the channel has an image (`public/feed-icon.png`), `dc:creator`, permalink guids, a `ttl` of 60 minutes and a `lastBuildDate` from its newest item. `/feed.xml` and `/rss.xml` redirect (308) to `/blog/rss.xml`
 
 ### AI (`/ai`)
 - AI section surfacing **AI-tagged posts and interactive HTML artifacts**
@@ -74,7 +75,7 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 
 - **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
 - **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
-- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`. `/about`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
+- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
 - **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off.
 
 ### Internal routes (`/_bw/*`)
@@ -189,7 +190,7 @@ PORTFOLIO_BIND=127.0.0.1 PORT=3100 BLOG_SOURCE=fixtures node start.mjs   # or th
 ```bash
 npm run lint
 npm test              # node:test: sanitizer XSS corpus, document processing, loader and cache, media, revalidate, GitHub,
-                      # references, topic hubs and Ignite matching, IndexNow, work and community data, JSON-LD
+                      # references, topic hubs and Ignite matching, IndexNow, work and community data, feeds, JSON-LD
 npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks the pages
                       # (one H1 each), hubs, references, the publish marker, media, IndexNow and /_bw
 ```
@@ -270,6 +271,7 @@ src/
     work/page.tsx         # The work, in full (GitHub list at runtime)
     about/page.tsx        # About (prerendered)
     topics/[pillar]/page.tsx  # Topic hubs: agents, identity, governance
+    topics/[pillar]/rss.xml/route.ts  # A hub's feed
     ignite-2026/page.tsx  # The Microsoft Ignite 2026 hub
     indexnow/[key]/route.ts   # The IndexNow key file behind the /<key>.txt rewrite
     ai/
@@ -279,7 +281,7 @@ src/
       page.tsx            # Blog listing (all content; topic filters link to the hubs)
       [slug]/page.tsx     # Article (or a 308 for a renamed slug), with the bw-updated-at marker
       [slug]/pygments.css # Code highlighting for Pygments token classes
-      rss.xml/route.ts    # RSS feed
+      rss.xml/route.ts    # The feed of all writing
     blog-media/[...path]/route.ts  # Post media from Blob storage
     %5Fbw/health/route.ts          # GET /_bw/health
     %5Fbw/revalidate/route.ts      # POST /_bw/revalidate
@@ -295,6 +297,7 @@ src/
     topics.ts             # Topic hubs and the Ignite 2026 match
     community.ts          # Community credit: the sources, their groups and the picks for each hub
     references.ts         # Footnotes -> References on article pages
+    feed.ts               # RSS: whole articles, the channel image, the site and topic feeds
     transitions.ts        # Names and types of shared-element transitions
     indexnow.ts           # The IndexNow key
     blog.ts               # Blog data for the pages: the in-process cache
@@ -362,7 +365,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 - **Favicon + Apple touch icon**: `src/app/favicon.ico` (16, 32 and 48 px) and real PNGs (`public/icon.png`, `public/apple-icon.png`, full bleed for iOS) wired via metadata `icons`, all from the same pipeline; `public/feed-icon.png` (144 px) is the RSS channel image.
 - **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post), blog posts (Cosmos) and AI artifacts, rendered on request.
 - **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
-- **RSS feed** including all content (posts + artifacts) with categories.
+- **RSS feeds** with whole articles: all writing (posts + artifacts) and one per topic hub, with categories (see [Blog](#blog-blog-topic-hubs-and-ignite-2026)).
 - `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; no page links it).
 
 Branding images are regenerated on every build via the `prebuild` npm script. Run `npm run generate-images` to regenerate them manually.

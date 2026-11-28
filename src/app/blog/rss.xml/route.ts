@@ -1,65 +1,47 @@
-import { NextResponse } from "next/server";
-import { getAllItems } from "@/lib/content";
+import { getBlogData } from "@/lib/blog";
+import { getRepoArtifacts } from "@/lib/content";
+import { FEED_IMAGE, postFeedItem, renderRss, rssResponse, type FeedItem } from "@/lib/feed";
+import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 
-/** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
+/**
+ * The feed of all writing: every rendered post, its whole article in content:encoded, and the repo
+ * artifacts, newest first. Rendered on request from the blog cache (src/lib/feed.ts builds it).
+ */
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
-  const items = await getAllItems();
-  const lastBuildDate =
-    items.length > 0
-      ? new Date(items[0].publishedAt).toUTCString()
-      : new Date().toUTCString();
-
-  const rssContent = `<?xml version="1.0" encoding="UTF-8" ?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>Jatin Madan - Blog</title>
-    <link>${baseUrl}/blog</link>
-    <description>Articles on Azure, cloud architecture, identity security, enterprise AI, and interactive AI artifacts</description>
-    <atom:link href="${baseUrl}/blog/rss.xml" rel="self" type="application/rss+xml" />
-    <language>en-us</language>
-    <lastBuildDate>${lastBuildDate}</lastBuildDate>
-    ${items
-      .map((item) => {
-        const path =
-          item.type === "artifact"
-            ? `/ai/${item.slug}`
-            : `/blog/${item.slug}`;
-        const categories = (item.tags && item.tags.length ? item.tags : [item.category])
-          .filter(Boolean)
-          .map((c) => `<category>${escapeXml(c)}</category>`)
-          .join("");
-        return `
-    <item>
-      <title>${escapeXml(item.title)}</title>
-      <link>${baseUrl}${path}</link>
-      <guid isPermaLink="false">${baseUrl}${path}</guid>
-      <pubDate>${new Date(item.publishedAt).toUTCString()}</pubDate>
-      <author>Jatin Madan</author>
-      <description>${escapeXml(item.excerpt)}</description>
-      ${categories}
-    </item>
-    `;
-      })
-      .join("")}
-  </channel>
-</rss>`;
-
-  return new NextResponse(rssContent, {
-    headers: {
-      "content-type": "application/rss+xml; charset=UTF-8",
-      "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
-    },
+  const { posts, postsBySlug } = await getBlogData();
+  const articles: FeedItem[] = posts.flatMap((meta) => {
+    const post = postsBySlug.get(meta.slug);
+    return post ? [postFeedItem(post, SITE_URL)] : [];
   });
+  const artifacts: FeedItem[] = getRepoArtifacts().map((artifact) => {
+    const url = `${SITE_URL}/ai/${artifact.slug}`;
+    return {
+      title: artifact.title,
+      url,
+      publishedAt: artifact.publishedAt,
+      updatedAt: artifact.updatedAt,
+      summary: artifact.excerpt,
+      categories: artifact.tags,
+      html: `<p>${escapeHtml(artifact.excerpt)}</p>\n<p><a href="${url}">Open the interactive artifact</a></p>`,
+    };
+  });
+  const items = [...articles, ...artifacts].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+
+  return rssResponse(
+    renderRss({
+      title: `${PERSON_NAME}: writing`,
+      link: `${SITE_URL}/blog`,
+      self: `${SITE_URL}/blog/rss.xml`,
+      description: `Articles by ${PERSON_NAME} on Microsoft AI, security and Entra identity, and interactive AI artifacts.`,
+      imageUrl: `${SITE_URL}${FEED_IMAGE.path}`,
+      author: PERSON_NAME,
+      items,
+    }),
+  );
 }
 
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+function escapeHtml(text: string): string {
+  return text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
 }

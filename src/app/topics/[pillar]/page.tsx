@@ -12,10 +12,10 @@ import { getAllPosts } from "@/lib/blog";
 import { communityFor } from "@/lib/community";
 import { writingCounts } from "@/lib/content";
 import { toPostSummary } from "@/lib/post-display";
-import { RSS_PATH, SITE_URL } from "@/lib/profile";
+import { PERSON_NAME, RSS_PATH, SITE_URL } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
 import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
-import { isTopicId, postsInTopic, topic } from "@/lib/topics";
+import { isTopicId, postsInTopic, topic, topicFeedPath } from "@/lib/topics";
 import { workItem } from "@/lib/work";
 
 /**
@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
     description: `${hub.summary} Articles by Jatin Madan, with the work and community resources on the topic.`,
     path: `/topics/${hub.id}`,
     keywords: [hub.name, ...hub.tags],
+    feeds: [{ url: topicFeedPath(hub.id), title: `${PERSON_NAME}: ${hub.name} (RSS)` }],
   });
 }
 
@@ -72,9 +73,13 @@ export default async function TopicPage({ params }: { params: Promise<{ pillar: 
           <h1 className="t-h1">{hub.title}</h1>
           <p className="t-lede mt-5 text-ink-muted">{hub.intro}</p>
           <p className="t-meta mt-4">
-            {posts.length} {posts.length === 1 ? "article" : "articles"}. New ones arrive in the{" "}
+            {posts.length} {posts.length === 1 ? "article" : "articles"}. Follow new ones on {hub.noun} in{" "}
+            <a href={topicFeedPath(hub.id)} className="link text-ink">
+              this topic&apos;s RSS feed
+            </a>
+            , or everything in the{" "}
             <a href={RSS_PATH} className="link text-ink">
-              RSS feed
+              feed of all writing
             </a>
             .
           </p>

@@ -86,6 +86,11 @@ export const TOPICS: readonly Topic[] = [
   },
 ];
 
+/** The hub's own feed: the posts it lists, in full (src/app/topics/[pillar]/rss.xml/route.ts). */
+export function topicFeedPath(id: TopicId): string {
+  return `/topics/${id}/rss.xml`;
+}
+
 export function isTopicId(value: string): value is TopicId {
   return (TOPIC_IDS as readonly string[]).includes(value);
 }
