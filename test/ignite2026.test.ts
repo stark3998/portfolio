@@ -49,7 +49,7 @@ describe("Ignite 2026 tracker data", () => {
   });
 
   test("a note is short plain text", () => {
-    assert.deepEqual(trackerProblems([row({ note: "Preview from January 2027" })], "2026-11-27"), []);
+    assert.deepEqual(trackerProblems([row({ note: "From January 2027" })], "2026-11-27"), []);
     const problems = trackerProblems(
       [
         row({ note: " " }),

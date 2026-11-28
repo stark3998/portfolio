@@ -926,8 +926,11 @@
   }
 
   /* Data tables outside articles (the Ignite 2026 tracker): they scroll inside their own region on
-   * small screens, and a row that is the target of a link is marked. */
+   * small screens, and a row that is the target of a link is marked. The region is the containing
+   * block of the table's absolutely positioned screen-reader text (.sr-only), so that text is
+   * clipped with the table instead of widening the page on a phone. */
   .data-scroll {
+    position: relative;
     overflow-x: auto;
     border-top: 1px solid var(--rule-strong);
   }

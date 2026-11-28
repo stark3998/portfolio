@@ -33,7 +33,7 @@ export interface IgniteAnnouncement {
   feature: string;
   status: AnnouncementStatus;
   /**
-   * A short qualifier shown under the status, such as "Preview from January 2027" for a preview
+   * A short qualifier shown under the status, such as "From January 2027" for a preview
    * announced at Ignite that starts later. Plain text, at most 40 characters.
    */
   note?: string;
@@ -321,7 +321,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for Copilot grounding on unlabeled sensitive files",
     status: "Preview",
     announced: "2026-11-17",
-    note: "Preview from January 2027",
+    note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
@@ -333,7 +333,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for files attached or linked in Copilot prompts",
     status: "Preview",
     announced: "2026-11-17",
-    note: "Preview from January 2027",
+    note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
@@ -345,7 +345,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for local AI agents on Windows, scoped per agent",
     status: "Preview",
     announced: "2026-11-17",
-    note: "Preview from January 2027",
+    note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
       { title: "Microsoft Agent 365 blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753" },
