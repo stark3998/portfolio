@@ -131,6 +131,8 @@ export interface DocumentSource {
   readDocuments(ids: string[]): Promise<unknown[]>;
   /** Every redirect stub (status redirect). */
   readRedirects(): Promise<unknown[]>;
+  /** The ids of the tombstones (status unpublished): posts taken down, whose address answers 410 Gone. */
+  listUnpublished(): Promise<string[]>;
 }
 
 export const DEFAULT_COSMOS_CONTAINER = "published-blogs";

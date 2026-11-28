@@ -8,7 +8,8 @@
  * media container, blog-assets.ts).
  *
  * One client per process, reused by every load. Each load first lists the renderable documents'
- * ids and versions (_etag, a few KB) and then reads only the documents that changed.
+ * ids and versions (_etag, a few KB) and then reads only the documents that changed; it also reads
+ * the redirect stubs and the ids of the tombstones.
  *
  * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
@@ -62,6 +63,9 @@ export const RENDERABLE_FILTER =
 
 /** Redirect stubs (they carry no publishedAt). */
 export const REDIRECT_QUERY = "SELECT * FROM c WHERE c.status = 'redirect'";
+
+/** The tombstones of posts taken down (status unpublished): their ids, which are their slugs. */
+export const UNPUBLISHED_QUERY = "SELECT VALUE c.id FROM c WHERE c.status = 'unpublished'";
 
 /**
  * Ids and versions of the renderable documents, newest first, at most `maxPosts` (0 = all), with the
@@ -203,6 +207,10 @@ export function cosmosDocumentSource(
     },
     async readRedirects(): Promise<unknown[]> {
       return run<unknown>({ query: REDIRECT_QUERY });
+    },
+    async listUnpublished(): Promise<string[]> {
+      const ids = await run<unknown>({ query: UNPUBLISHED_QUERY }, VERSION_PAGE_SIZE);
+      return ids.filter((id): id is string => typeof id === "string");
     },
   };
 }

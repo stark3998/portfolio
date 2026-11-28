@@ -121,7 +121,8 @@ const nextConfig: NextConfig = {
   },
   // Kept out of .next/standalone (and so out of the image): build-time tools (next.config.ts is
   // embedded in server.js; sharp only renders the OG images in prebuild), and sources and fixtures
-  // the file tracer picks up from fs and path calls (server code is bundled).
+  // the file tracer picks up from fs and path calls (server code is bundled). Turbopack does not
+  // apply this to the proxy's trace: scripts/prune-standalone.mjs (postbuild) removes those.
   outputFileTracingExcludes: {
     "*": [
       "node_modules/typescript/**",

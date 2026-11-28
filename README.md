@@ -36,7 +36,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 - **`/ignite-2026`**: the announcement tracker, every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic, and the community recaps of the event
 - **The Ignite 2026 tracker** (`src/lib/ignite2026.ts`): a typed list of announcements (product, feature, status GA or Preview, the day announced, Microsoft's own sources and, optionally, the slug of the post that covers it), rendered as a status table with an anchor per row (`/ignite-2026#<product-feature>`, or the row's own `anchor` to keep a link working after a rename). It is empty until rows are checked against their sources; until then the page shows the posts only. With every change to the rows, set `IGNITE_2026_UPDATED` to that day: it dates the hub on the home page and in the sitemap, and `npm test` checks the rows (https sources, real dates, unique anchors, post slugs)
 - Article pages: a reading measure, **In short** (the post's excerpt as an answer-first summary under the title, with its count of sources and how many are on Microsoft Learn), a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), captions for images that carry a title (`src/lib/article-html.ts` turns them into `<figure>` and `<figcaption>`; it also drops images that are not the post's own `/blog-media/` files, which the CSP would block, and makes an empty table corner a data cell), tables and code blocks as focusable, named regions that scroll sideways (`prepareScrollers`), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when the post's content date (`updatedAt`, see [Blog data](#blog-data)) falls on a later day than `publishedAt`, corrections, series navigation, how the article was made (for an article written to the editorial standards, a v2 document that cites sources: researched and drafted by AI in Blog Writer, checked against the cited sources by automated checks, then reviewed and approved; for a post migrated from the earlier, automated pipeline, which cites nothing: that it predates the standards, with a link to the source it is based on, and a byline that says "AI-drafted summary of <source host>, published by Jatin Madan" with "Published by" in the author box) with links to the editorial standards and **Report an error** (an email with the article's title and address filled in), share links, an author box with credentials and follow links, and related posts (by tags and pillar)
-- Renamed posts answer their old URL with a permanent redirect (308)
+- Renamed posts answer their old URL with a permanent redirect (308); a post taken down in Blog Writer (its document left as a tombstone, `status: "unpublished"`) answers **410 Gone** with a small `noindex` page that links `/blog`
 - **Feeds** (`src/lib/feed.ts`): `/blog/rss.xml` (the newest 30 posts and repo artifacts, `FEED_ITEMS`) and one per hub, `/topics/<pillar>/rss.xml` (the newest 30 posts the hub lists), announced on the hub with `<link rel="alternate">`. Gzipped for readers that take it, with a weak `ETag` and `Last-Modified`, and `304 Not Modified` for a reader that has the current version (`src/lib/http-cache.ts`: Next.js does not compress what route handlers return). Each post carries its whole sanitized article in `content:encoded` (hero image first, links and media absolute); the channel has an image (`public/feed-icon.png`), `dc:creator`, permalink guids, a `ttl` of 60 minutes and a `lastBuildDate` from its newest item. `/feed.xml` and `/rss.xml` redirect (308) to `/blog/rss.xml`
 
 ### Editorial standards (`/editorial`)
@@ -82,7 +82,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 - **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
 - **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
 - **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/editorial`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
-- **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off. Pages taken down for good (Frontier Threat Defense: `/frontier-threat-defense`, its two `/ai/` documents and their `/artifacts/` files) answer **410 Gone** with `X-Robots-Tag: noindex` (`src/lib/gone.ts`), so search engines drop them sooner than a 404.
+- **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown and future posts; `X-Powered-By` is off. Pages taken down for good (Frontier Threat Defense: `/frontier-threat-defense`, its two `/ai/` documents and their `/artifacts/` files) answer **410 Gone** with `X-Robots-Tag: noindex` (`src/lib/gone.ts`), so search engines drop them sooner than a 404. So does `/blog/<slug>` for a post taken down (a tombstone in `published-blogs`), with a small page that links `/blog`, `noindex` and `no-store` (a post published again renders at once): a page Next.js renders answers 200 or 404 only, so `src/proxy.ts` answers it before the router reaches the page, from the same in-process blog cache. The proxy bundles its own copy of the blog loader, as pages and route handlers do, and Turbopack does not apply `outputFileTracingExcludes` to its trace, so `postbuild` (`scripts/prune-standalone.mjs`) takes the sources and fixtures it pulls in back out of `.next/standalone`.
 
 ### Internal routes (`/_bw/*`)
 
@@ -106,7 +106,7 @@ Reachable only inside the replica: the server listens on `127.0.0.1`, and the ga
 
 What renders is decided as before:
 
-1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first; the lists hold the newest `BLOG_MAX_POSTS` (0 = all) and the rest render on demand. Future-dated and unpublished documents never render. `status: "redirect"` stubs make `/blog/<old-slug>` a permanent redirect (HTTP 308) to the new slug, provided the target is a rendered post (otherwise a 404).
+1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first; the lists hold the newest `BLOG_MAX_POSTS` (0 = all) and the rest render on demand. Future-dated and unpublished documents never render; every load also lists the ids of the tombstones (`status: "unpublished"`, `SELECT VALUE c.id`), whose addresses answer 410 Gone. `status: "redirect"` stubs make `/blog/<old-slug>` a permanent redirect (HTTP 308) to the new slug, provided the target is a rendered post (otherwise a 404).
 2. **Validation**: every v2 document against the pinned contract (`src/lib/published-blogs.v2.schema.json`, Ajv 2020-12, strict) and the reader-side invariants (id equals slug, media listed in `assets`, `toc` equal to the headings). A document that violates the contract is never rendered and is logged; if an earlier version of it rendered, that version stays until the document is fixed.
 3. **Sanitization**: every `htmlContent` (v2 and legacy) with a `rehype-sanitize` schema generated from the pinned sanitizer profile (`src/lib/sanitizer-profile.json`, `clobberPrefix: ''`).
 4. **Post-count floor**: a load that returns fewer than `max(1, 50%)` of the posts of the last good load fails, so a wrong account, an emptied container or a broken query never wipes the blog (the site keeps the last good data). `ALLOW_POST_DROP=1` accepts the drop; a restarted process has no previous load and only needs one post.
@@ -204,13 +204,14 @@ npm test              # node:test: sanitizer XSS corpus, document processing, lo
                       # references, topic hubs and Ignite matching, IndexNow, work and community data, feeds, JSON-LD,
                       # and the résumé PDF against the facts
 npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks the pages
-                      # (one H1 each), the résumé, hubs, references, the publish marker, media, IndexNow and /_bw
+                      # (one H1 each), the résumé, hubs, references, the publish marker, media, 404s and the 410 of
+                      # a post taken down, IndexNow and /_bw
 ```
 
 ## Build & Deploy
 
 ```bash
-npm run build    # prebuild renders the OG images, then next build (no Azure access)
+npm run build    # prebuild renders the OG images, then next build (no Azure access), then postbuild prunes the standalone output
 docker build -t portfolio .    # or az acr build, below
 ```
 
@@ -323,6 +324,7 @@ src/
     sitemap.ts            # Sitemap
     robots.ts             # Robots.txt
     layout.tsx            # Root layout with analytics
+  proxy.ts                # /blog/<slug> of a post taken down: 410 Gone before the page
   components/             # Sections and UI (HomeSections, Hero, WorkCard, PostCard, PostList, Morph, ...)
   lib/
     content.ts            # Unified content layer (Cosmos posts + repo artifacts), list counts
@@ -361,6 +363,7 @@ scripts/
   build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
   build-resume.mjs        # public/resume.pdf from profile.ts and work.ts (npm run build:resume, by hand)
   resume/                 # Its content, print template, PDF reader and the Inter faces it embeds
+  prune-standalone.mjs    # postbuild: the sources and fixtures the proxy's trace pulls in leave .next/standalone
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/
   *.test.ts               # node:test suites

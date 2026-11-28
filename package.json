@@ -6,6 +6,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/generate-og-image.js",
     "build": "next build",
+    "postbuild": "node scripts/prune-standalone.mjs",
     "start": "node start.mjs",
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.ts\"",

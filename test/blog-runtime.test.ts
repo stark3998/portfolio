@@ -58,6 +58,9 @@ function memorySource(initial: Array<Record<string, unknown>>) {
     async readRedirects() {
       return [...store.values()].filter((doc) => doc.status === "redirect").map((doc) => structuredClone(doc));
     },
+    async listUnpublished() {
+      return [...store.values()].filter((doc) => doc.status === "unpublished").map((doc) => doc.id as string);
+    },
   };
   return { source, write, remove: (id: string) => store.delete(id), reads };
 }
@@ -80,6 +83,9 @@ describe("loading the blog", () => {
     assert.deepEqual(data.redirects.map((redirect) => [redirect.slug, redirect.redirectTo]), [
       ["agent-least-privilege-field-guide", "least-privilege-tool-calls-for-ai-agents"],
     ]);
+    // The tombstone: its address answers 410 Gone. A redirect stub or a future post is not one.
+    assert.deepEqual([...data.unpublished], ["withdrawn-post"]);
+    assert.equal(data.counts.unpublished, 1);
     assert.equal(data.assets.size, 6);
     for (const [sitePath, asset] of data.assets) {
       assert.equal(sitePath, `/blog-media/${asset.blob}`);
@@ -157,14 +163,37 @@ describe("loading the blog", () => {
     assert.equal(third.data.postsBySlug.get("code-blocks-callouts-and-tables")?.documentUpdatedAt, "2026-11-26T08:00:00Z");
   });
 
-  test("an unpublished document disappears with its media", async () => {
+  test("an unpublished document disappears with its media, and its slug is gone until it is published again", async () => {
     const memory = memorySource(v2Ids.map(byId));
     const { log } = recorder();
     const first = await loadBlogData(options(memory.source, log));
+    assert.equal(first.data.unpublished.size, 0);
     memory.write({ ...byId("withdrawn-post"), id: "code-blocks-callouts-and-tables", slug: "code-blocks-callouts-and-tables" });
     const second = await loadBlogData(options(memory.source, log, first.data));
     assert.deepEqual(second.data.posts.map((post) => post.slug), ["least-privilege-tool-calls-for-ai-agents"]);
     assert.ok([...second.data.assets.keys()].every((sitePath) => !sitePath.includes("code-blocks-callouts-and-tables")));
+    assert.deepEqual([...second.data.unpublished], ["code-blocks-callouts-and-tables"]);
+    assert.equal(second.changed, true);
+
+    memory.write(byId("code-blocks-callouts-and-tables"));
+    const third = await loadBlogData(options(memory.source, log, second.data));
+    assert.ok(third.data.postsBySlug.has("code-blocks-callouts-and-tables"));
+    assert.equal(third.data.unpublished.size, 0);
+  });
+
+  test("only a tombstone whose id is a contract slug, and whose slug neither renders nor redirects, is gone", async () => {
+    const memory = memorySource([
+      ...v2Ids.map(byId),
+      byId("agent-least-privilege-field-guide"),
+      { ...byId("withdrawn-post"), id: "Not A Slug", slug: "Not A Slug" },
+      byId("withdrawn-post"),
+    ]);
+    const { log } = recorder();
+    // The store cannot hold two documents with one id; a source that lists one anyway is not believed.
+    const listed = memory.source.listUnpublished;
+    memory.source.listUnpublished = async () => [...(await listed()), "least-privilege-tool-calls-for-ai-agents", "agent-least-privilege-field-guide"];
+    const { data } = await loadBlogData(options(memory.source, log));
+    assert.deepEqual([...data.unpublished], ["withdrawn-post"]);
   });
 
   test("a contract violation is never rendered; an earlier good version stays", async () => {

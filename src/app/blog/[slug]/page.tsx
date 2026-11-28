@@ -38,7 +38,8 @@ import "./pygments.css";
 /**
  * Rendered on every request from the blog cache (60 s, invalidated by POST /_bw/revalidate), so a
  * publish shows at once and nothing stale is kept. Posts render; a renamed post's old slug is a
- * permanent redirect (308) to the new one; anything else is a 404.
+ * permanent redirect (308) to the new one; anything else is a 404. A post taken down never reaches
+ * this page: src/proxy.ts answers 410 Gone for it.
  */
 export const dynamic = "force-dynamic";
 

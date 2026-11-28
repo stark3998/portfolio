@@ -79,7 +79,7 @@ async function load(previous: BlogData | undefined): Promise<BlogData> {
     log.info(
       `${result.data.posts.length} post(s) (${counts.v2} v2, ${counts.legacy} legacy` +
         (counts.kept > 0 ? `, ${counts.kept} kept at their last good version` : "") +
-        `), ${counts.redirects} redirect(s), ${result.data.assets.size} media file(s); ` +
+        `), ${counts.redirects} redirect(s), ${counts.unpublished} unpublished, ${result.data.assets.size} media file(s); ` +
         `${result.read} document(s) read from ${backend.container} in ${Date.now() - started} ms`
     );
   }
@@ -174,6 +174,11 @@ export async function getRedirects(): Promise<BlogRedirect[]> {
 
 export async function getRedirect(slug: string): Promise<BlogRedirect | null> {
   return (await getBlogData()).redirectsBySlug.get(slug) ?? null;
+}
+
+/** Whether /blog/<slug> is a post taken down (its document is a tombstone): it answers 410 Gone. */
+export async function isUnpublished(slug: string): Promise<boolean> {
+  return (await getBlogData()).unpublished.has(slug);
 }
 
 /** The asset of a rendered post served at this site path (/blog-media/<slug>/<file>), if any. */

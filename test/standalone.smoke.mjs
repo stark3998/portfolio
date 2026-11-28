@@ -1,8 +1,9 @@
 /**
  * Smoke test of the built standalone server (`npm run build`, then `npm run test:smoke`): starts
  * start.mjs on a free port with BLOG_SOURCE=fixtures and checks what Blog Writer and visitors rely
- * on: the pages (hubs, work, about), real 404s, the bw-updated-at marker, the article's references,
- * /blog-media with its headers, the IndexNow key file and the internal /_bw routes. No Azure access.
+ * on: the pages (hubs, work, about), real 404s and the 410 of a post taken down, the bw-updated-at
+ * marker, the article's references, /blog-media with its headers, the IndexNow key file and the
+ * internal /_bw routes. No Azure access.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -260,9 +261,30 @@ describe("standalone server (fixtures)", () => {
     }
   });
 
-  test("unknown, unpublished and future posts are real 404s", async () => {
-    for (const slug of ["not-a-post", "withdrawn-post", "scheduled-for-next-year"]) {
-      assert.equal((await get(`/blog/${slug}`)).response.status, 404, slug);
+  test("unknown and future posts are real 404s", async () => {
+    for (const slug of ["not-a-post", "scheduled-for-next-year"]) {
+      const { response, text } = await get(`/blog/${slug}`);
+      assert.equal(response.status, 404, slug);
+      assert.match(text, /This page does not exist/u, slug);
+    }
+  });
+
+  test("a post taken down (its document a tombstone) answers 410 Gone, noindex, with a page that links /blog", async () => {
+    const { response, text } = await get("/blog/withdrawn-post");
+    assert.equal(response.status, 410);
+    assert.match(response.headers.get("content-type") ?? "", /^text\/html/u);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /^noindex\b/u);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/u);
+    assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'self'/u);
+    assert.match(text, /<meta name="robots" content="noindex">/u);
+    assert.equal((text.match(/<h1[\s>]/gu) ?? []).length, 1);
+    assert.match(text, /<a [^>]*href="\/blog"/u);
+    const head = await get("/blog/withdrawn-post", { method: "HEAD" });
+    assert.equal(head.response.status, 410);
+    assert.equal(head.text, "");
+    // Nothing lists it.
+    for (const pathname of ["/blog", "/sitemap.xml", "/blog/rss.xml"]) {
+      assert.doesNotMatch((await get(pathname)).text, /withdrawn-post/u, pathname);
     }
   });
 
@@ -433,6 +455,6 @@ describe("standalone server with BLOG_MAX_POSTS=1 (a list cap, not a site cap)",
     assert.equal(renamed.response.status, 308);
     const sitemap = await fetchCapped("/sitemap.xml");
     assert.ok(sitemap.text.includes(`/blog/${POST}</loc>`));
-    assert.equal((await fetchCapped("/blog/withdrawn-post")).response.status, 404);
+    assert.equal((await fetchCapped("/blog/withdrawn-post")).response.status, 410);
   });
 });

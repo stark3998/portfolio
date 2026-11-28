@@ -9,7 +9,8 @@
  *    them against the contract and sanitize them (blog-normalize.ts). A document that violates the
  *    contract is never rendered; when an earlier version of it rendered, that version stays (as the
  *    last good build did when the site was static);
- * 4. resolve redirect stubs and enforce the post-count floor.
+ * 4. resolve redirect stubs, note the tombstones (retired posts answer 410 Gone) and enforce the
+ *    post-count floor.
  *
  * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
@@ -24,6 +25,7 @@ import { formatUtcTimestamp } from "./blog-types.ts";
 import type { BlogPost, BlogRedirect, BlogSource, DocumentSource, DocumentVersion } from "./blog-types.ts";
 import { cosmosDocumentSource, getCredential, readCosmosSettings, versionDetails } from "./cosmos.ts";
 import type { CosmosSettings, Environment } from "./cosmos.ts";
+import { isContractSlug } from "./revalidate.ts";
 
 export class BlogDataError extends Error {
   name = "BlogDataError";
@@ -116,7 +118,7 @@ function readFixtureFile(dir: string): unknown[] {
 }
 
 /** Fixture documents, filtered exactly like the Cosmos DB queries in cosmos.ts. */
-export function readFixtureDocuments(dir: string, now: Date): { renderable: unknown[]; redirects: unknown[] } {
+export function readFixtureDocuments(dir: string, now: Date): { renderable: unknown[]; redirects: unknown[]; unpublished: unknown[] } {
   const documents = readFixtureFile(dir);
   const stamp = formatUtcTimestamp(now);
   return {
@@ -125,6 +127,7 @@ export function readFixtureDocuments(dir: string, now: Date): { renderable: unkn
       return (status === "published" || schemaVersion === undefined) && typeof publishedAt === "string" && publishedAt <= stamp;
     }),
     redirects: documents.filter((doc) => fields(doc).status === "redirect"),
+    unpublished: documents.filter((doc) => fields(doc).status === "unpublished"),
   };
 }
 
@@ -145,6 +148,9 @@ export function fixtureDocumentSource(dir: string): DocumentSource {
     },
     async readRedirects(): Promise<unknown[]> {
       return readFixtureDocuments(dir, new Date()).redirects;
+    },
+    async listUnpublished(): Promise<string[]> {
+      return readFixtureDocuments(dir, new Date()).unpublished.flatMap((doc) => idOf(doc) ?? []);
     },
   };
 }
@@ -222,6 +228,8 @@ export interface BlogCounts {
   /** Not rendered: future-dated, unpublished, redirect target missing. */
   skipped: number;
   redirects: number;
+  /** Tombstones: retired posts, which answer 410 Gone. */
+  unpublished: number;
 }
 
 /** A published post beyond the listed ones: not processed until someone asks for it (blog.ts). */
@@ -254,6 +262,11 @@ export interface BlogData {
   /** Redirect stubs whose target is one of `posts`. */
   redirects: BlogRedirect[];
   redirectsBySlug: ReadonlyMap<string, BlogRedirect>;
+  /**
+   * The slugs of the posts taken down (tombstones, status unpublished): /blog/<slug> answers 410 Gone
+   * (src/proxy.ts). A slug that renders or redirects is never one of them.
+   */
+  unpublished: ReadonlySet<string>;
   /** Every asset of every rendered post, by site path (/blog-media/<slug>/<file>). */
   assets: ReadonlyMap<string, AssetRef>;
   /** Published posts beyond the newest maxPosts, by slug: they render on demand. */
@@ -301,9 +314,10 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
   const listed = options.maxPosts > 0 ? everything.slice(0, options.maxPosts) : everything;
   const known = previous?.documents ?? new Map<string, LoadedDocument>();
   const toRead = [...new Set(listed.filter((entry) => known.get(entry.id)?.version !== entry.version).map((entry) => entry.id))];
-  const [fetched, redirectDocuments] = await Promise.all([
+  const [fetched, redirectDocuments, unpublishedIds] = await Promise.all([
     toRead.length > 0 ? source.readDocuments(toRead) : Promise.resolve([]),
     source.readRedirects(),
+    source.listUnpublished(),
   ]);
   const fetchedById = new Map<string, unknown>();
   for (const doc of fetched) {
@@ -315,7 +329,7 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
   const posts: BlogPost[] = [];
   const postsBySlug = new Map<string, BlogPost>();
   const assets = new Map<string, AssetRef>();
-  const counts: BlogCounts = { v2: 0, legacy: 0, kept: 0, invalid: 0, skipped: 0, redirects: 0 };
+  const counts: BlogCounts = { v2: 0, legacy: 0, kept: 0, invalid: 0, skipped: 0, redirects: 0, unpublished: 0 };
   const add = (post: BlogPost, postAssets: Iterable<AssetRef>): boolean => {
     if (postsBySlug.has(post.slug)) {
       log.error(`slug ${JSON.stringify(post.slug)} is used by more than one document; the newest one renders`);
@@ -396,6 +410,14 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
   problems.push(...resolved.notices.map((notice) => `info: ${notice}`));
   counts.redirects = resolved.redirects.length;
   counts.skipped += resolved.skipped;
+
+  // Tombstones: a retired post's address answers 410 Gone. An id is the slug; one that renders or
+  // redirects (two documents for one slug, which the store does not allow) is not gone.
+  const unpublished = new Set(
+    unpublishedIds.filter((id) => isContractSlug(id) && !postsBySlug.has(id) && !archive.has(id) && !stubSlugs.has(id))
+  );
+  counts.unpublished = unpublished.size;
+
   const reported = new Set(problems);
   for (const problem of reported) {
     if (previous?.reported.has(problem)) continue;
@@ -420,7 +442,9 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
     !previous ||
     toRead.length > 0 ||
     !sameList(posts, previous.posts) ||
-    JSON.stringify(resolved.redirects) !== JSON.stringify(previous.redirects);
+    JSON.stringify(resolved.redirects) !== JSON.stringify(previous.redirects) ||
+    unpublished.size !== previous.unpublished.size ||
+    [...unpublished].some((slug) => !previous.unpublished.has(slug));
 
   return {
     data: {
@@ -431,6 +455,7 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
       postsBySlug,
       redirects: resolved.redirects,
       redirectsBySlug,
+      unpublished,
       assets,
       archive,
       counts,
