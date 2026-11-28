@@ -123,6 +123,28 @@ describe("prepareArticleHtml", () => {
     assert.equal(references.length, 2);
   });
 
+  test("an image alone in a paragraph with a title becomes a figure with that caption", () => {
+    const { body } = prepareArticleHtml(
+      '<p>Before.</p>\n<p><img src="/blog-media/a/b.webp" alt="A gate on a lane" title="The approval gate &amp; its &lt;owner&gt;" width="1024" height="1024"></p>',
+    );
+    assert.equal(
+      body,
+      '<p>Before.</p>\n<figure><img src="/blog-media/a/b.webp" alt="A gate on a lane" width="1024" height="1024" loading="lazy" decoding="async"><figcaption>The approval gate &amp; its &lt;owner></figcaption></figure>',
+    );
+  });
+
+  test("a diagram's figure gains the caption; untitled, inline and already captioned images are left alone", () => {
+    const diagram = prepareArticleHtml(
+      '<figure class="mermaid" data-diagram="aa"><img src="/blog-media/a/d.svg" alt="Diagram" title="How the token flows"></figure>',
+    ).body;
+    assert.match(diagram, /<figure class="mermaid" data-diagram="aa"><img src="\/blog-media\/a\/d.svg" alt="Diagram" loading="lazy" decoding="async"><figcaption>How the token flows<\/figcaption><\/figure>/u);
+    const plain = prepareArticleHtml('<p><img src="/blog-media/a/b.webp" alt="x"></p>').body;
+    assert.doesNotMatch(plain, /figure|figcaption/u);
+    const inline = prepareArticleHtml('<p>See <img src="/blog-media/a/i.png" alt="icon" title="An icon"> here.</p>').body;
+    assert.match(inline, /title="An icon"/u);
+    assert.doesNotMatch(inline, /figcaption/u);
+  });
+
   test("passes plain HTML through untouched", () => {
     assert.deepEqual(prepareArticleHtml("<p>Plain.</p>"), { body: "<p>Plain.</p>", references: [] });
   });

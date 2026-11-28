@@ -184,6 +184,9 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /Part 2 of 4 in Agent identity in practice/u);
     assert.match(text, /Follow on LinkedIn/u);
     assert.match(text, /href="\/about"/u);
+    // Answer first: the post's summary in a box under the title, with its count of sources.
+    assert.match(text, /<section aria-labelledby="summary-title" class="summary-box[^"]*"><h2 id="summary-title">In short<\/h2><p class="summary-text">How to give an agent exactly the access/u);
+    assert.match(text, /<a href="#references" class="link text-ink">6 sources<\/a>/u);
     // How it was made, the editorial standards (also in the author box) and a way to report an error.
     assert.match(text, /<h2 id="provenance-title"[^>]*>How this article was made<\/h2>/u);
     assert.equal((text.match(/href="\/editorial"/gu) ?? []).length >= 3, true);

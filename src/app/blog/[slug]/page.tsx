@@ -114,6 +114,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const hero = displayHero(post);
   const topic = primaryTopic(post);
   const { body, references } = partsOf(post);
+  const learnSources = references.filter((reference) => reference.learn).length;
   const toc =
     references.length > 0 ? [...post.toc, { id: "references", text: "References", level: 2 as const }] : post.toc;
 
@@ -180,8 +181,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 {post.title}
               </h1>
             </Morph>
-            {post.excerpt ? <p className="t-lede mt-6 text-ink-muted">{post.excerpt}</p> : null}
-            <p className="t-meta mt-7 flex flex-wrap gap-x-5 gap-y-1">
+            <p className="t-meta mt-6 flex flex-wrap gap-x-5 gap-y-1">
               <span>
                 By{" "}
                 <Link href="/about" className="link font-semibold text-ink">
@@ -199,6 +199,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               {post.readingTimeMinutes ? <span>{post.readingTimeMinutes} min read</span> : null}
             </p>
           </header>
+
+          {post.excerpt ? (
+            <section aria-labelledby="summary-title" className="summary-box mt-8 max-w-[46rem]">
+              <h2 id="summary-title">In short</h2>
+              <p className="summary-text">{post.excerpt}</p>
+              {references.length > 0 ? (
+                <p className="t-meta mt-3">
+                  <a href="#references" className="link text-ink">
+                    {references.length} {references.length === 1 ? "source" : "sources"}
+                  </a>
+                  {learnSources > 0 ? `, ${learnSources} on Microsoft Learn` : null}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
           {hero ? (
             <Morph kind="post" part="hero" id={post.slug}>

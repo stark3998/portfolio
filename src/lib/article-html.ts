@@ -4,6 +4,9 @@
  * - the footnotes become References (src/lib/references.ts);
  * - a table whose header row starts with an empty cell has row labels in its first column: those
  *   cells become row headers (<th scope="row">), so every data cell has a header;
+ * - an image with a title (Markdown's ![alt](src "Caption")) gets that title as its caption: a
+ *   paragraph holding only the image becomes a <figure> with a <figcaption>, and a figure (a
+ *   diagram) without a caption gains one;
  * - images in the body load lazily (they all sit below the hero).
  *
  * Everything else is serialized exactly as sanitized. Only elements the sanitizer let through are
@@ -61,6 +64,49 @@ export function markRowHeaders(tree: Root): number {
   return marked;
 }
 
+function isBlank(node: ElementContent): boolean {
+  return node.type === "comment" || (node.type === "text" && node.value.trim() === "");
+}
+
+/**
+ * Captions from image titles. The title text becomes the <figcaption> (as text: nothing is parsed)
+ * and leaves the image, so it is not read twice. A paragraph holding only the image becomes the
+ * figure; an image in a figure (a diagram) gets the caption at the figure's end, unless the figure
+ * has one. An image inside running text keeps its title.
+ */
+export function captionImages(tree: Root): number {
+  let captioned = 0;
+  const visit = (parent: Root | Element) => {
+    parent.children.forEach((child, index) => {
+      if (child.type !== "element") return;
+      const onlyImage = child.children.filter((node) => !isBlank(node));
+      const image = onlyImage.length === 1 && isElement(onlyImage[0], "img") ? onlyImage[0] : undefined;
+      const title = typeof image?.properties?.title === "string" ? image.properties.title.trim() : "";
+      if (image && title && (child.tagName === "p" || child.tagName === "figure")) {
+        const properties = { ...image.properties };
+        delete properties.title;
+        image.properties = properties;
+        const figcaption: Element = {
+          type: "element",
+          tagName: "figcaption",
+          properties: {},
+          children: [{ type: "text", value: title }],
+        };
+        if (child.tagName === "p") {
+          parent.children[index] = { type: "element", tagName: "figure", properties: {}, children: [image, figcaption] };
+        } else if (!child.children.some((node) => isElement(node, "figcaption"))) {
+          child.children.push(figcaption);
+        }
+        captioned += 1;
+        return;
+      }
+      visit(child);
+    });
+  };
+  visit(tree);
+  return captioned;
+}
+
 /** Body images load lazily and decode off the main thread. */
 export function lazyImages(tree: Root): number {
   const images = elements(tree, "img");
@@ -75,6 +121,6 @@ export function prepareArticleHtml(html: string): ArticleParts {
   if (!hasFootnotes && !html.includes("<table") && !html.includes("<img")) return { body: html, references: [] };
   const tree = parseArticleHtml(html);
   const references = hasFootnotes ? extractReferences(tree) : [];
-  const changed = markRowHeaders(tree) + lazyImages(tree) + references.length;
+  const changed = markRowHeaders(tree) + captionImages(tree) + lazyImages(tree) + references.length;
   return { body: changed > 0 ? serializeArticleHtml(tree) : html, references };
 }
