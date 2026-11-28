@@ -11,6 +11,7 @@ import {
   formatPostDate,
   relatedPosts,
   seriesParts,
+  sourceHost,
   toPostSummary,
   wasUpdated,
   wrapTables,
@@ -116,6 +117,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { body, references } = partsOf(post);
   const learnSources = references.filter((reference) => reference.learn).length;
   const standard = meetsEditorialStandards(post);
+  // A post from the earlier pipeline is an AI-drafted summary, often of someone else's post: the
+  // byline says so, and names the source.
+  const summarized = standard ? undefined : sourceHost(post.sourceUrl);
   const toc =
     references.length > 0 ? [...post.toc, { id: "references", text: "References", level: 2 as const }] : post.toc;
 
@@ -195,12 +199,31 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               </h1>
             </Morph>
             <p className="t-meta mt-6 flex flex-wrap gap-x-5 gap-y-1">
-              <span>
-                By{" "}
-                <Link href="/about" className="link font-semibold text-ink">
-                  {PERSON_NAME}
-                </Link>
-              </span>
+              {standard ? (
+                <span>
+                  By{" "}
+                  <Link href="/about" className="link font-semibold text-ink">
+                    {PERSON_NAME}
+                  </Link>
+                </span>
+              ) : (
+                <span>
+                  AI-drafted summary
+                  {summarized ? (
+                    <>
+                      {" "}
+                      of{" "}
+                      <a href={post.sourceUrl} className="link text-ink">
+                        {summarized}
+                      </a>
+                    </>
+                  ) : null}
+                  , published by{" "}
+                  <Link href="/about" className="link font-semibold text-ink">
+                    {PERSON_NAME}
+                  </Link>
+                </span>
+              )}
               <span>
                 Published <time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, "long")}</time>
               </span>
@@ -300,8 +323,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 </h2>
                 {standard ? (
                   <p className="mt-2 text-ink-muted">
-                    Researched and drafted with AI assistance, checked against primary sources (Microsoft Learn and
-                    official documentation first) and approved by {PERSON_NAME} before publishing.
+                    Researched and drafted by AI in Blog Writer, checked against the cited sources by automated checks,
+                    then reviewed and approved by {PERSON_NAME}.
                   </p>
                 ) : (
                   <p className="mt-2 text-ink-muted">
@@ -333,7 +356,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 <div className="border-t border-rule pt-6">
                   <ShareButtons title={post.title} url={post.canonicalUrl ?? postUrl} />
                 </div>
-                <AuthorBox />
+                <AuthorBox role={standard ? "author" : "publisher"} />
               </div>
             </div>
 

@@ -115,11 +115,15 @@ export default function AboutPage() {
                   : ""}{" "}
                 and hold {CERTIFICATION_COUNTS.claude} Claude certifications. I have a {masters.degree} from the{" "}
                 {masters.institution}, and {PAPERS.length} papers and book chapters with Springer, IEEE and CRC Press.
-                On this site I write about Microsoft AI, security and Entra identity, including what ships at{" "}
+                On this site I publish articles on Microsoft AI, security and Entra identity, including what ships at{" "}
                 <Link href="/ignite-2026" className="link text-ink">
                   Microsoft Ignite
                 </Link>
-                .
+                , drafted with Blog Writer, the AI pipeline I built. The{" "}
+                <Link href="/editorial" className="link text-ink">
+                  editorial standards
+                </Link>{" "}
+                say how they are made and checked.
               </p>
             </div>
             <FollowLinks location="about" className="mt-8" />

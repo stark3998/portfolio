@@ -9,8 +9,11 @@ function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** Who wrote the article, with credentials, the way to follow along and the route to /about. */
-export function AuthorBox() {
+/**
+ * Who wrote the article (or, for an AI-drafted summary from the earlier pipeline, who published
+ * it), with credentials, the way to follow along and the route to /about.
+ */
+export function AuthorBox({ role = "author" }: { role?: "author" | "publisher" }) {
   // Current certifications by count; the expired ones as earned, with the expert-level ones named.
   const expired = CERTIFICATIONS.filter((cert) => !isActive(cert));
   const expiredExperts = expired.filter((cert) => cert.level === "Expert").map((cert) => cert.title);
@@ -24,7 +27,7 @@ export function AuthorBox() {
       <div className="flex items-start gap-4">
         <Monogram />
         <div className="min-w-0">
-          <p className="t-label">Written by</p>
+          <p className="t-label">{role === "author" ? "Written by" : "Published by"}</p>
           <h2 id="author-title" className="t-h3 mt-0.5">
             <Link href="/about" className="link-quiet">
               {PERSON_NAME}

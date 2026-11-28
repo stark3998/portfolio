@@ -34,7 +34,7 @@ export async function GET() {
       title: `${PERSON_NAME}: writing`,
       link: `${SITE_URL}/blog`,
       self: `${SITE_URL}/blog/rss.xml`,
-      description: `Articles by ${PERSON_NAME} on Microsoft AI, security and Entra identity, and interactive AI artifacts.`,
+      description: `Writing published by ${PERSON_NAME} on Microsoft AI, security and Entra identity, and interactive artifacts.`,
       imageUrl: `${SITE_URL}${FEED_IMAGE.path}`,
       author: PERSON_NAME,
       items,

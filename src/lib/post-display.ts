@@ -25,6 +25,17 @@ export function displayHero(post: Pick<BlogPostMeta, "heroImage" | "ogImage">): 
   return post.heroImage && !isTitleCard(post) ? post.heroImage : undefined;
 }
 
+/** The host a post's source URL points at, without "www.": thomasmaurer.ch. Undefined when there is none. */
+export function sourceHost(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.hostname.replace(/^www\./u, "") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** "Nov 28, 2026" (short) or "November 28, 2026" (long), in UTC like the stored timestamps. */
 export function formatPostDate(iso: string, month: "short" | "long" = "short"): string {
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "UTC" });

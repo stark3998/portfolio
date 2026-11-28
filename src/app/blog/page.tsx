@@ -13,7 +13,7 @@ import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredDa
 
 const TITLE = "Writing on AI security, identity and governance";
 const DESCRIPTION =
-  "Articles by Jatin Madan on enterprise AI security, Microsoft Entra identity, AI agents and cloud governance, Microsoft Ignite 2026, and interactive AI artifacts.";
+  "Writing published by Jatin Madan on enterprise AI security, Microsoft Entra identity, AI agents and cloud governance, and Microsoft Ignite 2026.";
 
 /** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
 export const dynamic = "force-dynamic";

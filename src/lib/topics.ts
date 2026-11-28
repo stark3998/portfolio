@@ -36,7 +36,7 @@ export const TOPICS: readonly Topic[] = [
     title: "AI agents on Microsoft Foundry, Copilot Studio and Agent 365",
     summary: "Building, securing and running agents on Microsoft Foundry, Copilot Studio and Agent 365.",
     intro:
-      "How to build, secure and run AI agents in the Microsoft cloud: Microsoft Foundry and its models, Copilot Studio, Agent 365 and the MCP servers that give agents their tools. Written from enterprise AI security work, with each release read for what it changes in practice.",
+      "How to build, secure and run AI agents on Microsoft Foundry, Copilot Studio, Agent 365 and MCP. Most posts here are short AI-drafted summaries from the earlier pipeline; articles written to the editorial standards say so.",
     tags: ["agents", "ai-agents", "agentic-ai", "mcp", "copilot-studio", "agent-365", "hosted-agents"],
     work: ["roadtrip-copilot"],
   },

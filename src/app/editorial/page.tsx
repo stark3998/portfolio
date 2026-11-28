@@ -10,7 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getBreadcrumbSchema, getWebPageSchema } from "@/lib/structuredData";
 
 const TITLE = "Editorial standards";
-const DESCRIPTION = `How ${PERSON_NAME} researches, checks, corrects and credits the articles on this site: AI-assisted drafts, checked against Microsoft Learn and official documentation, approved before publishing, with every claim cited.`;
+const DESCRIPTION = `How the articles on jatinmadan.com are made: drafted by an AI pipeline, checked against their sources, reviewed and approved by ${PERSON_NAME}, and corrected.`;
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: EDITORIAL_PATH });
 
@@ -55,9 +55,14 @@ export default function EditorialPage() {
           <div className="mt-12 grid gap-10">
             <Part id="how" title="How an article is made">
               <p>
-                I research and draft articles with AI assistance. Each draft is then checked against primary sources,
-                Microsoft Learn and official product documentation first, and I approve every article before it is
-                published.
+                Articles are researched and written by Blog Writer, an AI pipeline I built and run. From a topic and
+                notes I approve, AI models gather sources (Microsoft Learn and official documentation first), outline,
+                draft, critique and revise the article. Automated checks then re-fetch every cited source and test each
+                claim against it.
+              </p>
+              <p>
+                I review every article, edit it where needed and approve it before it is published. Passages about my
+                own work come from notes I wrote or approved.
               </p>
               <p>
                 The illustrations are made with an AI image model. They illustrate the article; the facts are in its
@@ -65,11 +70,12 @@ export default function EditorialPage() {
               </p>
             </Part>
 
-            <Part id="sources" title="Every claim is cited">
+            <Part id="sources" title="Sources are cited">
               <p>
-                Every claim in an article is cited. The numbered markers in the text lead to the article&apos;s
-                references, which give each source&apos;s title and site and mark the pages on Microsoft Learn.
-                Announcements, community write-ups and research add context and are cited as what they are.
+                Every factual claim taken from a source is cited; my own experience and recommendations are written in
+                the first person and are not. The numbered markers in the text lead to the article&apos;s references,
+                which give each source&apos;s title and site and mark the pages on Microsoft Learn. Announcements,
+                community write-ups and research add context and are cited as what they are.
               </p>
             </Part>
 
@@ -102,8 +108,9 @@ export default function EditorialPage() {
             <Part id="older-posts" title="Older posts">
               <p>
                 The posts published before these standards were drafted by an earlier, more automated version of the
-                pipeline. They are short summaries without references, and each one says so at its end. Read them as
-                summaries and check the source they are based on.
+                pipeline. They are short AI-drafted summaries without references, often of someone else&apos;s post,
+                and each one says so under its title and at its end. Read them as summaries and check the source they
+                are based on.
               </p>
             </Part>
           </div>

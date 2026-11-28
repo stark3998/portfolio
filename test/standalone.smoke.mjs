@@ -199,19 +199,23 @@ describe("standalone server (fixtures)", () => {
 
   test("the editorial standards say how articles are made, cited, corrected and credited", async () => {
     const { text } = await get("/editorial");
-    for (const heading of ["How an article is made", "Every claim is cited", "Corrections are dated", "Community work is credited"]) {
+    for (const heading of ["How an article is made", "Sources are cited", "Corrections are dated", "Community work is credited"]) {
       assert.ok(text.includes(`>${heading}</h2>`), heading);
     }
-    assert.match(text, /AI assistance/u);
+    assert.match(text, /Blog Writer, an AI pipeline I built and run/u);
+    assert.doesNotMatch(text, /Every claim in an article is cited/u);
     assert.match(text, /"@type":"WebPage"/u);
     assert.ok((await get("/")).text.includes('href="/editorial"'), "the footer links the editorial standards");
   });
 
-  test("a post without sources does not claim the editorial standards", async () => {
+  test("a post without sources does not claim the editorial standards, and its byline says it is an AI-drafted summary", async () => {
     const text = (await get("/blog/code-blocks-callouts-and-tables")).text.replaceAll("<!-- -->", "");
     assert.match(text, /<h2 id="provenance-title"[^>]*>About this post<\/h2>/u);
     assert.match(text, /earlier, more automated version of the publishing pipeline/u);
     assert.doesNotMatch(text, /How this article was made/u);
+    assert.match(text, /AI-drafted summary, published by <a [^>]*href="\/about"/u);
+    assert.match(text, />Published by<\/p>/u);
+    assert.doesNotMatch(text, />Written by<\/p>/u);
   });
 
   test("the pages taken down for good answer 410 Gone, and nothing links them", async () => {
