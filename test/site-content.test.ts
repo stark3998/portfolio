@@ -21,7 +21,7 @@ import {
   yearsSince,
 } from "../src/lib/profile.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
-import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
+import { OPEN_SOURCE, WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -81,6 +81,27 @@ describe("work showcase", () => {
     assert.doesNotMatch(text, /deloitte/iu);
     assert.doesNotMatch(text, /\bclient (?:demos?|work|engagements?|projects?)\b/iu);
     assert.doesNotMatch(text, /beta/iu);
+  });
+
+  test("the open-source list is an allowlist, each repository with its line, nothing private, scraped or from the day job", () => {
+    const names = OPEN_SOURCE.map((repo) => repo.name);
+    assert.equal(new Set(names.map((name) => name.toLowerCase())).size, names.length);
+    for (const repo of OPEN_SOURCE) assert.ok(repo.blurb.length > 20 && repo.blurb.length < 240, repo.name);
+    for (const excluded of [
+      "JobSearch",
+      "client-dossier",
+      "Microsoft-Consultant",
+      "agent-skills-sync",
+      "Whatsapp-Scraper",
+      "Instagram-Scraper",
+      "Instagram",
+      "Election",
+      "Postman-API-Collections",
+    ]) {
+      assert.ok(!names.some((name) => name.toLowerCase() === excluded.toLowerCase()), excluded);
+    }
+    // The showcased apps have their own sections on /work.
+    for (const item of WORK) if (item.source) assert.ok(!names.some((name) => item.source?.endsWith(`/${name}`)), item.id);
   });
 
   test("each topic hub lists work that exists", () => {

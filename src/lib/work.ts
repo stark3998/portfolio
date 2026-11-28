@@ -124,6 +124,59 @@ export const WORK: readonly WorkItem[] = [
   },
 ];
 
+/** A public repository /work lists, with a line on what it is. */
+export interface OpenSourceRepo {
+  /** The repository's name on GitHub (github.com/stark3998/<name>). */
+  name: string;
+  /** What it is, in one line: shown instead of GitHub's description, which several lack. */
+  blurb: string;
+}
+
+/**
+ * The open-source repositories /work lists, in this order. An allowlist: a new public repository
+ * shows only once someone decides it belongs here. Left out on purpose: anything built for or
+ * exported from the day job, personal trackers, scrapers, and this site's own repository (its
+ * history still holds material that was taken down).
+ */
+export const OPEN_SOURCE: readonly OpenSourceRepo[] = [
+  {
+    name: "Security-Agents-MS",
+    blurb:
+      "A multi-agent SecOps fleet on Azure AI Foundry Agent Service: an orchestrator hands investigations to specialist agents over Microsoft Graph, Sentinel and Defender XDR, and every fix waits for a person to approve it.",
+  },
+  {
+    name: "Entra-Security-Analytics",
+    blurb:
+      "A self-hosted SIEM for Microsoft 365: collectors across Entra ID, Exchange, SharePoint, Defender and Purview, correlation rules mapped to MITRE, user risk scoring and AI-assisted investigation.",
+  },
+  {
+    name: "Agents-Log-Monitor",
+    blurb:
+      "Monitoring and governance for AI agents: it checks what coding agents and Foundry and Copilot Studio agents do against what each is meant to do, then alerts, asks a person or blocks.",
+  },
+  {
+    name: "Personal-Outlook-Agent",
+    blurb:
+      "Local-first automation for desktop Outlook on macOS and Windows, exposed as an MCP server, a REST API and a CLI, with every change confirmed before it runs.",
+  },
+  {
+    name: "Blog-Writer",
+    blurb: "The AI writing pipeline behind this site's articles: research, drafting, automated source checks and publishing.",
+  },
+  {
+    name: "enhancedRC4",
+    blurb: "A stronger RC4: a new pseudo-random bit generator that addresses weaknesses in the cipher's original key stream.",
+  },
+  {
+    name: "SwiftNet",
+    blurb: "SwiftNet, an adaptive communication system for IoT devices.",
+  },
+  {
+    name: "VisionOS",
+    blurb: "visionOS projects that bring a learning management system into virtual reality.",
+  },
+];
+
 export function workItem(id: WorkId): WorkItem {
   const item = WORK.find((work) => work.id === id);
   if (!item) throw new Error(`Unknown work ${id}`);

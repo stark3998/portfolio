@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
 import { SITE_URL } from "@/lib/profile";
 import { topic } from "@/lib/topics";
-import { COLD_START_NOTE, WORK, type WorkItem } from "@/lib/work";
+import { COLD_START_NOTE, OPEN_SOURCE, WORK, type WorkItem } from "@/lib/work";
 
 const TITLE = "Work: apps built on Azure for Entra identity and AI agents";
 const DESCRIPTION =
@@ -123,8 +123,9 @@ function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
 }
 
 export default async function WorkPage() {
-  const showcased = new Set(WORK.flatMap((item) => (item.source ? [item.source.toLowerCase()] : [])));
-  const repos = (await fetchGitHubRepos()).filter((repo) => !showcased.has(repo.url.toLowerCase()));
+  // Only the allowlisted repositories (OPEN_SOURCE in src/lib/work.ts) are listed.
+  const allowed = new Set(OPEN_SOURCE.map((repo) => repo.name.toLowerCase()));
+  const repos = (await fetchGitHubRepos()).filter((repo) => allowed.has(repo.name.toLowerCase()));
 
   const collectionSchema = getCollectionPageSchema(
     SITE_URL,
@@ -165,7 +166,7 @@ export default async function WorkPage() {
                 Open source
               </h2>
               <p className="mt-3 text-ink-muted">
-                Personal projects, experiments and open-source work on GitHub, across security, AI agents and the web.
+                Personal projects on GitHub, across security, AI agents and the tools I use.
               </p>
             </div>
             <div className="mt-8">

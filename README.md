@@ -23,7 +23,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 
 ### Work (`/work`)
 - Each app in full: screenshot, tagline, a story built from the same facts, stack, links and the writing on its topic
-- **Open source**: the GitHub list (fetched at runtime and cached for 6 hours), without the showcased repositories
+- **Open source**: the repositories on the allowlist (`OPEN_SOURCE` in `src/lib/work.ts`, in its order, each with a one-line description), as GitHub lists them at runtime (cached for 6 hours). A new public repository shows only once it is added to the allowlist; scrapers, personal trackers and anything from the day job stay off it
 
 ### About (`/about`)
 - Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, speaking, education, tools, **Learn from the community** and contact

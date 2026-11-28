@@ -1,22 +1,24 @@
 import { ExternalMark } from "./ExternalMark";
 import { GITHUB_PROFILE_URL, type GitHubRepo } from "@/lib/github";
-
-// Actively maintained repositories to surface first, in priority order.
-const HIGHLIGHTED_REPOS = [
-  "Security-Agents-MS",
-  "Entra-Security-Analytics",
-  "Agents-Log-Monitor",
-  "Personal-Outlook-Agent",
-  "agent-skills-sync",
-  "Postman-API-Collections",
-];
+import { OPEN_SOURCE } from "@/lib/work";
 
 /** Only what the list shows. READMEs stay on GitHub, out of the page payload. */
-type RepoSummary = Pick<GitHubRepo, "name" | "description" | "url" | "language" | "stars">;
+interface RepoRowData {
+  name: string;
+  url: string;
+  language: string | null;
+  stars: number;
+  /** The curated line (src/lib/work.ts OPEN_SOURCE), else GitHub's description, else nothing. */
+  about: string;
+}
 
-function RepoRow({ repo }: { repo: RepoSummary }) {
+function RepoRow({ repo }: { repo: RepoRowData }) {
   return (
-    <li className="grid gap-1 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
+    <li
+      className={`grid gap-1 py-4 sm:items-baseline sm:gap-6 ${
+        repo.about ? "sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,15rem)_auto]"
+      }`}
+    >
       <a
         href={repo.url}
         target="_blank"
@@ -29,7 +31,7 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
         {repo.name}
         <ExternalMark />
       </a>
-      <p className="t-small text-ink-muted">{repo.description && repo.description !== repo.name ? repo.description : null}</p>
+      {repo.about ? <p className="t-small text-ink-muted">{repo.about}</p> : null}
       <p className="t-meta flex gap-3 sm:justify-end">
         {repo.language ? <span>{repo.language}</span> : null}
         {repo.stars > 0 ? (
@@ -42,45 +44,27 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
   );
 }
 
-/** The open-source repositories from GitHub (fetched at runtime, src/lib/github.ts): the highlighted ones first. */
+/**
+ * The open-source repositories, fetched from GitHub at runtime (src/lib/github.ts) and listed only
+ * when they are on the allowlist (OPEN_SOURCE in src/lib/work.ts), in its order, each with its line.
+ */
 export default function GitHubProjects({ repos }: { repos: GitHubRepo[] }) {
-  if (repos.length === 0) return null;
-
-  const summaries: RepoSummary[] = repos.map(({ name, description, url, language, stars }) => ({
-    name,
-    description,
-    url,
-    language,
-    stars,
-  }));
-  const highlighted = HIGHLIGHTED_REPOS.map((name) => summaries.find((repo) => repo.name === name)).filter(
-    (repo): repo is RepoSummary => Boolean(repo),
-  );
-  const featured = highlighted.length > 0 ? highlighted : summaries.slice(0, 6);
-  const featuredNames = new Set(featured.map((repo) => repo.name));
-  const others = summaries.filter((repo) => !featuredNames.has(repo.name));
+  const byName = new Map(repos.map((repo) => [repo.name.toLowerCase(), repo]));
+  const rows: RepoRowData[] = OPEN_SOURCE.flatMap(({ name, blurb }) => {
+    const repo = byName.get(name.toLowerCase());
+    if (!repo) return [];
+    const description = repo.description && repo.description !== repo.name ? repo.description : "";
+    return [{ name: repo.name, url: repo.url, language: repo.language, stars: repo.stars, about: blurb || description }];
+  });
+  if (rows.length === 0) return null;
 
   return (
     <div>
       <ul className="ruled-list border-y border-rule">
-        {featured.map((repo) => (
+        {rows.map((repo) => (
           <RepoRow key={repo.name} repo={repo} />
         ))}
       </ul>
-
-      {others.length > 0 ? (
-        <details className="disclosure mt-4">
-          <summary>
-            <span className="when-closed">Show {others.length} more repositories</span>
-            <span className="when-open">Hide {others.length} repositories</span>
-          </summary>
-          <ul className="ruled-list mt-2 border-y border-rule">
-            {others.map((repo) => (
-              <RepoRow key={repo.name} repo={repo} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
 
       <p className="t-ui mt-6">
         <a
@@ -92,7 +76,7 @@ export default function GitHubProjects({ repos }: { repos: GitHubRepo[] }) {
           data-track-platform="github"
           data-track-location="open-source"
         >
-          All repositories on GitHub
+          GitHub profile
           <ExternalMark />
         </a>
       </p>
