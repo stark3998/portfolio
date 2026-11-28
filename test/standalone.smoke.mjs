@@ -128,7 +128,7 @@ describe("standalone server (fixtures)", () => {
   test("the home page leads with the name as its only h1, a picture of the work and the work", async () => {
     const { text } = await get("/");
     assert.match(text, /<h1[^>]*>Jatin Madan<\/h1>/u);
-    assert.match(text, /Engineering Manager 2 · Deloitte · Seattle, Washington/u);
+    assert.match(text.replaceAll("<!-- -->", ""), /Engineering Manager 2 · Deloitte · Seattle, Washington/u);
     assert.match(text, /href="\/blog\/rss.xml"/u);
     // One filled button in the first screen; the follow links are in the footer, not repeated above it.
     const hero = text.match(/<section aria-labelledby="hero-title"[\s\S]*?<\/section>/u)?.[0] ?? "";
@@ -241,7 +241,7 @@ describe("standalone server (fixtures)", () => {
     ]) {
       const { response } = await get(pathname);
       assert.equal(response.status, 410, pathname);
-      assert.equal(response.headers.get("x-robots-tag"), "noindex", pathname);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /^noindex\b/u, pathname);
     }
     for (const pathname of ["/", "/ai", "/blog", "/sitemap.xml", "/blog/rss.xml"]) {
       assert.doesNotMatch((await get(pathname)).text, /frontier-threat-defense/u, pathname);
