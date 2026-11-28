@@ -10,6 +10,9 @@ import { SITE_URL } from "@/lib/profile";
 const DESCRIPTION =
   "Interactive AI artifacts by Jatin Madan (dashboards, prototypes and cited threat research) alongside writing on agentic systems, enterprise AI security and Microsoft AI platforms.";
 
+/** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = pageMetadata({
   title: "AI artifacts and writing",
   description: DESCRIPTION,

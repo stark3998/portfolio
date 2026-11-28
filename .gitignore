@@ -40,7 +40,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# blog build (scripts/sync-blog.ts): snapshot and media copied from Blob storage
-/.blog-build/
-/public/blog-media/

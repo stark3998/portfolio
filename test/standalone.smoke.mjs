@@ -1,0 +1,160 @@
+/**
+ * Smoke test of the built standalone server (`npm run build`, then `npm run test:smoke`): starts
+ * start.mjs on a free port with BLOG_SOURCE=fixtures and checks what Blog Writer and visitors rely
+ * on: the pages, real 404s, the bw-updated-at marker, /blog-media with its headers, and the
+ * internal /_bw routes. No Azure access.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import net from "node:net";
+import path from "node:path";
+import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const POST = "least-privilege-tool-calls-for-ai-agents";
+const STORED_UPDATED_AT = "2026-11-24T09:30:00Z";
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+let server;
+let base;
+let output = "";
+
+before(async () => {
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["start.mjs"], {
+    cwd: root,
+    env: {
+      ...process.env,
+      BLOG_SOURCE: "fixtures",
+      BLOG_FIXTURES_DIR: path.join(root, "test", "fixtures", "blog"),
+      PORTFOLIO_BIND: "127.0.0.1",
+      PORT: String(port),
+      PORTFOLIO_WARMUP: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  server.stdout.on("data", (chunk) => (output += chunk));
+  server.stderr.on("data", (chunk) => (output += chunk));
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      if ((await fetch(`${base}/_bw/health`)).ok) return;
+    } catch {
+      // not listening yet
+    }
+    if (server.exitCode !== null || Date.now() > deadline) {
+      throw new Error(`the standalone server did not start:\n${output}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+});
+
+after(() => {
+  server?.kill("SIGTERM");
+});
+
+async function get(pathname, init) {
+  const response = await fetch(`${base}${pathname}`, { redirect: "manual", ...init });
+  return { response, text: await response.text() };
+}
+
+/** The meta tags the way Blog Writer's publish job reads them (domain.articles.has_published_marker). */
+function publishedMarker(html) {
+  for (const [, attributes] of html.matchAll(/<meta\b([^>]*)>/giu)) {
+    const values = Object.fromEntries(
+      [...attributes.matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu)].map(([, name, double, single]) => [
+        name.toLowerCase(),
+        double ?? single,
+      ])
+    );
+    if (values.name === "bw-updated-at") return values.content;
+  }
+  return undefined;
+}
+
+describe("standalone server (fixtures)", () => {
+  test("/_bw/health answers ok", async () => {
+    const { response, text } = await get("/_bw/health");
+    assert.equal(response.status, 200);
+    assert.equal(text, "ok");
+  });
+
+  test("pages render, and their static assets are served", async () => {
+    for (const pathname of ["/", "/blog", "/ai", "/contact", "/frontier-threat-defense", "/ai/entra-migration-dashboard"]) {
+      const { response } = await get(pathname);
+      assert.equal(response.status, 200, pathname);
+    }
+    const { text } = await get("/blog");
+    assert.ok(text.includes(`/blog/${POST}`));
+    const stylesheet = text.match(/\/_next\/static\/[^"]+\.css/u)?.[0];
+    assert.ok(stylesheet, "no stylesheet on /blog");
+    assert.equal((await get(stylesheet)).response.status, 200);
+  });
+
+  test("an article carries the bw-updated-at marker of its stored document", async () => {
+    const { response, text } = await get(`/blog/${POST}?bw-verify=20261127T000000Z`, { headers: { "user-agent": "BlogWriter/2.0" } });
+    assert.equal(response.status, 200);
+    assert.equal(publishedMarker(text), STORED_UPDATED_AT);
+  });
+
+  test("unknown, unpublished and future posts are real 404s", async () => {
+    for (const slug of ["not-a-post", "withdrawn-post", "scheduled-for-next-year"]) {
+      assert.equal((await get(`/blog/${slug}`)).response.status, 404, slug);
+    }
+  });
+
+  test("a renamed post's old slug points at the new one", async () => {
+    const { response, text } = await get("/blog/agent-least-privilege-field-guide");
+    assert.equal(response.status, 200);
+    assert.ok(text.includes(`url=/blog/${POST}`));
+  });
+
+  test("/blog-media serves listed assets with the security headers, and nothing else", async () => {
+    const { response } = await get(`/blog-media/${POST}/hero-de938de3de85.svg`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/svg+xml");
+    assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    const missing = await get(`/blog-media/${POST}/not-listed.png`);
+    assert.equal(missing.response.status, 404);
+    assert.equal(missing.response.headers.get("x-content-type-options"), "nosniff");
+  });
+
+  test("the sitemap and the feed list the posts", async () => {
+    const sitemap = await get("/sitemap.xml");
+    assert.equal(sitemap.response.status, 200);
+    assert.ok(sitemap.text.includes(`/blog/${POST}</loc>`));
+    const feed = await get("/blog/rss.xml");
+    assert.equal(feed.response.status, 200);
+    assert.ok(feed.text.includes(`/blog/${POST}</link>`));
+  });
+
+  test("/_bw/revalidate needs x-bw-internal: 1 and a valid body", async () => {
+    const body = JSON.stringify({ slugs: [POST] });
+    assert.equal((await get("/_bw/revalidate", { method: "POST", body })).response.status, 404);
+    for (const method of ["GET", "OPTIONS", "PUT", "DELETE"]) {
+      const other = await get("/_bw/revalidate", { method, headers: { "x-bw-internal": "1" } });
+      assert.equal(other.response.status, 404, method);
+    }
+    const ok = await get("/_bw/revalidate", { method: "POST", body, headers: { "x-bw-internal": "1", "content-type": "application/json" } });
+    assert.equal(ok.response.status, 200);
+    assert.deepEqual(JSON.parse(ok.text).revalidated, ["/", "/blog", "/ai", `/blog/${POST}`, "/sitemap.xml", "/blog/rss.xml"]);
+    const bad = await get("/_bw/revalidate", { method: "POST", body: '{"slugs":["Not A Slug"]}', headers: { "x-bw-internal": "1" } });
+    assert.equal(bad.response.status, 400);
+    const after = await get(`/blog/${POST}`);
+    assert.equal(publishedMarker(after.text), STORED_UPDATED_AT);
+  });
+});

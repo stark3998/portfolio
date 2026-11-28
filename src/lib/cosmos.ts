@@ -1,17 +1,24 @@
 /**
- * Cosmos DB access for the blog build, with Entra ID only (the v2 account has key auth disabled).
+ * Cosmos DB access for the site, with Entra ID only (the v2 account has key auth disabled).
  *
- * The credential is DefaultAzureCredential: in CI it uses the `az login` session that the
- * azure/login step creates with GitHub OIDC (AzureCliCredential); locally, your own `az login`.
- * The identity needs the Cosmos DB Built-in Data Reader role on the container it reads.
+ * The credential is DefaultAzureCredential. In the container app it uses the user-assigned managed
+ * identity named by AZURE_CLIENT_ID; locally, your own `az login` (set
+ * AZURE_TOKEN_CREDENTIALS=AzureCliCredential to skip the other credentials). The identity needs the
+ * Cosmos DB Built-in Data Reader role on the container it reads (and Storage Blob Data Reader on the
+ * media container, blog-assets.ts).
  *
- * Runs in Node directly (scripts/sync-blog.ts), so imports carry explicit extensions.
+ * One client per process, reused by every load. Each load first lists the renderable documents'
+ * ids and versions (_etag, a few KB) and then reads only the documents that changed.
+ *
+ * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
 import { CosmosClient } from "@azure/cosmos";
-import type { Container, SqlQuerySpec } from "@azure/cosmos";
+import type { Container, SqlParameter, SqlQuerySpec } from "@azure/cosmos";
 import { DefaultAzureCredential } from "@azure/identity";
 import type { TokenCredential } from "@azure/identity";
 import { DEFAULT_COSMOS_CONTAINER, formatUtcTimestamp } from "./blog-types.ts";
+import type { DocumentSource, DocumentVersion } from "./blog-types.ts";
+import { processSingleton } from "./process-singleton.ts";
 
 /** Environment variables (process.env or a test double). */
 export type Environment = Readonly<Record<string, string | undefined>>;
@@ -19,7 +26,7 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 export interface CosmosSettings {
   endpoint: string;
   database: string;
-  /** COSMOS_CONTAINER: published-blogs (deploy) or published-blogs-staging (preview). */
+  /** COSMOS_CONTAINER: published-blogs by default. */
   container: string;
 }
 
@@ -40,12 +47,9 @@ export function readCosmosSettings(env: Environment): { settings?: CosmosSetting
   return problems.length > 0 ? { problems } : { settings: { endpoint, database, container }, problems };
 }
 
-let credential: TokenCredential | undefined;
-
-/** The build's Entra ID credential (shared with the Blob download). */
-export function getBuildCredential(): TokenCredential {
-  credential ??= new DefaultAzureCredential();
-  return credential;
+/** The process's Entra ID credential, shared by Cosmos DB and Blob storage. */
+export function getCredential(): TokenCredential {
+  return processSingleton("azure-credential", () => new DefaultAzureCredential());
 }
 
 /**
@@ -53,70 +57,127 @@ export function getBuildCredential(): TokenCredential {
  * status either) whose publishedAt has passed. `c.status = 'published'` alone would drop every
  * legacy document. Fixed-width UTC timestamps compare correctly as strings.
  */
-export const RENDERABLE_QUERY =
-  "SELECT * FROM c WHERE (c.status = 'published' OR NOT IS_DEFINED(c.schemaVersion)) AND c.publishedAt <= @now";
+export const RENDERABLE_FILTER =
+  "(c.status = 'published' OR NOT IS_DEFINED(c.schemaVersion)) AND c.publishedAt <= @now";
 
 /** Redirect stubs (they carry no publishedAt). */
 export const REDIRECT_QUERY = "SELECT * FROM c WHERE c.status = 'redirect'";
 
-const PAGE_SIZE = 100;
+/**
+ * Ids and versions of the renderable documents, newest first, at most `maxPosts` (0 = all).
+ * ORDER BY on one path is served by the container's default range index.
+ */
+export function renderableVersionsQuery(now: Date, maxPosts: number): SqlQuerySpec {
+  const parameters: SqlParameter[] = [{ name: "@now", value: formatUtcTimestamp(now) }];
+  if (maxPosts > 0) parameters.push({ name: "@max", value: maxPosts });
+  const top = maxPosts > 0 ? "TOP @max " : "";
+  return {
+    query: `SELECT ${top}c.id, c._etag FROM c WHERE ${RENDERABLE_FILTER} ORDER BY c.publishedAt DESC`,
+    parameters,
+  };
+}
 
-/** Runs a query to the end, page by page: there is no cap on the number of posts. */
-export async function queryAll(container: Container, query: SqlQuerySpec): Promise<unknown[]> {
-  const results: unknown[] = [];
-  const iterator = container.items.query<unknown>(query, { maxItemCount: PAGE_SIZE });
+/** Whole documents by id (a cross-partition query: the partition key is /id). */
+export function documentsByIdQuery(ids: string[]): SqlQuerySpec {
+  return { query: "SELECT * FROM c WHERE ARRAY_CONTAINS(@ids, c.id)", parameters: [{ name: "@ids", value: ids }] };
+}
+
+const PAGE_SIZE = 100;
+const IDS_PER_QUERY = 100;
+/** Upper bound for one query, all pages and retries included. */
+const QUERY_TIMEOUT_MS = 20_000;
+/** Upper bound for one HTTP request to Cosmos DB (the SDK default is 60 s). */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** Runs a query to the end, page by page. */
+export async function queryAll<T = unknown>(container: Container, query: SqlQuerySpec): Promise<T[]> {
+  const results: T[] = [];
+  const iterator = container.items.query<T>(query, {
+    maxItemCount: PAGE_SIZE,
+    abortSignal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
+  });
   for await (const page of iterator.getAsyncIterator()) {
     results.push(...page.resources);
   }
   return results;
 }
 
-function describeCosmosError(error: unknown, settings: CosmosSettings): string {
+/** One line, no secrets: what failed and what to check. */
+export function describeCosmosError(error: unknown, settings: CosmosSettings): string {
   const target = `${settings.endpoint} database ${settings.database} container ${settings.container}`;
   const name = error instanceof Error ? error.name : "";
   const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
   const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
   if (name === "CredentialUnavailableError" || name === "AuthenticationError" || name === "AggregateAuthenticationError") {
     return (
-      `Could not get an Entra ID token for Cosmos DB (${message}). Locally, run \`az login\`; ` +
-      "in CI, the azure/login step must run before the build."
+      `Could not get an Entra ID token for Cosmos DB (${message}). In the container app, AZURE_CLIENT_ID ` +
+      "must name the managed identity attached to the app; locally, run `az login`."
     );
   }
   if (code === 401 || code === 403) {
     return (
-      `Cosmos DB refused the build identity (HTTP ${code}) on ${target}. It needs the Cosmos DB ` +
+      `Cosmos DB refused the site identity (HTTP ${code}) on ${target}. It needs the Cosmos DB ` +
       `Built-in Data Reader role on that container. ${message}`
     );
   }
   if (code === 404 || code === "NotFound") {
     return `Cosmos DB ${target} was not found (HTTP 404). Check COSMOS_DATABASE and COSMOS_CONTAINER.`;
   }
+  if (name === "AbortError" || name === "TimeoutError") {
+    return `Cosmos DB did not answer within ${QUERY_TIMEOUT_MS / 1000} s on ${target}.`;
+  }
   return `Cosmos DB query failed on ${target}: ${message}`;
 }
 
-export interface PublishedDocuments {
-  renderable: unknown[];
-  redirects: unknown[];
+function cosmosContainer(settings: CosmosSettings, aadCredentials: TokenCredential): Container {
+  const client = processSingleton(
+    `cosmos-client:${settings.endpoint}`,
+    () =>
+      new CosmosClient({
+        endpoint: settings.endpoint,
+        aadCredentials,
+        connectionPolicy: { requestTimeout: REQUEST_TIMEOUT_MS },
+        userAgentSuffix: "portfolio-site",
+      })
+  );
+  return client.database(settings.database).container(settings.container);
 }
 
-/** Reads every renderable document and every redirect stub of the configured container. */
-export async function readPublishedDocuments(
+interface VersionRow {
+  id?: unknown;
+  _etag?: unknown;
+}
+
+/** The documents of a Cosmos DB container (published-blogs), read with Entra ID. */
+export function cosmosDocumentSource(
   settings: CosmosSettings,
-  now: Date,
-  aadCredentials: TokenCredential = getBuildCredential()
-): Promise<PublishedDocuments> {
-  const client = new CosmosClient({ endpoint: settings.endpoint, aadCredentials });
-  try {
-    const container = client.database(settings.database).container(settings.container);
-    const renderable = await queryAll(container, {
-      query: RENDERABLE_QUERY,
-      parameters: [{ name: "@now", value: formatUtcTimestamp(now) }],
-    });
-    const redirects = await queryAll(container, { query: REDIRECT_QUERY });
-    return { renderable, redirects };
-  } catch (error) {
-    throw new Error(describeCosmosError(error, settings), { cause: error });
-  } finally {
-    client.dispose();
-  }
+  credential: TokenCredential = getCredential()
+): DocumentSource {
+  const container = cosmosContainer(settings, credential);
+  const run = async <T>(query: SqlQuerySpec): Promise<T[]> => {
+    try {
+      return await queryAll<T>(container, query);
+    } catch (error) {
+      throw new Error(describeCosmosError(error, settings), { cause: error });
+    }
+  };
+  return {
+    description: `Cosmos DB ${settings.database}/${settings.container}`,
+    async listRenderable(now: Date, maxPosts: number): Promise<DocumentVersion[]> {
+      const rows = await run<VersionRow>(renderableVersionsQuery(now, maxPosts));
+      return rows.flatMap((row) =>
+        typeof row.id === "string" && typeof row._etag === "string" ? [{ id: row.id, version: row._etag }] : []
+      );
+    },
+    async readDocuments(ids: string[]): Promise<unknown[]> {
+      const documents: unknown[] = [];
+      for (let start = 0; start < ids.length; start += IDS_PER_QUERY) {
+        documents.push(...(await run<unknown>(documentsByIdQuery(ids.slice(start, start + IDS_PER_QUERY)))));
+      }
+      return documents;
+    },
+    async readRedirects(): Promise<unknown[]> {
+      return run<unknown>({ query: REDIRECT_QUERY });
+    },
+  };
 }

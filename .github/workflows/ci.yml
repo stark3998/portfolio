@@ -1,0 +1,52 @@
+name: CI
+
+# Lint, unit tests, the production build (with no Azure access: pages that read the blog render on
+# request) and a smoke test of the built standalone server on the committed blog fixtures.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          # Not read by the build (nothing reads the blog while prerendering); set so that nothing
+          # could reach Azure even if a page did.
+          BLOG_SOURCE: fixtures
+          NEXT_PUBLIC_SITE_URL: https://jatinmadan.com
+
+      - name: Smoke test the standalone server
+        run: npm run test:smoke

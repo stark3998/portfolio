@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllItems, getItemBySlug } from "@/lib/content";
+import { getRepoArtifact, getRepoArtifacts } from "@/lib/content";
 import { getFtdAsset, isNativeFtd } from "@/lib/ftd";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { NativeArtifact } from "@/components/NativeArtifact";
@@ -9,20 +9,17 @@ import { getBreadcrumbSchema, getCreativeWorkSchema } from "@/lib/structuredData
 import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/profile";
 
-export async function generateStaticParams() {
-  const items = await getAllItems();
-  const artifacts = items.filter((i) => i.type === "artifact");
-  if (artifacts.length === 0) {
-    // Always emit at least the built-in sample so the route builds.
-    return [{ slug: "entra-migration-dashboard" }];
-  }
-  return artifacts.map((i) => ({ slug: i.slug }));
+/** Repo artifacts only, prerendered at build time; any other slug is a 404. */
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getRepoArtifacts().map((i) => ({ slug: i.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const item = await getItemBySlug(slug);
-  if (!item || item.type !== "artifact") {
+  const item = getRepoArtifact(slug);
+  if (!item) {
     return { title: "Artifact not found", robots: { index: false, follow: true } };
   }
 
@@ -37,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ArtifactPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const item = await getItemBySlug(slug);
+  const item = getRepoArtifact(slug);
 
   if (!item || item.type !== "artifact") {
     notFound();

@@ -1,7 +1,8 @@
 import { MetadataRoute } from "next";
 import { getAllItems } from "@/lib/content";
 
-export const dynamic = "force-static";
+/** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";

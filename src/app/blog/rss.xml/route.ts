@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAllItems } from "@/lib/content";
 
-export const dynamic = "force-static";
+/** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";

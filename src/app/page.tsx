@@ -17,6 +17,9 @@ export const metadata: Metadata = pageMetadata({
   keywords: ["Jatin Madan", ...KNOWS_ABOUT],
 });
 
+/** The GitHub section is fetched at runtime (src/lib/github.ts caches it for 6 hours). */
+export const dynamic = "force-dynamic";
+
 export default function Home() {
   // TODO(latest-writing): pass the newest published posts from the runtime blog data layer here
   // (slug, title, excerpt, publishedAt, readingTimeMinutes, heroImage, tags; newest first), then

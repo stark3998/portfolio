@@ -1,32 +1,25 @@
 /**
- * The blog build step on the committed fixtures (test/fixtures/blog): document selection, the v1
- * fallback, redirects, the post-count floor, asset integrity, the missing-configuration failure and
- * JSON-LD escaping.
+ * Blog document processing on the committed fixtures (test/fixtures/blog): document selection, the
+ * v1 fallback, redirects, the post-count floor, asset content checks, the missing-configuration
+ * failure and JSON-LD escaping.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  AssetIntegrityError,
-  checkAssetContent,
-  directoryBlobReader,
-  sha256Hex,
-  syncAssets,
-} from "../src/lib/blog-assets.ts";
-import { checkPostCount, describePostCountFailure } from "../src/lib/blog-manifest.ts";
+import { checkAssetContent, sha256Hex } from "../src/lib/blog-assets.ts";
 import { parseLegacyTimestamp, processDocuments } from "../src/lib/blog-normalize.ts";
 import type { AssetRef } from "../src/lib/blog-normalize.ts";
 import {
-  BlogBuildError,
+  BlogDataError,
+  checkPostCount,
   DEFAULT_MAX_POSTS,
+  describePostCountFailure,
   newestFirst,
-  readBlogBuildConfig,
+  readBlogConfig,
   readFixtureDocuments,
   readMaxPosts,
-  syncBlog,
 } from "../src/lib/blog-sync.ts";
 import { serializeJsonLd } from "../src/lib/structuredData.ts";
 
@@ -35,10 +28,9 @@ const fixturesDir = path.join(root, "test", "fixtures", "blog");
 const NOW = new Date("2026-11-26T20:00:00Z");
 const documents = JSON.parse(fs.readFileSync(path.join(fixturesDir, "documents.json"), "utf8")) as Array<Record<string, unknown>>;
 const byId = (id: string) => structuredClone(documents.find((doc) => doc.id === id) as Record<string, unknown>);
-const quiet = { info: () => {}, warn: () => {} };
 
 describe("document selection", () => {
-  const { renderable, redirects } = readFixtureDocuments(root, NOW);
+  const { renderable, redirects } = readFixtureDocuments(fixturesDir, NOW);
   const result = processDocuments(renderable, redirects, NOW);
 
   test("renders published v2 and legacy posts, newest first, and nothing else", () => {
@@ -123,7 +115,7 @@ describe("document selection", () => {
 });
 
 describe("post-count floor", () => {
-  test("fails below max(1, 50% of the previous count)", () => {
+  test("fails below max(1, 50% of the previous load)", () => {
     const previous = { count: 50, slugs: Array.from({ length: 50 }, (_, i) => `post-${i}`) };
     assert.equal(checkPostCount(previous, previous.slugs.slice(0, 25)).ok, true);
     const drop = checkPostCount(previous, previous.slugs.slice(0, 24));
@@ -134,7 +126,7 @@ describe("post-count floor", () => {
     assert.equal(checkPostCount({ count: 3, slugs: [] }, ["a"]).ok, false); // needs 2 (1.5 rounded up)
   });
 
-  test("an empty result always fails, even without a previous count", () => {
+  test("an empty result always fails, even without a previous load", () => {
     assert.equal(checkPostCount(undefined, []).ok, false);
     assert.equal(checkPostCount(undefined, ["a"]).ok, true);
   });
@@ -143,15 +135,15 @@ describe("post-count floor", () => {
 describe("configuration", () => {
   test("missing Cosmos/Blob configuration fails loudly, listing every variable", () => {
     assert.throws(
-      () => readBlogBuildConfig({}),
+      () => readBlogConfig({}),
       (error: unknown) =>
-        error instanceof BlogBuildError &&
+        error instanceof BlogDataError &&
         ["COSMOS_ENDPOINT", "COSMOS_DATABASE", "BLOB_ENDPOINT", "BLOG_SOURCE=fixtures"].every((name) => error.message.includes(name))
     );
   });
 
   test("defaults the container names and reads the escape hatch", () => {
-    const config = readBlogBuildConfig({
+    const config = readBlogConfig({
       COSMOS_ENDPOINT: "https://example.documents.azure.com:443/",
       COSMOS_DATABASE: "blog-writer",
       BLOB_ENDPOINT: "https://example.blob.core.windows.net/",
@@ -159,10 +151,19 @@ describe("configuration", () => {
     });
     assert.equal(config.source, "cosmos");
     assert.equal(config.allowPostDrop, true);
+    assert.equal(config.maxPosts, DEFAULT_MAX_POSTS);
     if (config.source === "cosmos") {
       assert.equal(config.cosmos.container, "published-blogs");
       assert.equal(config.blob.container, "published");
     }
+  });
+
+  test("fixtures come from test/fixtures/blog unless BLOG_FIXTURES_DIR says otherwise", () => {
+    const config = readBlogConfig({ BLOG_SOURCE: "fixtures" }, root);
+    assert.equal(config.source === "fixtures" && config.fixturesDir, fixturesDir);
+    const elsewhere = readBlogConfig({ BLOG_SOURCE: "fixtures", BLOG_FIXTURES_DIR: "/srv/fixtures" }, root);
+    assert.equal(elsewhere.source === "fixtures" && elsewhere.fixturesDir, "/srv/fixtures");
+    assert.throws(() => readBlogConfig({ BLOG_SOURCE: "snapshot" }), BlogDataError);
   });
 });
 
@@ -173,24 +174,6 @@ describe("assets", () => {
     blob,
     sha256,
     isOgImage,
-  });
-
-  test("copies verified files and fails on a sha256 mismatch", async () => {
-    const publicDir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-assets-"));
-    try {
-      const reader = directoryBlobReader(path.join(fixturesDir, "blobs"));
-      const { assets } = processDocuments(readFixtureDocuments(root, NOW).renderable, [], NOW);
-      const first = await syncAssets(assets, reader, publicDir);
-      assert.equal(first.downloaded, assets.length);
-      const again = await syncAssets(assets, reader, publicDir);
-      assert.equal(again.reused, assets.length);
-
-      const tampered = { ...assets[0], sha256: "0".repeat(64) };
-      fs.rmSync(path.join(publicDir, "blog-media"), { recursive: true });
-      await assert.rejects(syncAssets([tampered], reader, publicDir), AssetIntegrityError);
-    } finally {
-      fs.rmSync(publicDir, { recursive: true, force: true });
-    }
   });
 
   test("rejects active SVG content, non-images and an ogImage that is not 1200x630", () => {
@@ -210,24 +193,6 @@ describe("assets", () => {
   });
 });
 
-describe("fixture build", () => {
-  test("syncBlog writes a snapshot and never touches the manifest", async () => {
-    const workdir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-sync-"));
-    try {
-      fs.mkdirSync(path.join(workdir, "test"), { recursive: true });
-      fs.cpSync(fixturesDir, path.join(workdir, "test", "fixtures", "blog"), { recursive: true });
-      const result = await syncBlog({ root: workdir, env: { BLOG_SOURCE: "fixtures" }, log: quiet, now: NOW });
-      assert.equal(result.manifest.state, "skipped");
-      assert.equal(result.snapshot.posts.length, 3);
-      assert.ok(fs.existsSync(path.join(workdir, ".blog-build", "snapshot.json")));
-      assert.ok(!fs.existsSync(path.join(workdir, "content", "blog-manifest.json")));
-      assert.equal(fs.readdirSync(path.join(workdir, "public", "blog-media")).length, 2);
-    } finally {
-      fs.rmSync(workdir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("JSON-LD", () => {
   test("escapes < so document text cannot close the script element", () => {
     const text = serializeJsonLd({ headline: "</script><script>alert(1)</script>" });
@@ -241,8 +206,8 @@ describe("BLOG_MAX_POSTS", () => {
     assert.equal(readMaxPosts({}), DEFAULT_MAX_POSTS);
     assert.equal(readMaxPosts({ BLOG_MAX_POSTS: "0" }), 0);
     assert.equal(readMaxPosts({ BLOG_MAX_POSTS: " 120 " }), 120);
-    assert.throws(() => readMaxPosts({ BLOG_MAX_POSTS: "-1" }), BlogBuildError);
-    assert.throws(() => readMaxPosts({ BLOG_MAX_POSTS: "many" }), BlogBuildError);
+    assert.throws(() => readMaxPosts({ BLOG_MAX_POSTS: "-1" }), BlogDataError);
+    assert.throws(() => readMaxPosts({ BLOG_MAX_POSTS: "many" }), BlogDataError);
   });
 
   test("orders by publishedAt, newest first", () => {

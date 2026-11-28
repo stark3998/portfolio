@@ -1,4 +1,4 @@
-import { getAllPosts, getPostBySlug } from "./blog";
+import { getAllPosts } from "./blog";
 import { artifacts, ArtifactManifestEntry } from "@content/artifacts";
 
 export type ContentType = "article" | "artifact";
@@ -59,7 +59,11 @@ function sortByDateDesc(items: ContentItem[]): ContentItem[] {
   );
 }
 
-/** All content: Cosmos posts + repo artifacts, newest first. */
+/**
+ * All content: Cosmos posts + repo artifacts, newest first. Reads the blog, so callers render on
+ * request. Every Cosmos post renders at /blog/<slug> (a legacy v1 "artifact" document too: its HTML
+ * is sanitized like any article); /ai/<slug> serves the repo artifacts only.
+ */
 export async function getAllItems(): Promise<ContentItem[]> {
   const posts = await getAllPosts();
   const cosmosItems: ContentItem[] = posts.map((p) => ({
@@ -70,7 +74,7 @@ export async function getAllItems(): Promise<ContentItem[]> {
     updatedAt: p.updatedAt,
     category: p.category || DEFAULT_CATEGORY,
     tags: p.tags ?? [],
-    type: p.type === "artifact" ? "artifact" : "article",
+    type: "article",
     source: "cosmos",
     sourceUrl: p.sourceUrl,
   }));
@@ -91,31 +95,12 @@ export async function getCategories(): Promise<string[]> {
   return Array.from(set).sort();
 }
 
-/** A single item by slug, hydrated with inline HTML when Cosmos-hosted. */
-export async function getItemBySlug(slug: string): Promise<ContentItem | null> {
-  const repo = repoArtifacts().find((a) => a.slug === slug);
-  if (repo) return repo;
-
-  const post = await getPostBySlug(slug);
-  if (!post) return null;
-
-  return {
-    slug: post.slug,
-    title: post.title,
-    excerpt: post.excerpt,
-    publishedAt: post.publishedAt,
-    updatedAt: post.updatedAt,
-    category: post.category || DEFAULT_CATEGORY,
-    tags: post.tags ?? [],
-    type: post.type === "artifact" ? "artifact" : "article",
-    source: "cosmos",
-    sourceUrl: post.sourceUrl,
-    htmlContent: post.htmlContent,
-  };
+/** The repo-hosted artifacts (content/artifacts.ts); never reads the blog, so it works at build time. */
+export function getRepoArtifacts(): ContentItem[] {
+  return repoArtifacts();
 }
 
-/** Slugs for static generation across all sources. */
-export async function getAllSlugs(): Promise<string[]> {
-  const all = await getAllItems();
-  return all.map((i) => i.slug);
+/** A repo-hosted artifact by slug (the /ai/<slug> pages). */
+export function getRepoArtifact(slug: string): ContentItem | null {
+  return repoArtifacts().find((a) => a.slug === slug) ?? null;
 }

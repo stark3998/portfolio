@@ -1,5 +1,6 @@
-import { getAllPosts, getPostBySlug, getRedirect, getRedirects } from "@/lib/blog";
+import { getPostBySlug, getRedirect } from "@/lib/blog";
 import type { BlogPost } from "@/lib/blog";
+import { publishedMarker } from "@/lib/published-marker";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,20 +15,12 @@ import "./pygments.css";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
-/** Only posts and redirect stubs from the build snapshot exist; anything else is a 404. */
-export const dynamicParams = false;
-
 /**
- * `output: "export"` rejects a dynamic route without params. With no posts at all (only possible
- * with ALLOW_POST_DROP=1) this placeholder renders the 404 page instead.
+ * Rendered on every request from the blog cache (60 s, invalidated by POST /_bw/revalidate), so a
+ * publish shows at once and nothing stale is kept. Posts and redirect stubs exist; anything else is
+ * a 404.
  */
-const NO_POSTS_PLACEHOLDER = "__no-posts__";
-
-export async function generateStaticParams() {
-  const [posts, redirects] = await Promise.all([getAllPosts(), getRedirects()]);
-  const params = [...posts, ...redirects].map(({ slug }) => ({ slug }));
-  return params.length > 0 ? params : [{ slug: NO_POSTS_PLACEHOLDER }];
-}
+export const dynamic = "force-dynamic";
 
 function absoluteUrl(url: string): string {
   return url.startsWith("/") ? `${baseUrl}${url}` : url;
@@ -78,6 +71,7 @@ export async function generateMetadata({
     title: `${title} — Jatin Madan`,
     description,
     keywords: post.tags,
+    other: publishedMarker(post),
     alternates: {
       canonical: post.canonicalUrl ?? postUrl,
     },
@@ -224,7 +218,7 @@ export default async function BlogPostPage({
             />
           )}
 
-          {/* Sanitized at build time with the shared sanitizer profile (src/lib/sanitize.ts). */}
+          {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
           <div
             className="blog-content prose max-w-none"
             dangerouslySetInnerHTML={{ __html: post.htmlContent }}
