@@ -32,7 +32,8 @@ function TopicLink({ post }: { post: PostSummary }) {
  * title and the article the other way round), otherwise the title.
  *
  * - feature: the lead post, with its hero image when it has a real one: above the text
- *   ("stacked", in a column) or beside it on wide screens ("split", text first on phones)
+ *   ("stacked", in a column; on wide screens the image takes up whatever height the row adds) or
+ *   beside it on wide screens ("split"; image first on phones, at 16:9)
  * - card: everything else
  */
 export function PostCard({
@@ -75,7 +76,9 @@ export function PostCard({
         <Morph kind="post" part="hero" id={post.slug}>
           <div
             className={`overflow-hidden bg-mist ${
-              split ? "order-2 border-t border-rule lg:border-l lg:border-t-0" : "border-b border-rule"
+              split
+                ? "order-1 border-b border-rule lg:order-2 lg:border-b-0 lg:border-l"
+                : "border-b border-rule lg:min-h-0 lg:flex-1"
             }`}
           >
             <Image
@@ -86,12 +89,16 @@ export function PostCard({
               sizes="(min-width: 1024px) 40rem, calc(100vw - 2.5rem)"
               loading={imagePriority ? "eager" : "lazy"}
               fetchPriority={imagePriority ? "high" : undefined}
-              className={`aspect-[3/2] h-auto w-full object-cover ${split ? "lg:h-full" : ""}`}
+              className={`h-auto w-full object-cover lg:aspect-auto lg:h-full ${split ? "aspect-[16/9]" : "aspect-[3/2]"}`}
             />
           </div>
         </Morph>
       ) : null}
-      <div className={`flex flex-1 flex-col ${hero ? "p-5 sm:p-7" : ""} ${split ? "order-1 lg:justify-center lg:p-9" : ""}`}>
+      <div
+        className={`flex flex-col ${hero && !split ? "" : "flex-1"} ${hero ? "p-5 sm:p-7" : ""} ${
+          split ? "order-2 lg:order-1 lg:justify-center lg:p-9" : ""
+        }`}
+      >
         <PostMeta post={post} />
         {hero ? (
           heading
