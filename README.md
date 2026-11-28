@@ -1,26 +1,24 @@
 # Jatin Madan — Portfolio
 
-Personal portfolio and blog built with **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS 4**, and **Framer Motion**. It runs as a **Next.js standalone server** in a container: the second container of the **Blog Writer** app on **Azure Container Apps**, which serves it on the site's hosts.
+Personal portfolio and blog built with **Next.js 16**, **React 19**, **TypeScript** and **Tailwind CSS 4**. It runs as a **Next.js standalone server** in a container: the second container of the **Blog Writer** app on **Azure Container Apps**, which serves it on the site's hosts.
 
 Production domain: **https://jatinmadan.com**
 
 ## Pages & Sections
 
 ### Homepage (`/`)
-- **Hero** — Animated intro with particle background, floating security icons, and role titles (Engineering Manager 2 · Enterprise AI Program Architect, Enterprise AI Security & Identity Governance, 11x Microsoft Certified · 2x Claude Certified)
-- **About** — Overview with stats (11 certifications, 7+ years experience, 5 research publications, CIS/MCSB/CISA frameworks) and four focus areas: Cloud Security Architecture, Identity Modernization, Data & Reporting, DevSecOps & Compliance
-- **Tech Stack** — Categorized skill grid centered on identity platforms, security governance, cloud infrastructure, data/reporting, and DevSecOps automation
-- **Experience** — Interactive timeline covering Deloitte, UC Irvine, ZS, IIT Bombay, Aam Aadmi Party, and HPCL-Mittal Energy roles
-- **Projects** — Filterable/sortable project cards focused on identity modernization, hybrid access, security assessments, IAM automation, and remediation reporting
-- **Open Source & GitHub** — Public repositories, fetched from the GitHub API at runtime (cached for 6 hours)
-- **Certifications** — 11 Microsoft certifications displayed as badge cards (Expert, Associate, Specialty, Fundamentals) linked to Credly
-- **Research & Publications** — 5 published papers across Springer, IEEE, and CRC Press covering cryptography, digital forensics, NLP, cloud computing, and IoT
+The design system ("Credential", `src/app/globals.css`) borrows from security printing: sage paper, Prussian ink, one guilloche green, Archivo and Source Serif 4 (self-hosted with `next/font`), light and dark from `prefers-color-scheme`. Every section is a server component; the facts live in `src/lib/profile.ts`, shared with the JSON-LD.
+- **Hero**: the name (the page's only H1), a positioning line and the role, with the guilloche seal (inline SVG, one load animation, none for reduced motion)
+- **Proof strip**: certifications, experience, publications, frameworks and focus areas
+- **Featured work**: Frontier Threat Defense and its ten kill-chain stages
+- **Latest writing**: the newest posts from the blog (a hero image only when it is not the post's title card)
+- **What I work on**, **Experience**, **Selected projects** (grouped by theme), **Open source** (the GitHub list, fetched at runtime and cached for 6 hours), **Certifications**, **Education**, **Tools and platforms**, **Research and talks**, and a contact call to action
 
 ### Blog (`/blog`)
 - Posts published by **Blog Writer** into **Azure Cosmos DB** (`published-blogs`), read **at request time** with Entra ID and merged with repo-hosted content (see [Blog data](#blog-data))
 - Lists **everything** — written posts and interactive AI artifacts — with category filter chips
-- Individual post pages with reading progress bar, table of contents sidebar, share buttons, series and reading time, hero image, corrections, and highlighted code
-- Renamed posts keep their old URL as a redirect page; RSS feed at `/blog/rss.xml`
+- Article pages: Source Serif body on a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, share links, the hero image (not title cards), corrections, footnote citations, highlighted code in light and dark, an author box and related posts (by tags and pillar)
+- Renamed posts answer their old URL with a permanent redirect (308); RSS feed at `/blog/rss.xml`
 
 ### AI (`/ai`)
 - AI section surfacing **AI-tagged posts and interactive HTML artifacts**
@@ -36,12 +34,11 @@ Production domain: **https://jatinmadan.com**
 |---|---|
 | Framework | Next.js 16 (App Router, standalone server) |
 | Language | TypeScript, React 19 |
-| Styling | Tailwind CSS 4, Framer Motion |
+| Styling | Tailwind CSS 4, the "Credential" design system (CSS variables, light and dark) |
 | Blog Backend | Azure Cosmos DB + Blob Storage (Entra ID, read at request time) |
-| Analytics | Google Analytics 4, Microsoft Clarity, Vercel Analytics |
+| Analytics | Google Analytics 4, Microsoft Clarity (both optional, loaded when idle) |
 | Hosting | Azure Container Apps (second container of the Blog Writer app) |
 | Deployment | GitHub Actions → `az acr build` → `az containerapp update` |
-| Particles | tsparticles |
 
 ## Architecture
 
@@ -85,7 +82,7 @@ Reachable only inside the replica: the server listens on `127.0.0.1`, and the ga
 
 What renders is decided as before:
 
-1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first, capped at `BLOG_MAX_POSTS` (0 = all). Future-dated and unpublished documents never render. `status: "redirect"` stubs become `/blog/<old-slug>` pages with a meta refresh and `rel=canonical` to the new slug, provided the target is a rendered post (otherwise a 404).
+1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first, capped at `BLOG_MAX_POSTS` (0 = all). Future-dated and unpublished documents never render. `status: "redirect"` stubs make `/blog/<old-slug>` a permanent redirect (HTTP 308) to the new slug, provided the target is a rendered post (otherwise a 404).
 2. **Validation**: every v2 document against the pinned contract (`src/lib/published-blogs.v2.schema.json`, Ajv 2020-12, strict) and the reader-side invariants (id equals slug, media listed in `assets`, `toc` equal to the headings). A document that violates the contract is never rendered and is logged; if an earlier version of it rendered, that version stays until the document is fixed.
 3. **Sanitization**: every `htmlContent` (v2 and legacy) with a `rehype-sanitize` schema generated from the pinned sanitizer profile (`src/lib/sanitizer-profile.json`, `clobberPrefix: ''`).
 4. **Post-count floor**: a load that returns fewer than `max(1, 50%)` of the posts of the last good load fails, so a wrong account, an emptied container or a broken query never wipes the blog (the site keeps the last good data). `ALLOW_POST_DROP=1` accepts the drop; a restarted process has no previous load and only needs one post.
@@ -125,7 +122,7 @@ Optional:
 | `BLOG_FIXTURES_DIR` | Fixture directory for `BLOG_SOURCE=fixtures`; default `test/fixtures/blog` relative to the working directory |
 | `BLOG_MAX_POSTS` | How many posts render, newest first; default 50, 0 = all |
 | `ALLOW_POST_DROP` | `1` accepts a load that loses more than half of the posts (see the post-count floor) |
-| `GITHUB_TOKEN` | Raises the GitHub API limit for the homepage's repository list (unauthenticated: 60 requests an hour per IP; a cold fetch costs one per repository) |
+| `GITHUB_TOKEN` | Raises the GitHub API limit for the homepage's repository list (unauthenticated: 60 requests an hour per IP; a fetch is one request, a refresh a conditional one) |
 | `AZURE_TOKEN_CREDENTIALS` | Narrows `DefaultAzureCredential`, e.g. `AzureCliCredential` locally |
 | `PORTFOLIO_WARMUP` | `0` turns off the warm-up requests `start.mjs` makes once the server answers |
 | `NODE_OPTIONS` | The image sets `--max-old-space-size=256` (the container has 0.5 GiB) |
@@ -250,7 +247,7 @@ src/
       [slug]/page.tsx     # Repo artifact viewer (prerendered)
     blog/
       page.tsx            # Blog listing (all content, filterable)
-      [slug]/page.tsx     # Blog post or redirect stub, with the bw-updated-at marker
+      [slug]/page.tsx     # Article (or a 308 for a renamed slug), with the bw-updated-at marker
       [slug]/pygments.css # Code highlighting (light/dark) for Pygments token classes
       rss.xml/route.ts    # RSS feed
     blog-media/[...path]/route.ts  # Post media from Blob storage
@@ -298,11 +295,10 @@ Dockerfile, .dockerignore # The container image
 
 ## Analytics
 
-Analytics are initialized globally via `AnalyticsProvider` and tracked through `src/lib/analytics.ts`:
+Analytics are optional and initialized globally via `AnalyticsProvider` (loaded when the page is idle, no inline scripts) and tracked through `src/lib/analytics.ts`; server-rendered links carry `data-track-*` attributes and clicks are tracked by delegation:
 
-- **Google Analytics 4 (GA4)**
-- **Microsoft Clarity**
-- **Vercel Analytics**
+- **Google Analytics 4 (GA4)** when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set
+- **Microsoft Clarity** when `NEXT_PUBLIC_CLARITY_PROJECT_ID` is set
 
 **Tracked events:** `cta_click`, `project_view`, `project_detail_view`, `blog_read`, `blog_shared`, `social_click`, `filter_used`, `section_view`
 
@@ -316,22 +312,23 @@ Analytics are initialized globally via `AnalyticsProvider` and tracked through `
 ## SEO
 
 - **Open Graph + Twitter Card** metadata on all pages, with a real **PNG social image** (`public/og-image.png`, 1200×630) generated at build time via `scripts/generate-og-image.js` (uses `sharp`). Blog posts use their own 1200×630 PNG `ogImage` from Blog Writer when they have one. PNG is used instead of SVG because most social platforms don't render SVG previews.
-- **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<` escaped as `\u003c`):
-  - `Person` + `WebSite` on all pages
+- **Titles and canonicals**: the root title template is `%s · Jatin Madan`; every page sets its own title, description and canonical through `pageMetadata()` (`src/lib/seo.ts`). `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` add the search consoles' verification tags when set.
+- **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<`, `>` and `&` escaped):
+  - `Person` (`/#person`) + `WebSite` (`/#website`) on all pages; `ProfilePage` on the homepage
   - `BlogPosting` + `BreadcrumbList` on blog posts
   - `CreativeWork` + `BreadcrumbList` on AI artifacts
-  - `CollectionPage` + `ItemList` + `BreadcrumbList` on the AI section
+  - `CollectionPage` + `ItemList` + `BreadcrumbList` on the blog, the AI section and Frontier Threat Defense
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
-- **Favicon + Apple touch icon** as real PNGs (`public/icon.png`, `public/apple-icon.png`) wired via metadata `icons`.
+- **Favicon + Apple touch icon**: `src/app/favicon.ico` and real PNGs (`public/icon.png`, `public/apple-icon.png`) wired via metadata `icons`.
 - **Sitemap** covering static pages, blog posts (Cosmos), and AI artifacts, rendered on request.
 - **RSS feed** including all content (posts + artifacts) with categories.
-- Canonical URLs, per-page keywords, and `robots.txt`.
+- `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; the footer links it with `rel="nofollow"`).
 
 Branding images are regenerated on every build via the `prebuild` npm script. Run `npm run generate-images` to regenerate them manually.
 
 ## Configuration Files
 
-- `next.config.ts` — Standalone output, no `X-Powered-By`, unoptimized images, and what file tracing leaves out of the server
+- `next.config.ts` — Standalone output, no `X-Powered-By`, unoptimized images, the Content-Security-Policy (the gateway sets the other security headers), and what file tracing leaves out of the server
 - `start.mjs` — Starts the standalone server on `PORTFOLIO_BIND:PORT`
 - `Dockerfile`, `.dockerignore` — The container image
 - `eslint.config.mjs` — ESLint configuration
