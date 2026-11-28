@@ -6,18 +6,32 @@ Production domain: **https://jatinmadan.com**
 
 ## Pages & Sections
 
-### Homepage (`/`)
-The design system ("Credential", `src/app/globals.css`) borrows from security printing: sage paper, Prussian ink, one guilloche green, Archivo and Source Serif 4 (self-hosted with `next/font`), light and dark from `prefers-color-scheme`. Every section is a server component; the facts live in `src/lib/profile.ts`, shared with the JSON-LD.
-- **Hero**: the name (the page's only H1), a positioning line and the role, with the guilloche seal (inline SVG, one load animation, none for reduced motion)
-- **Proof strip**: certifications, experience, publications, frameworks and focus areas
-- **Featured work**: Frontier Threat Defense and its ten kill-chain stages
-- **Latest writing**: the newest posts from the blog (a hero image only when it is not the post's title card)
-- **What I work on**, **Experience**, **Selected projects** (grouped by theme), **Open source** (the GitHub list, fetched at runtime and cached for 6 hours), **Certifications**, **Education**, **Tools and platforms**, **Research and talks**, and a contact call to action
+### Design
+Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green, the system UI sans for everything (SF Pro on Apple devices, Segoe UI Variable on Windows; no web fonts), radius by hierarchy and shadows only on the work cards. The one ornament kept from the earlier "Credential" design is the guilloche microprint around the monogram. Every page is server-rendered; the facts live in `src/lib/profile.ts` (and `work.ts`, `topics.ts`, `community.ts`), shared with the JSON-LD.
 
-### Blog (`/blog`)
+**Motion** (`globals.css`, `src/components/PageTransition.tsx`, `Morph.tsx`, `MorphLink.tsx`): pages crossfade with React's `<ViewTransition>` (`experimental.viewTransition`); a post card's title and image morph into the article header, and a work card's screenshot into its section on `/work`. `MorphLink` tags the navigation with the item's transition type (`addTransitionType`), so only the clicked item morphs. Work screenshots rise into place with a CSS scroll-driven animation (`animation-timeline: view()`), and work and post cards answer hover. Without the View Transitions API or scroll timelines, pages simply change and content sits in place; `prefers-reduced-motion` turns every animation off. Full page loads between pages of the site (links inside article HTML) use the browser's cross-document crossfade.
+
+### Homepage (`/`)
+- **Hero**: the name (the page's only H1) and one line on what Jatin does
+- **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
+- **Proof points**: certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
+- **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links)
+- **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
+- **Frontier Threat Defense**, **Background** (experience, certifications, publications and talks, compact) and a contact call to action
+
+### Work (`/work`)
+- Each app in full: screenshot, tagline, a story built from the same facts, stack, links and the writing on its topic
+- **Open source**: the GitHub list (fetched at runtime and cached for 6 hours), without the showcased repositories
+
+### About (`/about`)
+- Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, talks and speaking, education, tools, **Learn from the community** (`src/lib/community.ts`) and contact
+
+### Blog (`/blog`), topic hubs and Ignite 2026
 - Posts published by **Blog Writer** into **Azure Cosmos DB** (`published-blogs`), read **at request time** with Entra ID and merged with repo-hosted content (see [Blog data](#blog-data))
-- Lists **everything** — written posts and interactive AI artifacts — with category filter chips
-- Article pages: Source Serif body on a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, share links, the hero image (not title cards), corrections, footnote citations, highlighted code in light and dark, an author box and related posts (by tags and pillar)
+- `/blog` lists **everything** (posts and interactive AI artifacts); its topic filters are links to the hubs
+- **Topic hubs** `/topics/agents`, `/topics/identity`, `/topics/governance`: the posts whose pillar is the topic or whose tags put them in it (`src/lib/topics.ts`), the work built on the topic and community resources. Other topics are 404s.
+- **`/ignite-2026`**: every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic
+- Article pages: a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when `updatedAt` falls on a later day than `publishedAt`, corrections, series navigation, share links, an author box with credentials and follow links, and related posts (by tags and pillar)
 - Renamed posts answer their old URL with a permanent redirect (308); RSS feed at `/blog/rss.xml`
 
 ### AI (`/ai`)
@@ -34,7 +48,8 @@ The design system ("Credential", `src/app/globals.css`) borrows from security pr
 |---|---|
 | Framework | Next.js 16 (App Router, standalone server) |
 | Language | TypeScript, React 19 |
-| Styling | Tailwind CSS 4, the "Credential" design system (CSS variables, light and dark) |
+| Styling | Tailwind CSS 4, a light-only design system (CSS variables, system UI fonts) |
+| Motion | React `<ViewTransition>` (View Transitions API), CSS scroll-driven animations |
 | Blog Backend | Azure Cosmos DB + Blob Storage (Entra ID, read at request time) |
 | Analytics | Google Analytics 4, Microsoft Clarity (both optional, loaded when idle) |
 | Hosting | Azure Container Apps (second container of the Blog Writer app) |
@@ -58,7 +73,7 @@ The design system ("Credential", `src/app/globals.css`) borrows from security pr
 
 - **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
 - **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
-- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/blog`, `/blog/<slug>`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`. `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
+- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`. `/about`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
 - **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off.
 
 ### Internal routes (`/_bw/*`)
@@ -122,7 +137,8 @@ Optional:
 | `BLOG_FIXTURES_DIR` | Fixture directory for `BLOG_SOURCE=fixtures`; default `test/fixtures/blog` relative to the working directory |
 | `BLOG_MAX_POSTS` | How many posts render, newest first; default 50, 0 = all |
 | `ALLOW_POST_DROP` | `1` accepts a load that loses more than half of the posts (see the post-count floor) |
-| `GITHUB_TOKEN` | Raises the GitHub API limit for the homepage's repository list (unauthenticated: 60 requests an hour per IP; a fetch is one request, a refresh a conditional one) |
+| `GITHUB_TOKEN` | Raises the GitHub API limit for the repository list on `/work` (unauthenticated: 60 requests an hour per IP; a fetch is one request, a refresh a conditional one) |
+| `INDEXNOW_KEY` | The [IndexNow](https://www.indexnow.org/documentation) key: when set, the site serves it at `/<key>.txt` (see [IndexNow](#indexnow)) |
 | `AZURE_TOKEN_CREDENTIALS` | Narrows `DefaultAzureCredential`, e.g. `AzureCliCredential` locally |
 | `PORTFOLIO_WARMUP` | `0` turns off the warm-up requests `start.mjs` makes once the server answers |
 | `NODE_OPTIONS` | The image sets `--max-old-space-size=256` (the container has 0.5 GiB) |
@@ -134,6 +150,12 @@ Build time (inlined into the pages by `next build`; setting them on the running 
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for metadata, sitemap and feed; the Docker build argument defaults to `https://jatinmadan.com` |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 Measurement ID |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Microsoft Clarity project ID |
+
+## IndexNow
+
+Search engines that support [IndexNow](https://www.indexnow.org/documentation) check that whoever pings them for a host holds the host's key, by fetching `https://<host>/<key>.txt`. Set `INDEXNOW_KEY` on the `portfolio` container to a key of 8 to 128 letters, digits and dashes (for example a random 32-character hex string). The site then answers `GET /<key>.txt` with the key as `text/plain` (`next.config.ts` rewrites `/<name>.txt` to `src/app/indexnow/[key]/route.ts`, which reads the variable at request time). Any other name, and every name while the variable is unset or not a valid key, is a 404; `robots.txt` is unaffected.
+
+The site never pings IndexNow itself: Blog Writer submits the URLs it publishes, with the same key. Give both containers the same value.
 
 ## Local Development
 
@@ -165,8 +187,10 @@ PORTFOLIO_BIND=127.0.0.1 PORT=3100 BLOG_SOURCE=fixtures node start.mjs   # or th
 
 ```bash
 npm run lint
-npm test              # node:test: sanitizer XSS corpus, document processing, loader and cache, media, revalidate, GitHub
-npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks it
+npm test              # node:test: sanitizer XSS corpus, document processing, loader and cache, media, revalidate, GitHub,
+                      # references, topic hubs and Ignite matching, IndexNow, work and community data, JSON-LD
+npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks the pages
+                      # (one H1 each), hubs, references, the publish marker, media, IndexNow and /_bw
 ```
 
 ## Build & Deploy
@@ -241,14 +265,19 @@ Interactive artifacts are self-contained HTML documents shown in the AI section.
 ```
 src/
   app/
-    page.tsx              # Homepage (renders shared HomeSections; GitHub list at runtime)
+    page.tsx              # Homepage (renders HomeSections)
+    work/page.tsx         # The work, in full (GitHub list at runtime)
+    about/page.tsx        # About (prerendered)
+    topics/[pillar]/page.tsx  # Topic hubs: agents, identity, governance
+    ignite-2026/page.tsx  # The Microsoft Ignite 2026 hub
+    indexnow/[key]/route.ts   # The IndexNow key file behind the /<key>.txt rewrite
     ai/
       page.tsx            # AI section listing (AI posts + artifacts)
       [slug]/page.tsx     # Repo artifact viewer (prerendered)
     blog/
-      page.tsx            # Blog listing (all content, filterable)
+      page.tsx            # Blog listing (all content; topic filters link to the hubs)
       [slug]/page.tsx     # Article (or a 308 for a renamed slug), with the bw-updated-at marker
-      [slug]/pygments.css # Code highlighting (light/dark) for Pygments token classes
+      [slug]/pygments.css # Code highlighting for Pygments token classes
       rss.xml/route.ts    # RSS feed
     blog-media/[...path]/route.ts  # Post media from Blob storage
     %5Fbw/health/route.ts          # GET /_bw/health
@@ -257,9 +286,16 @@ src/
     sitemap.ts            # Sitemap
     robots.ts             # Robots.txt
     layout.tsx            # Root layout with analytics
-  components/             # Sections and UI (HomeSections, Hero, ContentGrid, ArtifactViewer, ...)
+  components/             # Sections and UI (HomeSections, Hero, WorkCard, PostCard, PostList, Morph, ...)
   lib/
-    content.ts            # Unified content layer (Cosmos posts + repo artifacts)
+    content.ts            # Unified content layer (Cosmos posts + repo artifacts), list counts
+    profile.ts            # Every fact about Jatin (roles, certifications, papers, experience, tools)
+    work.ts               # The work showcase
+    topics.ts             # Topic hubs and the Ignite 2026 match
+    community.ts          # "Learn from the community" resources
+    references.ts         # Footnotes -> References on article pages
+    transitions.ts        # Names and types of shared-element transitions
+    indexnow.ts           # The IndexNow key
     blog.ts               # Blog data for the pages: the in-process cache
     blog-sync.ts          # Loader: configuration, change detection, post-count floor, fixtures
     blog-normalize.ts     # v2 documents and the v1 fallback, redirects
@@ -279,6 +315,7 @@ content/
   artifacts.ts            # Repo-hosted AI artifact manifest
 scripts/
   generate-og-image.js    # OG image and icons (prebuild)
+  build-work-images.mjs   # Work screenshots -> responsive WebP in public/work (run by hand)
   build-ftd-native.mjs    # Native FTD assets (prebuild)
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/
@@ -300,7 +337,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 - **Google Analytics 4 (GA4)** when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set
 - **Microsoft Clarity** when `NEXT_PUBLIC_CLARITY_PROJECT_ID` is set
 
-**Tracked events:** `cta_click`, `project_view`, `project_detail_view`, `blog_read`, `blog_shared`, `social_click`, `filter_used`, `section_view`
+**Tracked events:** `cta_click`, `project_view`, `project_detail_view`, `blog_read`, `blog_shared`, `social_click`, `filter_used`, `section_view`, `work_visit`, `work_source`
 
 ### Troubleshooting Analytics
 
@@ -315,12 +352,14 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 - **Titles and canonicals**: the root title template is `%s · Jatin Madan`; every page sets its own title, description and canonical through `pageMetadata()` (`src/lib/seo.ts`). `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` add the search consoles' verification tags when set.
 - **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<`, `>` and `&` escaped):
   - `Person` (`/#person`) + `WebSite` (`/#website`) on all pages; `ProfilePage` on the homepage
-  - `BlogPosting` + `BreadcrumbList` on blog posts
+  - `BlogPosting` + `BreadcrumbList` (Home, Writing, the post's topic hub) on blog posts. `TechArticle` was considered: schema.org accepts it, but Google's Article rich results only name `Article`, `NewsArticle` and `BlogPosting`, so posts stay `BlogPosting`
+  - `AboutPage` on `/about`
   - `CreativeWork` + `BreadcrumbList` on AI artifacts
-  - `CollectionPage` + `ItemList` + `BreadcrumbList` on the blog, the AI section and Frontier Threat Defense
+  - `CollectionPage` (with `about` on the hubs) + `ItemList` + `BreadcrumbList` on the blog, the topic hubs, Ignite 2026, the work, the AI section and Frontier Threat Defense
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
 - **Favicon + Apple touch icon**: `src/app/favicon.ico` and real PNGs (`public/icon.png`, `public/apple-icon.png`) wired via metadata `icons`.
-- **Sitemap** covering static pages, blog posts (Cosmos), and AI artifacts, rendered on request.
+- **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post), blog posts (Cosmos) and AI artifacts, rendered on request.
+- **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
 - **RSS feed** including all content (posts + artifacts) with categories.
 - `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; the footer links it with `rel="nofollow"`).
 

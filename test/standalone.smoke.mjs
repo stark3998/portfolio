@@ -1,8 +1,8 @@
 /**
  * Smoke test of the built standalone server (`npm run build`, then `npm run test:smoke`): starts
  * start.mjs on a free port with BLOG_SOURCE=fixtures and checks what Blog Writer and visitors rely
- * on: the pages, real 404s, the bw-updated-at marker, /blog-media with its headers, and the
- * internal /_bw routes. No Azure access.
+ * on: the pages (hubs, work, about), real 404s, the bw-updated-at marker, the article's references,
+ * /blog-media with its headers, the IndexNow key file and the internal /_bw routes. No Azure access.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POST = "least-privilege-tool-calls-for-ai-agents";
 const STORED_UPDATED_AT = "2026-11-24T09:30:00Z";
+const INDEXNOW_KEY = "smoke-test-indexnow-key-0123456789";
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -42,6 +43,7 @@ before(async () => {
       PORTFOLIO_BIND: "127.0.0.1",
       PORT: String(port),
       PORTFOLIO_WARMUP: "0",
+      INDEXNOW_KEY,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -92,9 +94,23 @@ describe("standalone server (fixtures)", () => {
   });
 
   test("pages render, and their static assets are served", async () => {
-    for (const pathname of ["/", "/blog", "/ai", "/contact", "/frontier-threat-defense", "/ai/entra-migration-dashboard"]) {
-      const { response } = await get(pathname);
+    for (const pathname of [
+      "/",
+      "/work",
+      "/about",
+      "/blog",
+      "/topics/agents",
+      "/topics/identity",
+      "/topics/governance",
+      "/ignite-2026",
+      "/ai",
+      "/contact",
+      "/frontier-threat-defense",
+      "/ai/entra-migration-dashboard",
+    ]) {
+      const { response, text } = await get(pathname);
       assert.equal(response.status, 200, pathname);
+      assert.equal((text.match(/<h1[\s>]/gu) ?? []).length, 1, `${pathname}: one h1`);
     }
     const { text } = await get("/blog");
     assert.ok(text.includes(`/blog/${POST}`));
@@ -107,6 +123,42 @@ describe("standalone server (fixtures)", () => {
     const { response, text } = await get(`/blog/${POST}?bw-verify=20261127T000000Z`, { headers: { "user-agent": "BlogWriter/2.0" } });
     assert.equal(response.status, 200);
     assert.equal(publishedMarker(text), STORED_UPDATED_AT);
+  });
+
+  test("the home page leads with the name as its only h1, the identity strip and the work", async () => {
+    const { text } = await get("/");
+    assert.match(text, /<h1[^>]*>Jatin Madan<\/h1>/u);
+    assert.match(text, /Follow on LinkedIn/u);
+    assert.match(text, /href="\/blog\/rss.xml"/u);
+    for (const id of ["roadtrip-copilot", "entra-permissions-analyzer", "external-id-lab"]) {
+      assert.ok(text.includes(`/work/${id}-640.webp`), id);
+      assert.ok(text.includes(`href="/work#${id}"`), id);
+    }
+    assert.equal((await get("/work/roadtrip-copilot-960.webp")).response.status, 200);
+  });
+
+  test("topic hubs list their posts; unknown topics are 404s", async () => {
+    const agents = await get("/topics/agents");
+    assert.ok(agents.text.includes(`/blog/${POST}`));
+    assert.match(agents.text, /"@type":"CollectionPage"/u);
+    // Cross-listed by its "identity" tag.
+    assert.ok((await get("/topics/identity")).text.includes(`/blog/${POST}`));
+    assert.equal((await get("/topics/platform")).response.status, 404);
+  });
+
+  test("an article shows its references, update date, series and author", async () => {
+    // React separates adjacent text nodes with <!-- --> in server HTML.
+    const text = (await get(`/blog/${POST}`)).text.replaceAll("<!-- -->", "");
+    assert.match(text, /<h2[^>]*id="references-title"[^>]*>References<\/h2>/u);
+    assert.match(text, /<li id="fn4"/u);
+    assert.match(text, /Microsoft Learn/u);
+    assert.match(text, /learn\.microsoft\.com/u);
+    assert.doesNotMatch(text, /<section class="footnotes"/u);
+    assert.doesNotMatch(text, /nofollow[^>]*>[^<]*(?:Workload identity|Top 10 for LLM)/u);
+    assert.match(text, /Updated <time dateTime="2026-11-24T09:30:00Z"/u);
+    assert.match(text, /Part 2 of 4 in Agent identity in practice/u);
+    assert.match(text, /Follow on LinkedIn/u);
+    assert.match(text, /href="\/about"/u);
   });
 
   test("unknown, unpublished and future posts are real 404s", async () => {
@@ -148,9 +200,24 @@ describe("standalone server (fixtures)", () => {
     const sitemap = await get("/sitemap.xml");
     assert.equal(sitemap.response.status, 200);
     assert.ok(sitemap.text.includes(`/blog/${POST}</loc>`));
+    for (const pathname of ["/work", "/about", "/topics/agents", "/topics/identity", "/topics/governance", "/ignite-2026"]) {
+      assert.ok(sitemap.text.includes(`${pathname}</loc>`), pathname);
+    }
     const feed = await get("/blog/rss.xml");
     assert.equal(feed.response.status, 200);
     assert.ok(feed.text.includes(`/blog/${POST}</link>`));
+  });
+
+  test("the IndexNow key file answers only for the configured key", async () => {
+    const key = await get(`/${INDEXNOW_KEY}.txt`);
+    assert.equal(key.response.status, 200);
+    assert.equal(key.text, INDEXNOW_KEY);
+    assert.match(key.response.headers.get("content-type") ?? "", /^text\/plain/u);
+    assert.equal((await get("/someone-elses-key.txt")).response.status, 404);
+    assert.equal((await get(`/${INDEXNOW_KEY.toUpperCase()}.txt`)).response.status, 404);
+    const robots = await get("/robots.txt");
+    assert.equal(robots.response.status, 200);
+    assert.match(robots.text, /Sitemap:/iu);
   });
 
   test("/_bw/revalidate needs x-bw-internal: 1 and a valid body", async () => {
