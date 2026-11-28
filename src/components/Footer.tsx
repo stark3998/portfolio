@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { EMAIL, LOCATION, PERSON_NAME, RESUME_PATH, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
 import { EDITORIAL_PATH } from "@/lib/editorial";
-import { IGNITE_PATH } from "@/lib/topics";
+import { IGNITE_PATH, TOPICS } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
 
 const SITE_LINKS = [
   { href: "/work", label: "Work" },
   { href: "/blog", label: "Writing" },
-  { href: IGNITE_PATH, label: "Ignite 2026" },
   { href: "/frontier-threat-defense", label: "Frontier Threat Defense" },
   { href: "/ai", label: "AI artifacts" },
   { href: "/about", label: "About" },
@@ -20,8 +19,8 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-rule bg-mist">
-      <div className="page-container grid gap-10 py-14 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
-        <div>
+      <div className="page-container grid grid-cols-2 gap-x-6 gap-y-10 py-14 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] lg:gap-12">
+        <div className="col-span-2 sm:col-span-3 lg:col-span-1">
           <p className="t-h3">{PERSON_NAME}</p>
           <p className="t-small mt-2 max-w-sm text-ink-muted">
             Enterprise AI security and Microsoft Entra identity. Based in {LOCATION.label}.
@@ -47,6 +46,26 @@ export default function Footer() {
               <a href={RESUME_PATH} target="_blank" rel="noopener" className="link-quiet text-ink">
                 Résumé (PDF)
               </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav aria-labelledby="footer-topics">
+          <h2 id="footer-topics" className="t-label">
+            Topics
+          </h2>
+          <ul className="t-ui mt-3 grid gap-2">
+            {TOPICS.map((topic) => (
+              <li key={topic.id}>
+                <Link href={`/topics/${topic.id}`} className="link-quiet text-ink">
+                  {topic.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href={IGNITE_PATH} className="link-quiet text-ink">
+                Ignite 2026
+              </Link>
             </li>
           </ul>
         </nav>

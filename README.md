@@ -11,6 +11,8 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 
 **Motion** (`globals.css`, `src/components/PageTransition.tsx`, `Morph.tsx`, `MorphLink.tsx`): pages crossfade with React's `<ViewTransition>` (`experimental.viewTransition`); a post card's title and image morph into the article header, and a work card's screenshot into its section on `/work` (a phone shot lifts out of the card and stands whole). `MorphLink` tags the navigation with the item's transition type (`addTransitionType`), so only the clicked item morphs. Work screenshots rise into place with a CSS scroll-driven animation (`animation-timeline: view()`), and work and post cards answer hover. Without the View Transitions API or scroll timelines, pages simply change and content sits in place; `prefers-reduced-motion` turns every animation off. Full page loads between pages of the site (links inside article HTML) use the browser's cross-document crossfade.
 
+Every page ends with the footer: the pages of the site, the topic hubs and Ignite 2026, and the ways to follow along.
+
 ### Homepage (`/`)
 - **Hero**: the name (the page's only H1) and one line on what Jatin does, then two ways in (`src/lib/entry-points.ts`): **Start here**, the current-standard (v2) article that cites the most sources (at least five; otherwise the Ignite 2026 hub), and **Now tracking**, the Ignite 2026 hub with its article count and the day it last changed (its newest post, or the tracker's `IGNITE_2026_UPDATED`)
 - **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
