@@ -39,9 +39,10 @@ describe("work showcase", () => {
     }
   });
 
-  test("RoadTrip Copilot is a private beta without a code link; the others link their source", () => {
+  test("RoadTrip Copilot is invite-only without a code link; the others link their source", () => {
     const [roadtrip, analyzer, lab] = WORK;
-    assert.equal(roadtrip.status, "Private beta");
+    assert.equal(roadtrip.status, "Invite only");
+    assert.equal(roadtrip.coldStart, true);
     assert.equal(roadtrip.source, undefined);
     assert.equal(analyzer.source, "https://github.com/stark3998/Entra-Privilege-Analyzer");
     assert.equal(lab.source, "https://github.com/stark3998/Entra-ExternalID-ReactJS-Sample");
@@ -75,9 +76,11 @@ describe("work showcase", () => {
     assert.equal(WORK_SHOTS.phone.width / WORK_SHOTS.phone.height, 390 / 844);
   });
 
-  test("the copy names no employer tools", () => {
+  test("the copy names no employer tools and ties no app to client work", () => {
     const text = JSON.stringify(WORK);
     assert.doesNotMatch(text, /deloitte/iu);
+    assert.doesNotMatch(text, /\bclient (?:demos?|work|engagements?|projects?)\b/iu);
+    assert.doesNotMatch(text, /beta/iu);
   });
 
   test("each topic hub lists work that exists", () => {

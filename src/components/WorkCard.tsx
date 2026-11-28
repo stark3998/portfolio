@@ -3,7 +3,7 @@ import { Morph } from "./Morph";
 import { MorphLink } from "./MorphLink";
 import { WorkShot } from "./WorkShot";
 import { morphType } from "@/lib/transitions";
-import type { WorkItem } from "@/lib/work";
+import { COLD_START_NOTE, type WorkItem } from "@/lib/work";
 
 /**
  * One app in the home showcase: screenshot, name, tagline, three highlights, the stack and its
@@ -75,6 +75,7 @@ export function WorkCard({ item, headingLevel = 3 }: { item: WorkItem; headingLe
             </a>
           ) : null}
         </p>
+        {item.coldStart ? <p className="t-meta">{COLD_START_NOTE}</p> : null}
       </div>
     </article>
   );

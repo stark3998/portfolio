@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
 import { SITE_URL } from "@/lib/profile";
 import { topic } from "@/lib/topics";
-import { WORK, type WorkItem } from "@/lib/work";
+import { COLD_START_NOTE, WORK, type WorkItem } from "@/lib/work";
 
 const TITLE = "Work: apps built on Azure for Entra identity and AI agents";
 const DESCRIPTION =
@@ -82,8 +82,11 @@ function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
             </a>
           ) : null}
         </p>
-        {item.status ? (
-          <p className="t-meta mt-3">{item.status}, by invitation. The source is private.</p>
+        {item.status || item.coldStart ? (
+          <p className="t-meta mt-3">
+            {item.status ? `${item.status}. ${item.source ? "" : "The source is private. "}` : ""}
+            {item.coldStart ? COLD_START_NOTE : ""}
+          </p>
         ) : null}
 
         <dl className="mt-9 grid gap-6 border-t border-rule pt-6">

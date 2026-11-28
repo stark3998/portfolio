@@ -30,6 +30,8 @@ export interface WorkItem {
   source?: string;
   /** Shown as a chip next to the name. */
   status?: string;
+  /** The app scales to zero when idle, so its first load is slow: the links say so. */
+  coldStart?: boolean;
   tagline: string;
   highlights: readonly [string, string, string];
   stack: readonly string[];
@@ -46,7 +48,8 @@ export const WORK: readonly WorkItem[] = [
     id: "roadtrip-copilot",
     name: "RoadTrip Copilot",
     url: "https://trips.jatinmadan.com",
-    status: "Private beta",
+    status: "Invite only",
+    coldStart: true,
     tagline: "Your crew's copilot for the long road: one shared itinerary, watched by AI agents.",
     highlights: [
       "AI agent fleet watches mountain passes, chain laws, weather, flights and park alerts, then proposes itinerary changes for people to approve.",
@@ -57,7 +60,7 @@ export const WORK: readonly WorkItem[] = [
     story: [
       "The whole crew plans on one shared itinerary. A fleet of AI agents watches mountain passes, chain laws, weather, flights and park alerts along the way, then proposes itinerary changes for the people on the trip to approve.",
       "One API serves three clients: an offline-ready React PWA with web push, a native SwiftUI iPhone app with widgets and Live Activities, and a Telegram group bot.",
-      "On Azure it runs without keys. The web, worker and scheduler Container Apps share one managed identity to reach Cosmos DB, Web PubSub and Key Vault, and Terraform and GitHub OIDC ship it. It is in private beta, by invitation.",
+      "On Azure it runs without keys. The web, worker and scheduler Container Apps share one managed identity to reach Cosmos DB, Web PubSub and Key Vault, and Terraform and GitHub OIDC ship it. It is invite-only.",
     ],
     shot: {
       kind: "phone",
@@ -105,17 +108,17 @@ export const WORK: readonly WorkItem[] = [
     highlights: [
       "Implements Entra External ID Native Auth end to end over raw HTTP: sign-in, sign-up, MFA, method registration and password reset.",
       "Documentation-first public homepage: API reference, flow walkthroughs, a popup-vs-redirect decision matrix and a Postman collection.",
-      "Built for client demos: switchable themes, Developer and End User modes, token inspection and operator diagnostics.",
+      "Built for live demos: switchable themes, Developer and End User modes, token inspection and operator diagnostics.",
     ],
     stack: ["Node.js/Express", "MSAL Browser", "Native Auth APIs", "Microsoft Graph", "Azure Container Apps"],
     story: [
       "It implements Entra External ID Native Auth end to end over raw HTTP (sign-in, sign-up, MFA, method registration and password reset) and sets it beside MSAL popup and redirect, so each flow can be compared with the others.",
       "The public homepage is documentation first: an API reference, flow walkthroughs, a popup-vs-redirect decision matrix and a Postman collection.",
-      "It is built for client demos, with switchable themes, Developer and End User modes, token inspection and operator diagnostics. The source is on GitHub.",
+      "It is built for live demos, with switchable themes, Developer and End User modes, token inspection and operator diagnostics. It is published as CodexJay External ID, and the source is on GitHub.",
     ],
     shot: {
       kind: "desktop",
-      alt: "The Entra External ID lab homepage: “Native Authentication for External Identities” on a blue banner, with Try it live and Explore the API buttons and a Developer Mode and End User Mode switch.",
+      alt: "The Entra External ID lab homepage, published as CodexJay External ID: “Native Authentication for External Identities” on a blue banner, with Try it live and Explore the API buttons and a Developer Mode and End User Mode switch.",
     },
     topics: ["identity"],
   },
@@ -131,6 +134,9 @@ export function workItem(id: WorkId): WorkItem {
 export function displayHost(url: string): string {
   return new URL(url).host;
 }
+
+/** What the links to a sleeping app say about its first load. */
+export const COLD_START_NOTE = "The app sleeps when idle, so the first load can take about 30 seconds.";
 
 /** srcset for a work screenshot: every width of its kind that exists in public/work/. */
 export function workSrcSet(item: Pick<WorkItem, "id" | "shot">): string {
