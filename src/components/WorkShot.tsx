@@ -57,7 +57,9 @@ export function WorkShot({
       height={WORK_SHOTS[kind].height}
       alt={item.shot.alt}
       loading={eager ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : undefined}
+      // The page's largest paint first; the other screenshots /work loads at once (so the sections a
+      // card morphs into are never blank) wait behind it.
+      fetchPriority={priority ? "high" : eager ? "low" : undefined}
       decoding={eager ? undefined : "async"}
     />
   );

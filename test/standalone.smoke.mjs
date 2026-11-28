@@ -149,8 +149,15 @@ describe("standalone server (fixtures)", () => {
     assert.match(entry, /Now tracking<\/dt>\s*<dd><a class="entry-link" [^>]*href="\/ignite-2026"/u);
     // The apps with a narrow sign-in page stand in a phone drawn in CSS: on their cards and in the hero's picture.
     assert.equal((text.match(/class="device"/gu) ?? []).length, 4);
-    assert.equal((await get("/work/roadtrip-copilot-780.webp")).response.status, 200);
+    const shot = await get("/work/roadtrip-copilot-780.webp");
+    assert.equal(shot.response.status, 200);
+    assert.match(shot.response.headers.get("cache-control") ?? "", /max-age=604800/u);
     assert.equal((await get("/work/external-id-lab-960.webp")).response.status, 200);
+    // The certification badges are self-hosted, and cached like the screenshots.
+    const badge = await get("/badges/azure-fundamentals.webp");
+    assert.equal(badge.response.status, 200);
+    assert.match(badge.response.headers.get("cache-control") ?? "", /max-age=604800/u);
+    assert.doesNotMatch(text, /images\.credly\.com/u);
   });
 
   test("topic hubs list their posts; unknown topics are 404s", async () => {

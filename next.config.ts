@@ -95,7 +95,12 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // When several entries match a path, the last one's CSP wins: specific paths come last.
+    // The work screenshots and certification badges in public/ change only with a deploy: a week's
+    // cache spares repeat visits a revalidation per file (Next.js serves public/ with max-age=0).
+    const weekLong = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }];
     return [
+      { source: "/work/:file([^/]+\\.webp)", headers: weekLong },
+      { source: "/badges/:file([^/]+\\.webp)", headers: weekLong },
       {
         source: "/:path((?!blog-media/|_bw/|_next/static/).*)",
         headers: [{ key: "Content-Security-Policy", value: csp() }],

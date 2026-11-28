@@ -48,7 +48,8 @@ function ArtifactRow({ item, headingLevel }: { item: ContentItemMeta; headingLev
       </p>
       <div className="min-w-0">
         <Heading className="t-h3">
-          <Link href={`/ai/${item.slug}`} className="link-quiet card-link">
+          {/* Not prefetched as it scrolls in: an artifact page is heavy and few readers open one. */}
+          <Link href={`/ai/${item.slug}`} prefetch={false} className="link-quiet card-link">
             {item.title}
           </Link>
         </Heading>
