@@ -4,7 +4,7 @@ import { ExperienceSummary } from "./ExperienceSummary";
 import { ExternalMark } from "./ExternalMark";
 import { PublicationList } from "./Publications";
 import { SectionHead } from "./SectionHead";
-import { CERTIFICATION_COUNTS, EXPERIENCE, socialProfile } from "@/lib/profile";
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, EXPERIENCE, isActive, socialProfile } from "@/lib/profile";
 
 /**
  * The record on the home page, compact: experience, certifications, publications and talks. The
@@ -13,6 +13,7 @@ import { CERTIFICATION_COUNTS, EXPERIENCE, socialProfile } from "@/lib/profile";
 export default function Background() {
   const youtube = socialProfile("youtube");
   const deloitte = EXPERIENCE.find((group) => group.company === "Deloitte");
+  const expiredExpert = CERTIFICATIONS.find((cert) => cert.level === "Expert" && !isActive(cert));
 
   return (
     <section id="background" aria-labelledby="background-title" data-track-section="Background" className="page-container section">
@@ -41,8 +42,19 @@ export default function Background() {
           <div id="certifications" className="scroll-mt-24">
             <h3 className="t-h3">Certifications</h3>
             <p className="t-small mt-2 text-ink-muted">
-              {CERTIFICATION_COUNTS.microsoft} Microsoft and {CERTIFICATION_COUNTS.claude} Claude certifications, each
-              verifiable on Credly.
+              {CERTIFICATION_COUNTS.active} current ({CERTIFICATION_COUNTS.activeMicrosoft} Microsoft,{" "}
+              {CERTIFICATION_COUNTS.activeClaude} Claude), each verifiable on Credly.
+              {CERTIFICATION_COUNTS.expiredMicrosoft > 0 ? (
+                <>
+                  {" "}
+                  {CERTIFICATION_COUNTS.expiredMicrosoft} more Microsoft certifications I earned
+                  {expiredExpert ? `, including ${expiredExpert.title},` : ""} have expired:{" "}
+                  <Link href="/about#certifications" className="link text-ink">
+                    see them all
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
             <div className="mt-5">
               <CertificationBadges />

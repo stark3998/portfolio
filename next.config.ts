@@ -10,8 +10,7 @@ import type { NextConfig } from "next";
  * - GA4 (googletagmanager.com, google-analytics.com) and Clarity (clarity.ms, c.bing.com): only
  *   loaded when NEXT_PUBLIC_GA_MEASUREMENT_ID / NEXT_PUBLIC_CLARITY_PROJECT_ID are set.
  * - style-src 'unsafe-inline': React style attributes.
- * - img-src: post media is same-origin (/blog-media); certification badges come from
- *   images.credly.com.
+ * - img-src: post media (/blog-media) and the certification badges (/badges) are same-origin.
  * - 'unsafe-eval' in development only (React Refresh).
  *
  * /blog-media (its own, stricter CSP), /_bw (internal) and /_next/static are left alone.
@@ -34,7 +33,6 @@ function csp(overrides: Partial<Record<string, string[]>> = {}): string {
       "'self'",
       "data:",
       "blob:",
-      "https://images.credly.com",
       "https://*.google-analytics.com",
       "https://*.googletagmanager.com",
       "https://*.clarity.ms",

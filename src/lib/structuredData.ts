@@ -8,6 +8,7 @@ import {
   PERSON_NAME,
   SITE_URL,
   SOCIAL_PROFILES,
+  isActive,
 } from "./profile.ts";
 
 /**
@@ -88,7 +89,8 @@ export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `
       },
     },
     knowsAbout: [...KNOWS_ABOUT],
-    hasCredential: CERTIFICATIONS.map((cert) => ({
+    // Only what is current: an expired certification is not a credential the person holds.
+    hasCredential: CERTIFICATIONS.filter((cert) => isActive(cert)).map((cert) => ({
       "@type": "EducationalOccupationalCredential",
       name: cert.title,
       credentialCategory: "certification",

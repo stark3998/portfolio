@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communityIn } from "../src/lib/community.ts";
 import { EDITORIAL_UPDATED, meetsEditorialStandards, reportErrorHref } from "../src/lib/editorial.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
+import { CERTIFICATIONS, certificationCounts, isActive } from "../src/lib/profile.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
 import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
 
@@ -73,6 +74,51 @@ describe("work showcase", () => {
   test("each topic hub lists work that exists", () => {
     const ids = new Set(WORK.map((item) => item.id));
     for (const topic of TOPICS) for (const id of topic.work) assert.ok(ids.has(id), `${topic.id}: ${id}`);
+  });
+});
+
+describe("certifications", () => {
+  const ON = new Date("2026-11-28T12:00:00Z");
+
+  test("each links its Credly badge and has a self-hosted badge image, and public/badges holds nothing else", () => {
+    const files = new Set<string>();
+    for (const cert of CERTIFICATIONS) {
+      assert.match(cert.url, /^https:\/\/www\.credly\.com\/badges\/[0-9a-f-]{36}\/public_url$/u, cert.title);
+      assert.match(cert.image, /^\/badges\/[a-z0-9-]+\.webp$/u, cert.title);
+      assert.ok(fs.existsSync(path.join(root, "public", cert.image)), cert.image);
+      files.add(path.basename(cert.image));
+    }
+    assert.deepEqual(fs.readdirSync(path.join(root, "public", "badges")).sort(), [...files].sort());
+  });
+
+  test("dates are real: earned no later than they expire", () => {
+    for (const cert of CERTIFICATIONS) {
+      assert.ok(cert.earned >= 2018 && cert.earned <= 2026, cert.title);
+      if (cert.expires) {
+        assert.match(cert.expires, /^\d{4}-\d{2}-\d{2}$/u, cert.title);
+        assert.ok(Number(cert.expires.slice(0, 4)) >= cert.earned, cert.title);
+      }
+    }
+  });
+
+  test("the role-based Microsoft certifications that lapsed are expired; the Fundamentals and Claude ones are current", () => {
+    const expired = CERTIFICATIONS.filter((cert) => !isActive(cert, ON)).map((cert) => cert.title);
+    assert.equal(expired.length, 8);
+    assert.ok(expired.includes("Azure Solutions Architect Expert"));
+    assert.ok(CERTIFICATIONS.filter((cert) => !isActive(cert, ON)).every((cert) => cert.program === "Microsoft" && cert.level !== "Fundamentals"));
+    assert.deepEqual(certificationCounts(ON), {
+      total: 13,
+      microsoft: 11,
+      claude: 2,
+      active: 5,
+      activeMicrosoft: 3,
+      activeClaude: 2,
+      expired: 8,
+      expiredMicrosoft: 8,
+    });
+    // A certification is current through its expiry day.
+    assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-04T23:00:00Z")), true);
+    assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-05T00:00:01Z")), false);
   });
 });
 

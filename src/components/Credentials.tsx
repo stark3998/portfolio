@@ -1,19 +1,29 @@
-/* eslint-disable @next/next/no-img-element -- Credly badge images: remote, small, lazy-loaded below the fold. */
+/* eslint-disable @next/next/no-img-element -- self-hosted 128 px WebP badges (public/badges), small and lazy-loaded below the fold. */
 import { ExternalMark } from "./ExternalMark";
-import { CERTIFICATIONS, type Certification } from "@/lib/profile";
+import { CERTIFICATIONS, isActive, type Certification } from "@/lib/profile";
 
-/** The certification badges as a wall of links to Credly, where each one can be verified. */
+/** "Expired in 2024" for a certification that lapsed, nothing for a current one. */
+export function expiredLabel(cert: Certification): string | null {
+  return isActive(cert) || !cert.expires ? null : `Expired in ${cert.expires.slice(0, 4)}`;
+}
+
+/**
+ * The current certifications' badges, each a link to Credly where it can be verified. They stay
+ * grey until hovered or focused, so they do not outshout the work; /about lists every certification,
+ * the expired ones included.
+ */
 export function CertificationBadges({ size = 64 }: { size?: number }) {
+  const current = CERTIFICATIONS.filter((cert) => isActive(cert));
   return (
-    <ul className="flex flex-wrap gap-2.5" aria-label="Certifications, each verifiable on Credly">
-      {CERTIFICATIONS.map((cert) => (
+    <ul className="flex flex-wrap gap-2.5" aria-label="Current certifications, each verifiable on Credly">
+      {current.map((cert) => (
         <li key={cert.title}>
           <a
             href={cert.url}
             target="_blank"
             rel="noopener noreferrer"
             title={cert.title}
-            className="block rounded-full transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="group block rounded-full transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             data-track="certification"
             data-track-label={cert.title}
           >
@@ -24,6 +34,7 @@ export function CertificationBadges({ size = 64 }: { size?: number }) {
               height={size}
               loading="lazy"
               decoding="async"
+              className="opacity-90 grayscale-[85%] transition-[filter,opacity] duration-200 group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-reduce:transition-none"
               style={{ width: size, height: size }}
             />
           </a>
@@ -34,6 +45,7 @@ export function CertificationBadges({ size = 64 }: { size?: number }) {
 }
 
 function CertificationRow({ cert }: { cert: Certification }) {
+  const expired = expiredLabel(cert);
   return (
     <li>
       <a
@@ -44,13 +56,27 @@ function CertificationRow({ cert }: { cert: Certification }) {
         data-track="certification"
         data-track-label={cert.title}
       >
-        <img src={cert.image} alt="" width={52} height={52} loading="lazy" decoding="async" className="size-13 shrink-0" />
+        <img
+          src={cert.image}
+          alt=""
+          width={52}
+          height={52}
+          loading="lazy"
+          decoding="async"
+          className={`size-13 shrink-0 ${expired ? "opacity-60 grayscale" : ""}`}
+        />
         <span className="min-w-0">
           <span className="t-ui block font-semibold leading-snug text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-seal">
             {cert.title}
           </span>
-          <span className="t-meta mt-0.5 inline-flex items-center">
-            {cert.level}, verify on Credly
+          <span className="t-meta mt-0.5 block">
+            {cert.level}, earned in {cert.earned}
+            {expired ? (
+              <>
+                , <strong className="font-semibold text-ink">{expired.toLowerCase()}</strong>
+              </>
+            ) : null}
+            , verify on Credly
             <ExternalMark />
           </span>
         </span>
@@ -59,7 +85,7 @@ function CertificationRow({ cert }: { cert: Certification }) {
   );
 }
 
-/** Every certification by program, with its level and a link to verify it (/about). */
+/** Every certification by program, with its level, the year earned, whether it expired and a link to verify it (/about). */
 export function CertificationList() {
   const programs = [
     { program: "Microsoft", label: "Microsoft Certified" },
@@ -70,17 +96,21 @@ export function CertificationList() {
       {programs.map(({ program, label }) => {
         const certs = CERTIFICATIONS.filter((cert) => cert.program === program);
         return (
-          <section key={program} aria-labelledby={`certs-${program.toLowerCase()}`}>
-            <h3 id={`certs-${program.toLowerCase()}`} className="t-h4 flex items-baseline justify-between border-b border-rule pb-3">
+          <div key={program}>
+            <h3 className="t-h4 flex items-baseline justify-between border-b border-rule pb-3">
               {label}
-              <span className="t-meta font-normal">{certs.length}</span>
+              <span className="t-meta font-normal">
+                <span className="sr-only">: </span>
+                {certs.length}
+                <span className="sr-only"> {certs.length === 1 ? "certification" : "certifications"}</span>
+              </span>
             </h3>
             <ul className="mt-1 grid gap-x-8 sm:grid-cols-2">
               {certs.map((cert) => (
                 <CertificationRow key={cert.title} cert={cert} />
               ))}
             </ul>
-          </section>
+          </div>
         );
       })}
     </div>

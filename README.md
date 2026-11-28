@@ -16,7 +16,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 ### Homepage (`/`)
 - **Hero**: the name (the page's only H1) and one line on what Jatin does, then two ways in (`src/lib/entry-points.ts`): **Start here**, the current-standard (v2) article that cites the most sources (at least five; otherwise the Ignite 2026 hub), and **Now tracking**, the Ignite 2026 hub with its article count and the day it last changed (its newest post, or the tracker's `IGNITE_2026_UPDATED`)
 - **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
-- **Proof points**: certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
+- **Proof points**: current certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
 - **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
 - **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
 - **Background** (experience, certifications, publications and talks, compact) and a contact call to action
@@ -27,6 +27,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 
 ### About (`/about`)
 - Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, talks and speaking, education, tools, **Learn from the community** and contact
+- **Certifications** (`CERTIFICATIONS` in `src/lib/profile.ts`): each with the year earned and the day it expires, as its Credly badge records them. Whether one is current is worked out when the page renders (`isActive`), so the pages count current certifications, label the expired ones "Expired in <year>", and the JSON-LD `hasCredential` lists only the current ones. The badges are self-hosted 128 px WebP copies in `public/badges/` (`node scripts/build-badge-images.mjs` downloads them from Credly; run it by hand and commit the output)
 - **Learn from the community** (`src/lib/community.ts`): the 50 verified community sources of the community research (newsletters and podcasts, tools, and blogs and write-ups on identity, AI agents, security operations, Purview, Intune and Ignite 2026), grouped, each with its author and a line on what it covers. Names, links and authors are exactly as the research recorded them, except that an MVP status it could not confirm is not claimed and an unidentified author is left out. The links are plain, followed links that open here; clicks report `outbound_click` with the destination's host
 
 ### Blog (`/blog`), topic hubs and Ignite 2026
@@ -330,6 +331,7 @@ content/
 scripts/
   generate-og-image.js    # Social image, icons, feed icon and favicon.ico (prebuild)
   brand/                  # og-text.json: the images' text outlined from Inter (outline-text.mjs regenerates it)
+  build-badge-images.mjs  # Certification badges from Credly -> 128 px WebP in public/badges (run by hand)
   build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/

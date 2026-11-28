@@ -27,7 +27,7 @@ export const metadata: Metadata = pageMetadata({
 const facts = [
   `Based in ${LOCATION.label}`,
   `${JOB_TITLES[0]} at ${EMPLOYER}`,
-  `${CERTIFICATION_COUNTS.microsoft}× Microsoft Certified, ${CERTIFICATION_COUNTS.claude}× Claude Certified`,
+  `${CERTIFICATION_COUNTS.microsoft} Microsoft certifications earned (${CERTIFICATION_COUNTS.activeMicrosoft} current), ${CERTIFICATION_COUNTS.activeClaude} Claude certifications`,
   "Open to speaking engagements",
 ];
 

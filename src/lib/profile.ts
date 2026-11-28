@@ -132,121 +132,162 @@ export type CertificationLevel = "Expert" | "Associate" | "Specialty" | "Fundame
 
 export interface Certification {
   title: string;
+  /** The badge, self-hosted at 128 px (scripts/build-badge-images.mjs writes public/badges/). */
   image: string;
+  /** The badge on Credly, where it can be verified. */
   url: string;
   level: CertificationLevel;
   program: "Microsoft" | "Claude";
+  /** The year it was earned. */
+  earned: number;
+  /** The day it expires or expired (YYYY-MM-DD), as Credly records it; unset when it does not expire. */
+  expires?: string;
 }
 
+/** Each certification as its Credly badge records it (issue and expiry dates from the badge). */
 export const CERTIFICATIONS: readonly Certification[] = [
   {
     title: "Azure Solutions Architect Expert",
-    image:
-      "https://images.credly.com/size/220x220/images/987adb7e-49be-4e24-b67e-55986bd3fe66/azure-solutions-architect-expert-600x600.png",
-    url: "https://www.credly.com/badges/92c88312-dc65-42d5-9a4f-6825ec0011f5/public_url",
+    image: "/badges/azure-solutions-architect-expert.webp",
+    url: "https://www.credly.com/badges/e5667c86-88c2-4b14-9d88-2c982912b96a/public_url",
     level: "Expert",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2024-02-21",
   },
   {
     title: "DevOps Engineer Expert",
-    image:
-      "https://images.credly.com/size/220x220/images/c3ab66f8-5d59-4afa-a6c2-0ba30a1989ca/CERT-Expert-DevOps-Engineer-600x600.png",
-    url: "https://www.credly.com/badges/7dd94eb7-6b29-4a57-a97f-049bd5b6c4bb/public_url",
+    image: "/badges/devops-engineer-expert.webp",
+    url: "https://www.credly.com/badges/eb520373-4d90-4897-93a5-1186b7d56c9f/public_url",
     level: "Expert",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2024-05-16",
   },
   {
     title: "Azure Security Engineer Associate",
-    image:
-      "https://images.credly.com/size/220x220/images/1ad16b6f-2c71-4a2e-ae74-ec69c4766039/azure-security-engineer-associate600x600.png",
-    url: "https://www.credly.com/badges/26cd122f-3967-425b-a4aa-ec60b527ef5a/public_url",
+    image: "/badges/azure-security-engineer-associate.webp",
+    url: "https://www.credly.com/badges/029a576d-919a-4c01-be8c-5ae781e046e8/public_url",
     level: "Associate",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2024-03-28",
   },
   {
     title: "Azure Developer Associate",
-    image:
-      "https://images.credly.com/size/220x220/images/63316b60-f62d-4e51-aacc-c23cb850089c/azure-developer-associate-600x600.png",
-    url: "https://www.credly.com/badges/32cd499a-fc06-477f-936b-c8244776afee/public_url",
+    image: "/badges/azure-developer-associate.webp",
+    url: "https://www.credly.com/badges/522a0c02-4f7f-4a1c-91df-483fa1d28489/public_url",
     level: "Associate",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2024-03-13",
   },
   {
     title: "Azure Data Engineer Associate",
-    image:
-      "https://images.credly.com/size/220x220/images/61542181-0e8d-496c-a17c-3d4bf590eda1/azure-data-engineer-associate-600x600.png",
-    url: "https://www.credly.com/badges/d304ae45-901a-4aa9-ab1d-7a893abb626c/public_url",
+    image: "/badges/azure-data-engineer-associate.webp",
+    url: "https://www.credly.com/badges/5e344635-ce0a-4d26-b708-57a16ebf80c7/public_url",
     level: "Associate",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2022-10-24",
   },
   {
     title: "Azure Network Engineer Associate",
-    image:
-      "https://images.credly.com/size/220x220/images/c3a2e51d-7984-48cc-a4cb-88d4e8487037/azure-network-engineer-associate-600x600.png",
-    url: "https://www.credly.com/badges/bb271826-a1c5-4346-8e54-2cfeb50122f3/public_url",
+    image: "/badges/azure-network-engineer-associate.webp",
+    url: "https://www.credly.com/badges/31ef256c-4bcf-4528-9e0f-37e96f397a5b/public_url",
     level: "Associate",
     program: "Microsoft",
+    earned: 2022,
+    expires: "2023-11-12",
   },
   {
     title: "Azure Database Administrator Associate",
-    image:
-      "https://images.credly.com/size/220x220/images/edc0b0d8-55ec-4dfe-9353-22c1bc4e07e8/azure-database-administrator-associate-600x600.png",
-    url: "https://www.credly.com/badges/a733ddd5-7695-44fb-8b72-475bd6e36c29/public_url",
+    image: "/badges/azure-database-administrator-associate.webp",
+    url: "https://www.credly.com/badges/3070c0e6-e6d3-449e-a1e4-e2c11f06dfb3/public_url",
     level: "Associate",
     program: "Microsoft",
+    earned: 2021,
+    expires: "2023-12-29",
   },
   {
     title: "Azure IoT Developer Specialty",
-    image:
-      "https://images.credly.com/size/220x220/images/2711b780-c3f1-4678-a9ae-f6c49c379189/specialty-azure-iot-developer-600x600.png",
-    url: "https://www.credly.com/badges/075f68ba-fbba-4955-9c12-5b87ad79f28a/public_url",
+    image: "/badges/azure-iot-developer-specialty.webp",
+    url: "https://www.credly.com/badges/ccfaa898-593c-422d-ad44-96fe143bb2e2/public_url",
     level: "Specialty",
     program: "Microsoft",
+    earned: 2022,
+    expires: "2023-04-22",
   },
   {
     title: "Azure AI Fundamentals",
-    image:
-      "https://images.credly.com/size/220x220/images/4136ced8-75d5-4afb-8677-40b6236e2672/azure-ai-fundamentals-600x600.png",
-    url: "https://www.credly.com/badges/c6f59eaa-1176-48ec-b63a-e055c637c594/public_url",
+    image: "/badges/azure-ai-fundamentals.webp",
+    url: "https://www.credly.com/badges/cf615a3b-1c2b-4a68-897c-082d37532813/public_url",
     level: "Fundamentals",
     program: "Microsoft",
+    earned: 2021,
   },
   {
     title: "Azure Data Fundamentals",
-    image:
-      "https://images.credly.com/size/220x220/images/70eb1e3f-d4de-4377-a062-b20fb29594ea/azure-data-fundamentals-600x600.png",
-    url: "https://www.credly.com/badges/bb44ff32-d777-46d3-b465-9c07fa3147ff/public_url",
+    image: "/badges/azure-data-fundamentals.webp",
+    url: "https://www.credly.com/badges/edd181ac-3fb0-4f65-8e1f-29980512453e/public_url",
     level: "Fundamentals",
     program: "Microsoft",
+    earned: 2021,
   },
   {
     title: "Azure Fundamentals",
-    image: "https://images.credly.com/size/220x220/images/be8fcaeb-c769-4858-b567-ffaaa73ce8cf/image.png",
-    url: "https://www.credly.com/badges/a08f1a61-3623-4c4f-b81f-af0e3d399525/public_url",
+    image: "/badges/azure-fundamentals.webp",
+    url: "https://www.credly.com/badges/ec1d35a0-ab7b-4714-8d02-8905bc2e747c/public_url",
     level: "Fundamentals",
     program: "Microsoft",
+    earned: 2021,
   },
   {
     title: "Claude Certified Associate — Foundations",
-    image: "https://images.credly.com/size/220x220/images/a6387cbd-5ac1-4894-833a-da2cbc28587e/blob",
+    image: "/badges/claude-certified-associate-foundations.webp",
     url: "https://www.credly.com/badges/6c088338-6b6b-4335-8937-1c1ffcfe0df9/public_url",
     level: "Associate",
     program: "Claude",
+    earned: 2026,
+    expires: "2027-08-04",
   },
   {
     title: "Claude Certified Architect — Foundations",
-    image: "https://images.credly.com/size/220x220/images/f2040db3-3904-4240-8966-e87b1510bea0/blob",
+    image: "/badges/claude-certified-architect-foundations.webp",
     url: "https://www.credly.com/badges/61e29a6f-f63e-4519-aa36-1dfda2091590/public_url",
     level: "Architect",
     program: "Claude",
+    earned: 2026,
+    expires: "2027-08-28",
   },
 ];
 
-export const CERTIFICATION_COUNTS = {
-  total: CERTIFICATIONS.length,
-  microsoft: CERTIFICATIONS.filter((c) => c.program === "Microsoft").length,
-  claude: CERTIFICATIONS.filter((c) => c.program === "Claude").length,
-} as const;
+/**
+ * Whether a certification is current on a given day: it does not expire, or it has not expired yet.
+ * Pages compute it when they render, so a badge that lapses reads "Expired" without an edit.
+ */
+export function isActive(cert: Pick<Certification, "expires">, on: Date = new Date()): boolean {
+  return !cert.expires || on.getTime() <= Date.parse(`${cert.expires}T23:59:59Z`);
+}
+
+/** The certifications counted every way the pages state them. */
+export function certificationCounts(on: Date = new Date()) {
+  const active = CERTIFICATIONS.filter((cert) => isActive(cert, on));
+  const microsoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft");
+  return {
+    /** Ever earned. */
+    total: CERTIFICATIONS.length,
+    microsoft: microsoft.length,
+    claude: CERTIFICATIONS.filter((cert) => cert.program === "Claude").length,
+    active: active.length,
+    activeMicrosoft: active.filter((cert) => cert.program === "Microsoft").length,
+    activeClaude: active.filter((cert) => cert.program === "Claude").length,
+    expired: CERTIFICATIONS.length - active.length,
+    expiredMicrosoft: microsoft.length - active.filter((cert) => cert.program === "Microsoft").length,
+  };
+}
+
+export const CERTIFICATION_COUNTS = certificationCounts();
 
 /* ------------------------------------------------------------------ */
 /* Education                                                           */

@@ -16,7 +16,7 @@ import {
   serializeJsonLd,
   websiteId,
 } from "../src/lib/structuredData.ts";
-import { CERTIFICATIONS, EDUCATION, SITE_URL, SOCIAL_PROFILES } from "../src/lib/profile.ts";
+import { CERTIFICATIONS, EDUCATION, SITE_URL, SOCIAL_PROFILES, isActive } from "../src/lib/profile.ts";
 
 type Node = Record<string, unknown>;
 
@@ -39,7 +39,13 @@ describe("site graph", () => {
       (person.alumniOf as Node[]).map((school) => school.name),
       EDUCATION.map((item) => item.institution)
     );
-    assert.equal((person.hasCredential as Node[]).length, CERTIFICATIONS.length);
+    // Only current certifications are credentials the person holds.
+    const current = CERTIFICATIONS.filter((cert) => isActive(cert));
+    assert.deepEqual(
+      (person.hasCredential as Node[]).map((credential) => credential.name),
+      current.map((cert) => cert.title)
+    );
+    assert.ok(!(person.hasCredential as Node[]).some((credential) => credential.name === "Azure Solutions Architect Expert"));
     assert.ok((person.knowsAbout as string[]).includes("Microsoft Entra ID"));
   });
 

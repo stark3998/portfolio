@@ -2,10 +2,7 @@ import Link from "next/link";
 import { FollowLinks } from "./FollowLinks";
 import { Monogram } from "./Monogram";
 import { EDITORIAL_PATH } from "@/lib/editorial";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, EMPLOYER, JOB_TITLES, PERSON_NAME } from "@/lib/profile";
-
-/** The certifications named in the author box: the expert-level ones and the security one. */
-const NAMED = ["Azure Solutions Architect Expert", "DevOps Engineer Expert", "Azure Security Engineer Associate"];
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, EMPLOYER, JOB_TITLES, PERSON_NAME, isActive } from "@/lib/profile";
 
 function joinList(items: string[]): string {
   if (items.length <= 1) return items.join("");
@@ -14,7 +11,14 @@ function joinList(items: string[]): string {
 
 /** Who wrote the article, with credentials, the way to follow along and the route to /about. */
 export function AuthorBox() {
-  const named = NAMED.filter((title) => CERTIFICATIONS.some((cert) => cert.title === title));
+  // Current certifications by count; the expired ones as earned, with the expert-level ones named.
+  const expired = CERTIFICATIONS.filter((cert) => !isActive(cert));
+  const expiredExperts = expired.filter((cert) => cert.level === "Expert").map((cert) => cert.title);
+  const expiredYears = [...new Set(expired.map((cert) => String(cert.earned)))].sort();
+  const current = [
+    CERTIFICATION_COUNTS.activeClaude > 0 ? `${CERTIFICATION_COUNTS.activeClaude} Claude` : "",
+    CERTIFICATION_COUNTS.activeMicrosoft > 0 ? `${CERTIFICATION_COUNTS.activeMicrosoft} Microsoft` : "",
+  ].filter(Boolean);
   return (
     <aside aria-labelledby="author-title" className="rounded-[var(--radius-xl)] border border-rule p-6 sm:p-7">
       <div className="flex items-start gap-4">
@@ -31,8 +35,12 @@ export function AuthorBox() {
             Entra identity modernization.
           </p>
           <p className="t-small mt-2 text-ink-muted">
-            {CERTIFICATION_COUNTS.microsoft} Microsoft certifications, including {joinList(named)}, and{" "}
-            {CERTIFICATION_COUNTS.claude} Claude certifications,{" "}
+            {current.length > 0 ? `${joinList(current)} certifications` : "Certifications"}
+            {expired.length > 0
+              ? `, and ${expired.length} more earned in ${joinList(expiredYears)} that have since expired` +
+                (expiredExperts.length > 0 ? `, ${joinList(expiredExperts)} among them` : "")
+              : ""}
+            ,{" "}
             <Link href="/about#certifications" className="link text-ink">
               each verifiable on Credly
             </Link>

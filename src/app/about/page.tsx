@@ -13,6 +13,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { PublicationList } from "@/components/Publications";
 import { COMMUNITY } from "@/lib/community";
 import {
+  CERTIFICATIONS,
   CERTIFICATION_COUNTS,
   EDUCATION,
   EMAIL,
@@ -26,6 +27,7 @@ import {
   SPEAKING,
   TOOLS,
   YEARS_EXPERIENCE,
+  isActive,
   socialProfile,
 } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
@@ -64,6 +66,7 @@ export default function AboutPage() {
   const youtube = socialProfile("youtube");
   const linkedin = socialProfile("linkedin");
   const masters = EDUCATION[0];
+  const expiredMicrosoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft" && !isActive(cert));
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: "Home", url: `${SITE_URL}/` },
     { name: "About", url: `${SITE_URL}/about` },
@@ -75,7 +78,11 @@ export default function AboutPage() {
     { label: "Experience", value: `${YEARS_EXPERIENCE} years, at ${EMPLOYER} since 2020` },
     {
       label: "Certifications",
-      value: `${CERTIFICATION_COUNTS.total}: ${CERTIFICATION_COUNTS.microsoft} Microsoft, ${CERTIFICATION_COUNTS.claude} Claude`,
+      value:
+        `${CERTIFICATION_COUNTS.active} current: ${CERTIFICATION_COUNTS.activeMicrosoft} Microsoft, ${CERTIFICATION_COUNTS.activeClaude} Claude` +
+        (CERTIFICATION_COUNTS.expiredMicrosoft > 0
+          ? `; ${CERTIFICATION_COUNTS.expiredMicrosoft} more Microsoft earned, now expired`
+          : ""),
     },
     { label: "Education", value: `${masters.degree}, ${masters.institution}` },
   ];
@@ -102,11 +109,13 @@ export default function AboutPage() {
                 architecture for complex Azure estates.
               </p>
               <p className="measure text-ink-muted">
-                I hold {CERTIFICATION_COUNTS.microsoft} Microsoft certifications, including Azure Solutions Architect
-                Expert and Azure Security Engineer Associate, and {CERTIFICATION_COUNTS.claude} Claude certifications;
-                a {masters.degree} from the {masters.institution}; and {PAPERS.length} papers and book chapters with
-                Springer, IEEE and CRC Press. On this site I write about Microsoft AI, security and Entra identity,
-                including what ships at{" "}
+                I have earned {CERTIFICATION_COUNTS.microsoft} Microsoft certifications
+                {expiredMicrosoft.length > 0
+                  ? ` (${expiredMicrosoft.length} of them, including ${expiredMicrosoft[0].title}, have since expired)`
+                  : ""}{" "}
+                and hold {CERTIFICATION_COUNTS.claude} Claude certifications. I have a {masters.degree} from the{" "}
+                {masters.institution}, and {PAPERS.length} papers and book chapters with Springer, IEEE and CRC Press.
+                On this site I write about Microsoft AI, security and Entra identity, including what ships at{" "}
                 <Link href="/ignite-2026" className="link text-ink">
                   Microsoft Ignite
                 </Link>
@@ -177,7 +186,7 @@ export default function AboutPage() {
             <Part
               id="certifications"
               title="Certifications"
-              intro={`${CERTIFICATION_COUNTS.microsoft} Microsoft certifications across architecture, security, development and data, and ${CERTIFICATION_COUNTS.claude} Claude certifications. Each one links to its Credly badge.`}
+              intro={`${CERTIFICATION_COUNTS.microsoft} Microsoft certifications earned across architecture, security, development and data${CERTIFICATION_COUNTS.expiredMicrosoft > 0 ? ` (${CERTIFICATION_COUNTS.expiredMicrosoft} of them now expired)` : ""}, and ${CERTIFICATION_COUNTS.claude} Claude certifications. Each one links to its Credly badge, where its dates can be checked.`}
             >
               <CertificationList />
             </Part>

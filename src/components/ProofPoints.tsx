@@ -7,9 +7,13 @@ import { CERTIFICATION_COUNTS, PAPERS, YEARS_EXPERIENCE } from "@/lib/profile";
  */
 const POINTS = [
   {
-    value: String(CERTIFICATION_COUNTS.total),
-    label: "certifications",
-    detail: `${CERTIFICATION_COUNTS.microsoft} Microsoft, ${CERTIFICATION_COUNTS.claude} Claude`,
+    value: String(CERTIFICATION_COUNTS.active),
+    label: "active certifications",
+    detail:
+      `${CERTIFICATION_COUNTS.activeMicrosoft} Microsoft, ${CERTIFICATION_COUNTS.activeClaude} Claude` +
+      (CERTIFICATION_COUNTS.expiredMicrosoft > 0
+        ? `; ${CERTIFICATION_COUNTS.expiredMicrosoft} more Microsoft earned, now expired`
+        : ""),
     href: "/about#certifications",
   },
   {
