@@ -457,10 +457,9 @@ export const COMMUNITY: readonly CommunityResource[] = [
 
   /* ----------------------------------- Ignite 2026 ---------------------------------- */
   {
-    name: "conditionalaccess.tech",
+    name: "Jon Hope (Microsoft MVP)",
     url: "https://conditionalaccess.tech/articles/Ignite/2026/microsofts-focus-is-clear-ai-agents-e7.html",
-    // The page does not name its author.
-    description: "An Ignite 2026 recap: AI agents, the agent identity model and Microsoft 365 E7.",
+    description: "An Ignite 2026 recap from conditionalaccess.tech: AI agents, the agent identity model and Microsoft 365 E7.",
     group: "ignite",
     topics: [],
   },

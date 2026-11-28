@@ -71,22 +71,12 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Conditional Access support for Windows 365 for Agents",
     status: "GA",
     announced: "2026-11-17",
+    note: "Learn docs still say preview",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
+      { title: "Microsoft Learn: Secure agent users with Conditional Access", url: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-agent-user" },
     ],
     relatedPost: "agent-conditional-access-from-token-to-tool",
-  },
-  {
-    product: "Microsoft Entra",
-    feature: "Conditional Access policy plans",
-    status: "Preview",
-    announced: "2026-11-17",
-    sources: [
-      { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
-      { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
-      { title: "Microsoft Learn: Conditional Access policy plans", url: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans" },
-    ],
-    relatedPost: "entra-conditional-access-policy-plans-okta-cutover",
   },
   {
     product: "Microsoft Entra",
@@ -116,8 +106,10 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Automated lifecycle management of agent identities",
     status: "GA",
     announced: "2026-11-17",
+    note: "Learn docs still say preview",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
+      { title: "Microsoft Learn: Entra Agent ID lifecycle policies", url: "https://learn.microsoft.com/en-us/entra/id-governance/agent-lifecycle-policies" },
     ],
     relatedPost: "entra-agent-id-governance-before-migration-cutover",
   },
@@ -152,6 +144,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Activate Azure resource roles in PIM (agent API)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-activate-your-roles?pivots=api" },
     ],
+    relatedPost: "proving-access-ends-with-microsoft-entra-pim",
   },
   {
     product: "Microsoft Entra",
@@ -163,6 +156,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Activate Azure resource roles in PIM (My Access)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-activate-your-roles?pivots=my-access" },
     ],
+    relatedPost: "proving-access-ends-with-microsoft-entra-pim",
   },
   {
     product: "Microsoft Entra",
@@ -174,6 +168,19 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: Connect to an Azure VM from My Access", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-connect-virtual-machine-my-access" },
       { title: "Microsoft Learn: PIM audit report and session recordings", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/azure-pim-resource-rbac" },
     ],
+    relatedPost: "proving-access-ends-with-microsoft-entra-pim",
+  },
+  {
+    product: "Microsoft Entra",
+    feature: "PIM for app roles, PIM-only mode and bulk management",
+    status: "Preview",
+    announced: "2026-11-17",
+    sources: [
+      { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
+      { title: "Microsoft Learn: PIM for app roles (preview)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/concept-pim-for-app-roles" },
+      { title: "Microsoft Learn: Configure PIM-only mode for Azure (preview)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-enable-pim-only-mode" },
+    ],
+    relatedPost: "proving-access-ends-with-microsoft-entra-pim",
   },
   {
     product: "Microsoft Entra",
@@ -185,6 +192,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Microsoft Entra high assurance", url: "https://learn.microsoft.com/en-us/entra/verified-id/high-assurance" },
     ],
+    relatedPost: "entra-identity-verified-passkeys-before-okta-cutover",
   },
   {
     product: "Microsoft Entra",
@@ -195,6 +203,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Require identity verification with Conditional Access", url: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification" },
     ],
+    relatedPost: "entra-identity-verified-passkeys-before-okta-cutover",
   },
   {
     product: "Microsoft Entra",
@@ -206,6 +215,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Secure enterprise browser overview", url: "https://learn.microsoft.com/en-us/entra/global-secure-access/concept-secure-enterprise-browser" },
     ],
+    relatedPost: "global-secure-access-edge-for-business-pilot",
   },
   {
     product: "Microsoft Entra",
@@ -217,16 +227,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Entra Backup and Recovery plans", url: "https://learn.microsoft.com/en-us/entra/backup/backup-recovery-plans" },
     ],
-  },
-  {
-    product: "Microsoft Entra",
-    feature: "Hard deletion protection for directory objects",
-    status: "Preview",
-    announced: "2026-11-17",
-    sources: [
-      { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
-      { title: "Microsoft Learn: Hard deletion protection", url: "https://learn.microsoft.com/en-us/entra/backup/configure-hard-deletion-protection" },
-    ],
+    relatedPost: "entra-backup-premium-hard-deletion-protection-cutover",
   },
   {
     product: "Microsoft Entra",
@@ -237,17 +238,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Guest lifecycle policies", url: "https://learn.microsoft.com/en-us/entra/id-governance/guest-lifecycle-policies" },
     ],
-  },
-  {
-    product: "Microsoft Agent 365",
-    feature: "MCP server governance for Azure AI Gateway and LiteLLM",
-    status: "Preview",
-    announced: "2026-11-17",
-    sources: [
-      { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
-      { title: "Microsoft Agent 365 blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753" },
-      { title: "Microsoft Learn: Manage Tools Gateway", url: "https://learn.microsoft.com/en-us/microsoft-agent-365/admin/manage-tools-gateway" },
-    ],
+    relatedPost: "piloting-entra-guest-lifecycle-policies-before-deletion",
   },
   {
     product: "Microsoft Agent 365",
@@ -293,17 +284,18 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Intune blog: What's new at Ignite", url: "https://techcommunity.microsoft.com/blog/microsoftintuneblog/what%E2%80%99s-new-in-microsoft-intune-at-microsoft-ignite/4570003" },
       { title: "Intune Customer Success blog: Governing local AI agents with Intune", url: "https://techcommunity.microsoft.com/blog/intunecustomersuccess/a-guide-to-governing-local-ai-agents-with-intune/4573284" },
     ],
+    relatedPost: "intune-mxc-defender-runtime-protection-before-go-live",
   },
   {
     product: "Windows",
-    feature: "Execution Containers learning and permissive modes",
-    status: "GA",
+    feature: "Process container improvements for Execution Containers",
+    status: "Preview",
     announced: "2026-11-17",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Learn: What's new for Windows developers", url: "https://learn.microsoft.com/en-us/windows/apps/whats-new/whats-new-for-developers" },
-      { title: "Microsoft Learn: MXC Learning Mode", url: "https://learn.microsoft.com/en-us/windows/apps/develop/mxc/learning-mode" },
     ],
+    relatedPost: "intune-mxc-defender-runtime-protection-before-go-live",
   },
   {
     product: "Windows 365",
@@ -315,6 +307,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Windows IT Pro blog: Windows 365 at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/windows-itpro-blog/windows-365-at-ignite-2026-introducing-new-cloud-pc-capabilities-for-people-agen/4570006" },
       { title: "Microsoft Learn: What's new in Windows 365 for Agents", url: "https://learn.microsoft.com/en-us/windows-365/agents/whats-new" },
     ],
+    relatedPost: "windows-365-for-agents-gating-on-premises-writes",
   },
   {
     product: "Microsoft Purview",
@@ -363,25 +356,17 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     ],
   },
   {
-    product: "Microsoft Purview",
-    feature: "Auto-labeling up to 500,000 files per tenant per day",
-    status: "GA",
-    announced: "2026-11-17",
-    sources: [
-      { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
-      { title: "Microsoft Learn: Automatically apply a sensitivity label", url: "https://learn.microsoft.com/en-us/purview/apply-sensitivity-label-automatically" },
-    ],
-  },
-  {
     product: "Microsoft Foundry",
     feature: "Network egress controls for hosted agents",
     status: "GA",
-    announced: "2026-11-18",
+    announced: "2026-11-17",
+    note: "Transform rules remain in preview",
     sources: [
+      { title: "Azure Updates: Network egress controls for hosted agents GA", url: "https://azure.microsoft.com/en-us/updates?id=571821" },
       { title: "Microsoft Foundry blog: Hosted agents at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/hosted-agents-foundry-agent-service-ignite-2026/" },
       { title: "Microsoft Learn: Add guardrails to a hosted agent", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails" },
-      { title: "Microsoft Foundry blog: What's new in Foundry Agent Service", url: "https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/" },
     ],
+    relatedPost: "foundry-hosted-agent-egress-is-not-mcp-authorization",
   },
   {
     product: "Microsoft Foundry",
@@ -393,6 +378,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: Govern hosted agent egress with Azure Policy", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/govern-hosted-agent-egress-azure-policy" },
       { title: "Microsoft Foundry blog: What's new in Foundry Agent Service", url: "https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/" },
     ],
+    relatedPost: "foundry-hosted-agent-egress-is-not-mcp-authorization",
   },
   {
     product: "Microsoft Foundry",
@@ -404,6 +390,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: Connect agents to services that use a private CA", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/private-certificate-authority" },
       { title: "Microsoft Foundry blog: What's new in Foundry Agent Service", url: "https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/" },
     ],
+    relatedPost: "foundry-hosted-agent-egress-is-not-mcp-authorization",
   },
   {
     product: "Microsoft Foundry",
@@ -415,17 +402,20 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: What are agent controls?", url: "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview" },
       { title: "Microsoft Foundry blog: What's new at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/" },
     ],
+    relatedPost: "proving-enforcement-with-microsoft-foundry-agent-controls",
   },
   {
     product: "Microsoft Foundry",
     feature: "Open-weight models and hosted agents on your AKS clusters",
     status: "Preview",
     announced: "2026-11-17",
+    note: "Limited preview by sign-up",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Apps on Azure blog: AKS at Microsoft Ignite 2026", url: "https://techcommunity.microsoft.com/blog/appsonazureblog/run-models-and-agents-on-your-own-kubernetes-clusters-aks-at-microsoft-ignite-20/4573912" },
       { title: "Microsoft Foundry blog: Hosted agents at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/hosted-agents-foundry-agent-service-ignite-2026/" },
     ],
+    relatedPost: "testing-azure-agent-grid-and-aks-agent-sandbox",
   },
   {
     product: "Microsoft Foundry",
@@ -436,6 +426,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Foundry blog: Tools and Toolboxes in Foundry", url: "https://devblogs.microsoft.com/foundry/build-once-reuse-across-your-agent-fleet-tools-and-toolboxes-in-foundry/" },
       { title: "Microsoft Learn: Govern tools in Microsoft Foundry", url: "https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools" },
     ],
+    relatedPost: "foundry-toolbox-controls-for-production-write-access",
   },
   {
     product: "Microsoft Foundry",
@@ -453,6 +444,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Multi-turn (conversation-level) evaluation",
     status: "GA",
     announced: "2026-11-17",
+    note: "Azure Updates lists it as preview",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Foundry blog: What's new at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/" },
@@ -461,13 +453,24 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
   },
   {
     product: "Microsoft Foundry",
-    feature: "Programmed Training for custom training loops",
+    feature: "Agent optimizer: insights handoff, skill, cost optimization",
     status: "Preview",
     announced: "2026-11-17",
     sources: [
-      { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Azure blog: Continuous improvement comes to Microsoft Foundry", url: "https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/" },
-      { title: "Microsoft Learn: What is Programmed Training", url: "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/programmed-training/overview" },
+      { title: "Microsoft Learn: Fix insights with agent optimizer", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/optimize-agents-from-insights" },
+      { title: "Microsoft Learn: Optimize skills", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/optimize-skills-from-traces" },
+    ],
+  },
+  {
+    product: "Microsoft Foundry",
+    feature: "Human-in-the-loop evaluation and safety rubric evaluators",
+    status: "Preview",
+    announced: "2026-11-17",
+    sources: [
+      { title: "Azure blog: Continuous improvement comes to Microsoft Foundry", url: "https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/" },
+      { title: "Microsoft Learn: Human in the loop", url: "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/human-in-the-loop" },
+      { title: "Microsoft Learn: Safety rubric evaluators", url: "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/safety-rubric-evaluators" },
     ],
   },
   {
@@ -480,6 +483,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
       { title: "Microsoft Learn: Knowledge graph features overview", url: "https://learn.microsoft.com/en-us/azure/search/knowledge-graph-features-overview" },
     ],
+    relatedPost: "foundry-iq-sharepoint-permissions-and-revocation",
   },
   {
     product: "Foundry IQ",
@@ -491,6 +495,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
       { title: "Microsoft Learn: Use Microsoft Retriever 1", url: "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-use-microsoft-retriever" },
     ],
+    relatedPost: "foundry-iq-sharepoint-permissions-and-revocation",
   },
   {
     product: "Foundry IQ",
@@ -502,6 +507,19 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
       { title: "Microsoft Learn: Create an indexed SharePoint knowledge source", url: "https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-sharepoint-indexed" },
     ],
+    relatedPost: "foundry-iq-sharepoint-permissions-and-revocation",
+  },
+  {
+    product: "Foundry IQ",
+    feature: "OneLake item-level permission preservation",
+    status: "Preview",
+    announced: "2026-11-17",
+    sources: [
+      { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
+      { title: "Microsoft Learn: What's new in Foundry IQ", url: "https://learn.microsoft.com/en-us/azure/search/whats-new" },
+      { title: "Microsoft Learn: Preserve OneLake permissions", url: "https://learn.microsoft.com/en-us/azure/search/search-indexer-onelake-permissions" },
+    ],
+    relatedPost: "foundry-iq-sharepoint-permissions-and-revocation",
   },
   {
     product: "Azure AI Gateway",
@@ -513,6 +531,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Azure Integration Services blog: What's new in API Management", url: "https://techcommunity.microsoft.com/blog/integrationsonazureblog/whats-new-in-azure-api-management-at-microsoft-ignite-2026/4574194" },
       { title: "Microsoft Learn: What is AI Gateway?", url: "https://learn.microsoft.com/en-us/azure/ai-gateway/overview" },
     ],
+    relatedPost: "agent-controls-azure-ai-gateway-microsoft-agent-365",
   },
   {
     product: "Azure Agent Grid",
@@ -524,6 +543,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: What is Azure Agent Grid?", url: "https://learn.microsoft.com/en-us/azure/agent-grid/overview" },
       { title: "Azure Networking blog: Introducing Agent Grid", url: "https://techcommunity.microsoft.com/blog/azurenetworkingblog/introducing-agent-grid/4573407" },
     ],
+    relatedPost: "testing-azure-agent-grid-and-aks-agent-sandbox",
   },
   {
     product: "Azure Kubernetes Service",
@@ -535,6 +555,19 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
       { title: "Microsoft Learn: Agent Sandbox cluster extension", url: "https://learn.microsoft.com/en-us/azure/aks/agent-sandbox-cluster-extension" },
       { title: "Apps on Azure blog: AKS at Microsoft Ignite 2026", url: "https://techcommunity.microsoft.com/blog/appsonazureblog/run-models-and-agents-on-your-own-kubernetes-clusters-aks-at-microsoft-ignite-20/4573912" },
     ],
+    relatedPost: "testing-azure-agent-grid-and-aks-agent-sandbox",
+  },
+  {
+    product: "Azure Kubernetes Service",
+    feature: "Pod Snapshot cluster extension",
+    status: "Preview",
+    announced: "2026-11-17",
+    sources: [
+      { title: "Apps on Azure blog: AKS at Microsoft Ignite 2026", url: "https://techcommunity.microsoft.com/blog/appsonazureblog/run-models-and-agents-on-your-own-kubernetes-clusters-aks-at-microsoft-ignite-20/4573912" },
+      { title: "Microsoft Learn: Pod snapshot cluster extension (preview)", url: "https://learn.microsoft.com/en-us/azure/aks/pod-snapshot-cluster-extension" },
+      { title: "Azure Updates: Public Preview: Pod snapshot cluster extension", url: "https://azure.microsoft.com/en-us/updates?id=580921" },
+    ],
+    relatedPost: "testing-azure-agent-grid-and-aks-agent-sandbox",
   },
   {
     product: "Microsoft Copilot Studio",
