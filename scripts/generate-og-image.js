@@ -11,6 +11,12 @@
  * image/png content-type — social crawlers reject extensionless assets.
  *
  * Uses `sharp` (bundled with Next.js) to rasterize inline SVG.
+ *
+ * The artwork follows the site's "Credential" design: Prussian ink ground,
+ * the guilloche seal from src/components/Rosette.tsx, Archivo and Source
+ * Serif 4. The text is pre-outlined into scripts/brand/og-text.json (see
+ * scripts/brand/outline-text.mjs), so the images look the same on any build
+ * machine, including containers with no fonts installed.
  */
 
 const fs = require("fs");
@@ -22,53 +28,101 @@ if (!fs.existsSync(outputDir)) {
   fs.mkdirSync(outputDir, { recursive: true });
 }
 
-const ogSvg = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0078D4"/>
-      <stop offset="55%" stop-color="#005A9E"/>
-      <stop offset="100%" stop-color="#00BCD4"/>
-    </linearGradient>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0H0V48" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-    </pattern>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#grid)"/>
-  <g transform="translate(80,150)">
-    <rect x="0" y="-8" width="56" height="56" rx="14" fill="rgba(255,255,255,0.18)"/>
-    <text x="28" y="26" font-size="30" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">JM</text>
-    <text x="80" y="24" font-size="30" font-weight="600" fill="rgba(255,255,255,0.9)" font-family="Arial, Helvetica, sans-serif">Identity &#183; Security &#183; Azure</text>
-  </g>
-  <text x="80" y="330" font-size="92" font-weight="800" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" letter-spacing="-2">Jatin Madan</text>
-  <text x="80" y="405" font-size="38" font-weight="500" fill="rgba(255,255,255,0.92)" font-family="Arial, Helvetica, sans-serif">Engineering Manager 2 &#183; Enterprise AI Program Architect</text>
-  <text x="80" y="460" font-size="26" fill="rgba(255,255,255,0.75)" font-family="Arial, Helvetica, sans-serif">Enterprise AI Security &#183; Entra ID Modernization &#183; Azure</text>
+const TEXT = JSON.parse(fs.readFileSync(path.join(__dirname, "brand", "og-text.json"), "utf8")).strings;
+
+const INK = "#13233b";
+const PAPER = "#eef2ee";
+const MUTED = "#b4c0cb";
+const SEAL = "#7ad6b6";
+
+/* ----------------------------- guilloche seal ----------------------------- */
+// Same geometry as src/components/Rosette.tsx, in a -200..200 box.
+
+const fmt = (n) => String(Math.round(n * 100) / 100);
+
+function rotatedEllipses(rx, ry, count) {
+  let d = "";
+  for (let i = 0; i < count; i++) {
+    const deg = (360 / count) * i;
+    const rad = (deg * Math.PI) / 180;
+    const x = rx * Math.cos(rad);
+    const y = rx * Math.sin(rad);
+    const arc = `A${rx} ${ry} ${fmt(deg)} 1 0`;
+    d += `M${fmt(x)} ${fmt(y)}${arc} ${fmt(-x)} ${fmt(-y)}${arc} ${fmt(x)} ${fmt(y)}`;
+  }
+  return d;
+}
+
+function orbitingCircles(dist, r, count) {
+  let d = "";
+  for (let i = 0; i < count; i++) {
+    const rad = ((360 / count) * i * Math.PI) / 180;
+    const cx = dist * Math.sin(rad);
+    const cy = -dist * Math.cos(rad);
+    const arc = `A${r} ${r} 0 1 0`;
+    d += `M${fmt(cx + r)} ${fmt(cy)}${arc} ${fmt(cx - r)} ${fmt(cy)}${arc} ${fmt(cx + r)} ${fmt(cy)}`;
+  }
+  return d;
+}
+
+function rosette(cx, cy, scale, strokeWidth, opacity) {
+  const w = strokeWidth / scale;
+  return `<g transform="translate(${cx} ${cy}) scale(${scale})" fill="none" stroke="${SEAL}" stroke-opacity="${opacity}">
+    <path d="${rotatedEllipses(192, 122, 96)}" stroke-width="${w}"/>
+    <path d="${orbitingCircles(74, 44, 60)}" stroke-width="${w}"/>
+    <path d="${rotatedEllipses(27, 9, 24)}" stroke-width="${w}"/>
+    <circle r="198" stroke-width="${w * 1.8}"/>
+    <circle r="194" stroke-width="${w}"/>
+    <circle r="124" stroke-width="${w}"/>
+    <circle r="2.5" fill="${SEAL}" stroke="none"/>
+  </g>`;
+}
+
+/* ------------------------------- outlined text ----------------------------- */
+
+/** An outlined string from og-text.json with its baseline at (x, y). */
+function text(key, x, y, color, scale = 1) {
+  const t = TEXT[key];
+  const glyphs = t.layout.map(([g, gx]) => `<path transform="translate(${gx} 0)" d="${t.glyphs[g]}"/>`).join("");
+  return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${color}">${glyphs}</g>`;
+}
+
+/* --------------------------------- artwork --------------------------------- */
+
+const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="${INK}"/>
+  ${rosette(1098, 315, 1.5, 1.1, 0.5)}
+  ${text("name", 80, 250, PAPER)}
+  ${text("line1", 80, 338, PAPER)}
+  ${text("line2", 80, 392, PAPER)}
+  ${text("role", 80, 470, MUTED)}
+  ${text("domain", 80, 556, SEAL)}
 </svg>`;
 
-function iconSvg(size, fontSize) {
-  return `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="ic" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0078D4"/>
-      <stop offset="100%" stop-color="#00BCD4"/>
-    </linearGradient>
-  </defs>
-  <rect width="${size}" height="${size}" rx="${Math.round(size * 0.18)}" fill="url(#ic)"/>
-  <text x="50%" y="50%" dy="0.35em" font-size="${fontSize}" font-weight="800" fill="#ffffff" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" letter-spacing="-2">JM</text>
+function iconSvg(size) {
+  const m = TEXT.monogram;
+  const scale = (size * 0.46) / m.width;
+  const x = (size - m.width * scale) / 2;
+  const y = size / 2 + (m.capHeight * scale) / 2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${size}" height="${size}" rx="${Math.round(size * 0.2)}" fill="${INK}"/>
+  ${rosette(size / 2, size / 2, (size * 0.47) / 200, Math.max(0.6, size / 400), 0.42)}
+  ${text("monogram", x, y, PAPER, scale)}
 </svg>`;
 }
 
 async function generate() {
   const targets = [
     { name: "og-image.png", svg: ogSvg },
-    { name: "icon.png", svg: iconSvg(512, 260) },
-    { name: "apple-icon.png", svg: iconSvg(180, 92) },
+    { name: "icon.png", svg: iconSvg(512) },
+    { name: "apple-icon.png", svg: iconSvg(180) },
   ];
 
   for (const t of targets) {
     const outPath = path.join(outputDir, t.name);
-    await sharp(Buffer.from(t.svg)).png().toFile(outPath);
-    console.log(`\u2705 Generated ${t.name}`);
+    // A palette PNG keeps the fine lines crisp at a fraction of the size.
+    await sharp(Buffer.from(t.svg)).png({ palette: true, quality: 90, compressionLevel: 9 }).toFile(outPath);
+    console.log(`✅ Generated ${t.name}`);
   }
 }
 
