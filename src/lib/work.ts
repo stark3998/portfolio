@@ -93,6 +93,8 @@ export const WORK: readonly WorkItem[] = [
       "Drift detection works in layers: first-seen actions, z-score and burst anomalies, impossible travel, peer-group deviation and Entra ID Protection risk signals.",
       "It is a multi-tenant SaaS on Azure Container Apps, with tenant-partitioned Cosmos DB, on-behalf-of remediation that a person approves, and AI executive narratives. The source is on GitHub.",
     ],
+    // The live page's "2027 SaaS security intelligence" badge, a copy slip in the app, is painted out of
+    // this capture until the app drops it; recapture then (scripts/build-work-images.mjs).
     shot: {
       kind: "phone",
       alt: "The Entra Permissions Analyzer landing page on a phone: the headline “Make least privilege measurable.” above a Sign in with Microsoft card.",
