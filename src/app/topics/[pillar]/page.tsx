@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
   if (!isTopicId(pillar)) return { title: "Topic not found", robots: { index: false, follow: true } };
   const hub = topic(pillar);
   return pageMetadata({
-    title: hub.title,
-    description: `${hub.summary} Articles by Jatin Madan, with the work and community resources on the topic.`,
+    title: hub.metaTitle,
+    description: `${hub.summary} Articles, apps and community picks.`,
     path: `/topics/${hub.id}`,
     keywords: [hub.name, ...hub.tags],
     feeds: [{ url: topicFeedPath(hub.id), title: `${PERSON_NAME}: ${hub.name} (RSS)` }],

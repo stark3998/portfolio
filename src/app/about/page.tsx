@@ -33,9 +33,13 @@ import { pageMetadata } from "@/lib/seo";
 import { getAboutPageSchema } from "@/lib/structuredData";
 
 const TITLE = `About ${PERSON_NAME}`;
-const DESCRIPTION = `${PERSON_NAME} is an ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.label}: enterprise AI security and governance and Microsoft Entra identity modernization. Experience, certifications, publications, speaking and contact.`;
+const DESCRIPTION = `${PERSON_NAME}, ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.locality}: experience, certifications, publications, speaking and contact.`;
 
-export const metadata: Metadata = pageMetadata({ title: "About", description: DESCRIPTION, path: "/about" });
+export const metadata: Metadata = pageMetadata({
+  absoluteTitle: `${TITLE}: AI security and Entra architect`,
+  description: DESCRIPTION,
+  path: "/about",
+});
 
 const SECTIONS = [
   { id: "focus", label: "What I work on" },

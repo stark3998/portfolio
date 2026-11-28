@@ -18,6 +18,8 @@ export interface Topic {
   noun: string;
   /** The hub's H1. */
   title: string;
+  /** The hub's <title> (with the name, at most 60 characters): what people search for. */
+  metaTitle: string;
   /** One line of value, for the topic cards. */
   summary: string;
   /** The hub's introduction. */
@@ -34,6 +36,7 @@ export const TOPICS: readonly Topic[] = [
     name: "AI agents",
     noun: "AI agents",
     title: "AI agents on Microsoft Foundry, Copilot Studio and Agent 365",
+    metaTitle: "AI agents on Microsoft Foundry and Agent 365",
     summary: "Building, securing and running agents on Microsoft Foundry, Copilot Studio and Agent 365.",
     intro:
       "How to build, secure and run AI agents on Microsoft Foundry, Copilot Studio, Agent 365 and MCP. Most posts here are short AI-drafted summaries from the earlier pipeline; articles written to the editorial standards say so.",
@@ -45,6 +48,7 @@ export const TOPICS: readonly Topic[] = [
     name: "Identity",
     noun: "identity",
     title: "Microsoft Entra identity for people, apps and agents",
+    metaTitle: "Microsoft Entra ID and Agent ID",
     summary: "Microsoft Entra ID, External ID and Agent ID: modern identity for people, apps and agents.",
     intro:
       "Microsoft Entra for people, workloads and AI agents: Entra ID, External ID, Agent ID, workload identity federation and least privilege. Written from directing an Okta-to-Entra migration workstream and Entra External ID work in the enterprise.",
@@ -69,6 +73,7 @@ export const TOPICS: readonly Topic[] = [
     name: "Governance",
     noun: "governance",
     title: "Governance for the Microsoft cloud and the AI on it",
+    metaTitle: "Microsoft cloud and AI governance",
     summary: "Sovereignty, policy, audit and compliance: keeping Azure and AI under control.",
     intro:
       "Governance for the Microsoft cloud and the AI running on it: digital sovereignty and Azure Local, Azure Policy, audit logging, and compliance against frameworks such as CIS and MCSB.",

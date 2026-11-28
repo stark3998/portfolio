@@ -13,11 +13,11 @@ import { SITE_URL } from "@/lib/profile";
 import { topic } from "@/lib/topics";
 import { COLD_START_NOTE, OPEN_SOURCE, WORK, type WorkItem } from "@/lib/work";
 
-const TITLE = "Work: apps built on Azure for Entra identity and AI agents";
+const TITLE = "Work: Entra and AI agent apps on Azure";
 const DESCRIPTION =
-  "Three apps Jatin Madan built and runs on Azure Container Apps: RoadTrip Copilot, a trip planner watched by AI agents; Entra Permissions Analyzer, least privilege for Microsoft Entra ID; and a hands-on lab for Entra External ID Native Auth.";
+  "Three apps Jatin Madan built on Azure Container Apps: RoadTrip Copilot, the Entra Permissions Analyzer and an Entra External ID native auth lab.";
 
-export const metadata: Metadata = pageMetadata({ title: "Work", description: DESCRIPTION, path: "/work" });
+export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/work" });
 
 /** The GitHub list is read at runtime (cached for 6 hours, src/lib/github.ts). */
 export const dynamic = "force-dynamic";

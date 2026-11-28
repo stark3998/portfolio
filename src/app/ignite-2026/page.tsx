@@ -17,9 +17,11 @@ import { pageMetadata } from "@/lib/seo";
 import { getCollectionPageSchema } from "@/lib/structuredData";
 import { IGNITE_PATH, groupByTopic, isIgnite2026 } from "@/lib/topics";
 
-const TITLE = "Microsoft Ignite 2026: what shipped for agents, identity and governance";
+// A tracker only once it tracks something: until the announcement rows are in, the page is coverage.
+const TITLE =
+  IGNITE_2026_ANNOUNCEMENTS.length > 0 ? "Microsoft Ignite 2026 security tracker" : "Microsoft Ignite 2026 coverage";
 const DESCRIPTION =
-  "Every article by Jatin Madan on Microsoft Ignite 2026 announcements, grouped by topic: AI agents on Microsoft Foundry and Agent 365, Microsoft Entra Agent ID, and sovereign cloud and governance.";
+  "Articles on Microsoft Ignite 2026, grouped by topic: AI agents on Foundry and Agent 365, Entra Agent ID, and sovereign cloud and governance.";
 const BOOK_OF_NEWS = "https://news.microsoft.com/events/ignite/2026/book-of-news/";
 
 /**

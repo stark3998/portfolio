@@ -11,7 +11,7 @@ import { RSS_PATH, SITE_URL, socialProfile } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
 import { getCollectionPageSchema } from "@/lib/structuredData";
 
-const TITLE = "Writing on AI security, identity and governance";
+const TITLE = "Writing: AI security, identity and governance";
 const DESCRIPTION =
   "Writing published by Jatin Madan on enterprise AI security, Microsoft Entra identity, AI agents and cloud governance, and Microsoft Ignite 2026.";
 

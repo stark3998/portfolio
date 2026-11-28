@@ -16,7 +16,7 @@ const DESCRIPTION =
   "Contact Jatin Madan about enterprise AI security, Microsoft Entra identity, roles or speaking: email, LinkedIn and GitHub.";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Contact",
+  absoluteTitle: "Contact Jatin Madan: AI security and Entra identity",
   description: DESCRIPTION,
   path: "/contact",
 });
