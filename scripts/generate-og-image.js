@@ -7,8 +7,8 @@
  *   - apple-icon.png  (180×180)   Apple touch icon
  *
  * Real .png files (rather than Next.js metadata image routes) are used so
- * that a static export served from GitHub Pages returns the correct
- * image/png content-type — social crawlers reject extensionless assets.
+ * that the site serves them with the correct image/png content-type and a
+ * .png URL — social crawlers reject extensionless assets.
  *
  * Uses `sharp` (bundled with Next.js) to rasterize inline SVG.
  */
