@@ -34,8 +34,9 @@ if (!/^\d{1,5}$/u.test(port) || Number(port) < 1 || Number(port) > 65535) fail(`
 process.env.HOSTNAME = bind;
 process.env.PORT = port;
 // Keep idle connections from the gateway open longer than its pool keeps them (Node's default is
-// 5 s), so the server is never the side that closes a connection about to be reused.
-process.env.KEEP_ALIVE_TIMEOUT ||= "65000";
+// 5 s, httpx's pool expiry too), so the server is never the side that closes a connection about to
+// be reused. Below Node's 60 s headers timeout.
+process.env.KEEP_ALIVE_TIMEOUT ||= "30000";
 
 let server = path.join(here, "server.js");
 if (!fs.existsSync(server)) {
