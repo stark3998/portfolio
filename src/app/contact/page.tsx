@@ -16,7 +16,7 @@ import {
 } from "@/lib/profile";
 
 const DESCRIPTION =
-  "Contact Jatin Madan about enterprise AI security, Microsoft Entra identity modernization, cloud security architecture, consulting or speaking. Email, LinkedIn and GitHub.";
+  "Contact Jatin Madan about enterprise AI security, Microsoft Entra identity, roles or speaking: email, LinkedIn and GitHub.";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
@@ -49,7 +49,7 @@ export default function ContactPage() {
             Working on AI security, identity modernization or Azure platform engineering? Let&apos;s talk.
           </p>
           <p className="mt-5 measure text-ink-muted">
-            Email is best for professional inquiries, consulting opportunities and speaking engagements.
+            Email is best for professional inquiries and speaking engagements.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">

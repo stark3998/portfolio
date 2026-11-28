@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EMAIL, LOCATION, PERSON_NAME, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
+import { DISCLAIMER, EMAIL, LOCATION, PERSON_NAME, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
 import { EDITORIAL_PATH } from "@/lib/editorial";
 import { IGNITE_PATH, TOPICS } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
@@ -95,10 +95,11 @@ export default function Footer() {
       </div>
 
       <div className="page-container">
-        <div className="border-t border-rule py-6">
+        <div className="flex flex-col gap-1 border-t border-rule py-6 sm:flex-row sm:justify-between sm:gap-6">
           <p className="t-meta">
             © {year} {PERSON_NAME}
           </p>
+          <p className="t-meta">{DISCLAIMER}</p>
         </div>
       </div>
     </footer>

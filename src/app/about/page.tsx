@@ -230,7 +230,7 @@ export default function AboutPage() {
 
             <Part id="contact" title="Contact">
               <p className="measure">
-                Email is the best way to reach me about roles, consulting or speaking:{" "}
+                Email is the best way to reach me about roles or speaking:{" "}
                 <a href={`mailto:${EMAIL}`} className="link font-semibold">
                   {EMAIL}
                 </a>

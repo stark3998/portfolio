@@ -13,7 +13,7 @@ export default function ContactCta() {
               Working on identity or AI security?
             </h2>
             <p className="t-lede mt-5 max-w-[40ch] text-ink-muted">
-              Email is the best way to reach me about roles, consulting or speaking.
+              Email is the best way to reach me about roles or speaking.
             </p>
           </div>
           <div className="grid gap-5 lg:col-span-5 lg:justify-items-end">

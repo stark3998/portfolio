@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FollowLinks } from "./FollowLinks";
 import { Monogram } from "./Monogram";
 import { EDITORIAL_PATH } from "@/lib/editorial";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, EMPLOYER, JOB_TITLES, PERSON_NAME, isActive } from "@/lib/profile";
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, DISCLAIMER, EMPLOYER, JOB_TITLES, PERSON_NAME, isActive } from "@/lib/profile";
 
 function joinList(items: string[]): string {
   if (items.length <= 1) return items.join("");
@@ -57,6 +57,7 @@ export function AuthorBox() {
           Editorial standards
         </Link>
       </div>
+      <p className="t-meta mt-4 border-t border-rule pt-4 sm:pl-[5.25rem]">{DISCLAIMER}</p>
     </aside>
   );
 }

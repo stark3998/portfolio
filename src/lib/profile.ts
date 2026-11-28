@@ -16,6 +16,8 @@ export const LOCATION = {
   country: "US",
 } as const;
 export const EMAIL = "jatinmadan39@gmail.com";
+/** Shown in the footer of every page and in the author box of every article. */
+export const DISCLAIMER = `Personal site. Views are my own and do not represent ${EMPLOYER} or its clients.`;
 /** The writing feed (src/app/blog/rss.xml/route.ts). */
 export const RSS_PATH = "/blog/rss.xml";
 
