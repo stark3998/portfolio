@@ -121,6 +121,17 @@ describe("standalone server (fixtures)", () => {
     assert.equal(new URL(response.headers.get("location"), base).pathname, `/blog/${POST}`);
   });
 
+  test("pages carry the Content-Security-Policy, with the narrow exceptions", async () => {
+    const home = (await get("/")).response.headers.get("content-security-policy") ?? "";
+    assert.match(home, /default-src 'self'/u);
+    assert.match(home, /img-src 'self'/u);
+    assert.doesNotMatch(home, /unsafe-eval/u);
+    const ftd = (await get("/ai/frontier-threat-defense-kill-chain")).response.headers.get("content-security-policy") ?? "";
+    assert.match(ftd, /script-src [^;]*'unsafe-eval'/u);
+    const artifact = (await get("/artifacts/entra-migration-dashboard.html")).response.headers.get("content-security-policy") ?? "";
+    assert.match(artifact, /font-src [^;]*https:\/\/fonts\.gstatic\.com/u);
+  });
+
   test("/blog-media serves listed assets with the security headers, and nothing else", async () => {
     const { response } = await get(`/blog-media/${POST}/hero-de938de3de85.svg`);
     assert.equal(response.status, 200);

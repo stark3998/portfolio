@@ -1,5 +1,70 @@
 import type { NextConfig } from "next";
 
+/**
+ * Content-Security-Policy for the site's pages. The gateway in front sets the other security
+ * headers (HSTS, nosniff, Referrer-Policy, Permissions-Policy, framing, COOP); only the CSP is set
+ * here, because it depends on what the pages load:
+ *
+ * - script-src 'unsafe-inline': Next.js streams the page data and bootstraps hydration with inline
+ *   scripts (self.__next_f.push). A nonce would make every page dynamic, so it is not used.
+ * - GA4 (googletagmanager.com, google-analytics.com) and Clarity (clarity.ms, c.bing.com): only
+ *   loaded when NEXT_PUBLIC_GA_MEASUREMENT_ID / NEXT_PUBLIC_CLARITY_PROJECT_ID are set.
+ * - style-src 'unsafe-inline': React style attributes and the native Frontier Threat Defense
+ *   documents' scoped <style>.
+ * - img-src: post media is same-origin (/blog-media); certification badges come from
+ *   images.credly.com.
+ * - 'unsafe-eval' in development only (React Refresh).
+ *
+ * /blog-media (its own, stricter CSP), /_bw (internal) and /_next/static are left alone.
+ */
+const isDev = process.env.NODE_ENV === "development";
+
+function csp(overrides: Partial<Record<string, string[]>> = {}): string {
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": [
+      "'self'",
+      "'unsafe-inline'",
+      ...(isDev ? ["'unsafe-eval'"] : []),
+      "https://www.googletagmanager.com",
+      "https://www.clarity.ms",
+      "https://scripts.clarity.ms",
+    ],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": [
+      "'self'",
+      "data:",
+      "blob:",
+      "https://images.credly.com",
+      "https://*.google-analytics.com",
+      "https://*.googletagmanager.com",
+      "https://*.clarity.ms",
+      "https://c.bing.com",
+    ],
+    "font-src": ["'self'"],
+    "connect-src": [
+      "'self'",
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://*.googletagmanager.com",
+      "https://*.clarity.ms",
+      "https://c.bing.com",
+    ],
+    "frame-src": ["'self'"],
+    "frame-ancestors": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "manifest-src": ["'self'"],
+  };
+  for (const [name, extra] of Object.entries(overrides)) {
+    directives[name] = [...(directives[name] ?? []), ...(extra ?? [])];
+  }
+  return Object.entries(directives)
+    .map(([name, values]) => `${name} ${values.join(" ")}`)
+    .join("; ");
+}
+
 const nextConfig: NextConfig = {
   // A self-contained Node.js server in .next/standalone (server.js), started by start.mjs in the
   // container image (Dockerfile). Pages that show posts render on request from Cosmos DB.
@@ -8,6 +73,30 @@ const nextConfig: NextConfig = {
   images: {
     // Images are served as they are: no optimizer, and no sharp at runtime.
     unoptimized: true,
+  },
+  async headers() {
+    // When several entries match a path, the last one's CSP wins: specific paths come last.
+    return [
+      {
+        source: "/:path((?!blog-media/|_bw/|_next/static/).*)",
+        headers: [{ key: "Content-Security-Policy", value: csp() }],
+      },
+      {
+        // The native FTD documents run their own scripts with new Function (NativeArtifact).
+        source: "/ai/:slug(frontier-threat-defense-.*)",
+        headers: [{ key: "Content-Security-Policy", value: csp({ "script-src": ["'unsafe-eval'"] }) }],
+      },
+      {
+        // The standalone artifact documents load Google Fonts and are framed by /ai/<slug>.
+        source: "/artifacts/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: csp({ "style-src": ["https://fonts.googleapis.com"], "font-src": ["https://fonts.gstatic.com"] }),
+          },
+        ],
+      },
+    ];
   },
   // Kept out of .next/standalone (and so out of the image): build-time tools (next.config.ts is
   // embedded in server.js; sharp only renders the OG images in prebuild), and sources and fixtures
