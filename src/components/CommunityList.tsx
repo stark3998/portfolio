@@ -59,14 +59,15 @@ export function CommunityDirectory({ headingLevel = 3 }: { headingLevel?: 3 | 4 
         const resources = communityIn(group.id);
         if (resources.length === 0) return null;
         return (
-          <section key={group.id} aria-labelledby={`community-${group.id}`}>
+          // A group inside /about's "Learn from the community" part: a heading, not a landmark of its own.
+          <div key={group.id}>
             <Heading id={`community-${group.id}`} className="t-h4">
               {group.title}
             </Heading>
             <div className="mt-3">
               <CommunityList resources={resources} />
             </div>
-          </section>
+          </div>
         );
       })}
     </div>
