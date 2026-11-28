@@ -1,6 +1,6 @@
 /**
- * The homepage's GitHub list (src/lib/github.ts): refreshes are conditional, so an unchanged list
- * costs 304s (free under the rate limit), and a README that cannot be fetched keeps its last text.
+ * The homepage's GitHub list (src/lib/github.ts): one request per fetch (no READMEs), and refreshes
+ * are conditional, so an unchanged list costs a 304 (free under the rate limit).
  */
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
@@ -30,31 +30,48 @@ afterEach(() => {
 });
 
 const repos = [
-  { name: "agent-skills-sync", description: "Sync", html_url: "https://github.com/stark3998/agent-skills-sync", language: "TypeScript", stargazers_count: 3, fork: false, archived: false },
-  { name: "forked", description: null, html_url: "https://github.com/stark3998/forked", language: null, stargazers_count: 0, fork: true, archived: false },
+  {
+    name: "agent-skills-sync",
+    description: "Sync",
+    html_url: "https://github.com/stark3998/agent-skills-sync",
+    language: "TypeScript",
+    stargazers_count: 3,
+    fork: false,
+    archived: false,
+  },
+  {
+    name: "forked",
+    description: null,
+    html_url: "https://github.com/stark3998/forked",
+    language: null,
+    stargazers_count: 0,
+    fork: true,
+    archived: false,
+  },
 ];
-const readme = { content: Buffer.from("# Agent skills sync").toString("base64"), encoding: "base64" };
 
 describe("GitHub repositories", () => {
-  test("refreshes are conditional and a failed README keeps its last good text", async () => {
-    let readmeStatus = 200;
+  test("one request per fetch, conditional on refresh, forks left out", async () => {
     const calls = stubFetch({
-      "/users/stark3998/repos": (etag) => (etag === 'W/"list-1"' ? { status: 304 } : { status: 200, etag: 'W/"list-1"', body: repos }),
-      "/repos/stark3998/agent-skills-sync/readme": (etag) =>
-        readmeStatus !== 200 ? { status: readmeStatus } : etag === '"readme-1"' ? { status: 304 } : { status: 200, etag: '"readme-1"', body: readme },
+      "/users/stark3998/repos": (etag) =>
+        etag === 'W/"list-1"' ? { status: 304 } : { status: 200, etag: 'W/"list-1"', body: repos },
     });
 
     const first = await loadRepos();
-    assert.deepEqual(first.map((repo) => [repo.name, repo.readme]), [["agent-skills-sync", "# Agent skills sync"]]);
-    assert.deepEqual(calls.map((call) => call.ifNoneMatch), [null, null]);
+    assert.deepEqual(first, [
+      {
+        name: "agent-skills-sync",
+        description: "Sync",
+        url: "https://github.com/stark3998/agent-skills-sync",
+        language: "TypeScript",
+        stars: 3,
+      },
+    ]);
+    assert.deepEqual(calls, [{ path: "/users/stark3998/repos", ifNoneMatch: null }]);
 
     const second = await loadRepos();
     assert.deepEqual(second, first);
-    assert.deepEqual(calls.slice(2).map((call) => call.ifNoneMatch), ['W/"list-1"', '"readme-1"']);
-
-    readmeStatus = 403; // rate limited
-    const third = await loadRepos();
-    assert.equal(third[0].readme, "# Agent skills sync");
+    assert.deepEqual(calls.slice(1), [{ path: "/users/stark3998/repos", ifNoneMatch: 'W/"list-1"' }]);
   });
 
   test("a failed list request is an error (the cache keeps the last good list)", async () => {

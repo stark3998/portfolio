@@ -4,10 +4,9 @@
  * fetch replaces it; a failed fetch keeps the last good list (or an empty list, which hides the
  * section) and is retried after 15 minutes. Nothing is fetched while `next build` prerenders.
  *
- * Unauthenticated requests are limited to 60 an hour per IP address, and a full fetch costs one
- * request per repository (READMEs). Refreshes are conditional (If-None-Match), and a 304 does not
- * count against the limit; a README that cannot be fetched keeps its last good text. GITHUB_TOKEN
- * (optional) raises the limit.
+ * A fetch is one request (the repository list; READMEs are not shown, so not fetched), and a
+ * refresh is conditional (If-None-Match): a 304 does not count against GitHub's limit of 60
+ * unauthenticated requests an hour per IP address. GITHUB_TOKEN (optional) raises the limit.
  */
 import { processSingleton } from "./process-singleton.ts";
 import { RefreshingCache } from "./refreshing-cache.ts";
@@ -18,7 +17,6 @@ const GITHUB_API = "https://api.github.com";
 const TTL_MS = 6 * 60 * 60 * 1000;
 const RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
-const README_CONCURRENCY = 4;
 
 export interface GitHubRepo {
   name: string;
@@ -26,7 +24,6 @@ export interface GitHubRepo {
   url: string;
   language: string | null;
   stars: number;
-  readme: string | null;
 }
 
 interface GitHubApiRepo {
@@ -47,19 +44,13 @@ function headers(): Record<string, string> {
   };
 }
 
-/** A response body and the ETag GitHub sent with it, for the next conditional request. */
-interface Tagged<T> {
-  etag?: string;
-  value: T;
-}
-
+/** The last list GitHub sent and its ETag, for the next conditional request. */
 interface Validators {
-  list?: Tagged<GitHubApiRepo[]>;
-  readmes: Map<string, Tagged<string | null>>;
+  list?: { etag?: string; value: GitHubApiRepo[] };
 }
 
 function validators(): Validators {
-  return processSingleton("github-validators", () => ({ readmes: new Map() }));
+  return processSingleton("github-validators", () => ({}));
 }
 
 /** A GitHub API GET: never cached by Next.js (this module caches), conditional, bounded in time. */
@@ -71,24 +62,7 @@ function get(path: string, etag?: string): Promise<Response> {
   });
 }
 
-async function fetchReadmeMarkdown(repoName: string): Promise<string | null> {
-  const known = validators().readmes.get(repoName);
-  try {
-    const res = await get(`/repos/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/readme`, known?.etag);
-    if (res.status === 304 && known) return known.value;
-    if (res.status === 404) return null;
-    if (!res.ok) return known?.value ?? null;
-    const data = await res.json();
-    const readme =
-      data.content && data.encoding === "base64" ? Buffer.from(data.content, "base64").toString("utf-8") : null;
-    validators().readmes.set(repoName, { etag: res.headers.get("etag") ?? undefined, value: readme });
-    return readme;
-  } catch {
-    return known?.value ?? null;
-  }
-}
-
-/** One full fetch (conditional where possible); exported for tests. */
+/** One fetch of the repository list (conditional where possible); exported for tests. */
 export async function loadRepos(): Promise<GitHubRepo[]> {
   const state = validators();
   const res = await get(`/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`, state.list?.etag);
@@ -101,26 +75,15 @@ export async function loadRepos(): Promise<GitHubRepo[]> {
     repos = await res.json();
     state.list = { etag: res.headers.get("etag") ?? undefined, value: repos };
   }
-  const filtered = repos.filter((r) => !r.fork && !r.archived && r.name !== GITHUB_USERNAME);
-
-  // READMEs a few at a time, to stay friendly with the rate limit.
-  const results: GitHubRepo[] = new Array(filtered.length);
-  let next = 0;
-  const worker = async () => {
-    for (let index = next++; index < filtered.length; index = next++) {
-      const repo = filtered[index];
-      results[index] = {
-        name: repo.name,
-        description: repo.description || "",
-        url: repo.html_url,
-        language: repo.language,
-        stars: repo.stargazers_count,
-        readme: await fetchReadmeMarkdown(repo.name),
-      };
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(README_CONCURRENCY, filtered.length) }, worker));
-  return results;
+  return repos
+    .filter((r) => !r.fork && !r.archived && r.name !== GITHUB_USERNAME)
+    .map((repo) => ({
+      name: repo.name,
+      description: repo.description || "",
+      url: repo.html_url,
+      language: repo.language,
+      stars: repo.stargazers_count,
+    }));
 }
 
 function cache(): RefreshingCache<GitHubRepo[]> {
@@ -135,9 +98,9 @@ function cache(): RefreshingCache<GitHubRepo[]> {
         onError: (error, fallback) =>
           console.warn(
             `[github] fetching repositories failed: ${error instanceof Error ? error.message : String(error)}` +
-              (fallback ? " (serving the last good list)" : "")
+              (fallback ? " (serving the last good list)" : ""),
           ),
-      })
+      }),
   );
 }
 
@@ -152,16 +115,3 @@ export async function fetchGitHubRepos(): Promise<GitHubRepo[]> {
 }
 
 export const GITHUB_PROFILE_URL = `https://github.com/${GITHUB_USERNAME}`;
-
-export const languageColors: Record<string, string> = {
-  Python: "#3572A5",
-  TypeScript: "#3178C6",
-  JavaScript: "#f1e05a",
-  "C++": "#f34b7d",
-  C: "#555555",
-  Swift: "#F05138",
-  Shell: "#89e051",
-  CSS: "#563d7c",
-  HTML: "#e34c26",
-  "Jupyter Notebook": "#DA5B0B",
-};
