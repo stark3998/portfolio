@@ -13,8 +13,8 @@ import {
   seriesParts,
   sourceHost,
   toPostSummary,
+  prepareScrollers,
   wasUpdated,
-  wrapTables,
 } from "@/lib/post-display";
 import { prepareArticleHtml } from "@/lib/article-html";
 import { EDITORIAL_PATH, meetsEditorialStandards, reportErrorHref } from "@/lib/editorial";
@@ -289,7 +289,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               ) : null}
 
               {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
-              <div className="blog-content" dangerouslySetInnerHTML={{ __html: wrapTables(body) }} />
+              <div className="blog-content" dangerouslySetInnerHTML={{ __html: prepareScrollers(body) }} />
 
               <ReferencesList references={references} />
 

@@ -1399,6 +1399,11 @@
   padding-left: 0;
 }
 
+/* The empty corner of a table with row headers is a data cell (article-html.ts): keep the header row's rule. */
+.blog-content thead td {
+  border-bottom-color: var(--rule-strong);
+}
+
 /* Row headers (article-html.ts marks a first column of row labels). */
 .blog-content tbody th {
   border-bottom-color: var(--rule);

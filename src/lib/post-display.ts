@@ -118,11 +118,19 @@ export function relatedPosts<T extends Pick<BlogPostMeta, "slug" | "tags" | "pil
 }
 
 /**
- * Wraps each <table> of sanitized article HTML in a scroll container, so wide tables scroll on
- * small screens without giving up table semantics (display: block on the table would).
+ * Makes the parts of sanitized article HTML that scroll sideways on small screens reachable and
+ * named for keyboard and screen-reader users:
+ *
+ * - each <table> goes in a scroll container (display: block on the table would give up table
+ *   semantics), focusable, a region named "Table <n>";
+ * - each <pre> code block becomes focusable, a region named "Code sample <n>". Chrome and Firefox
+ *   make scrollable areas focusable on their own; Safari does not.
  */
-export function wrapTables(html: string): string {
+export function prepareScrollers(html: string): string {
+  let table = 0;
+  let code = 0;
   return html
-    .replace(/<table\b/giu, '<div class="table-scroll" tabindex="0"><table')
-    .replace(/<\/table>/giu, "</table></div>");
+    .replace(/<table\b/giu, () => `<div class="table-scroll" tabindex="0" role="region" aria-label="Table ${++table}"><table`)
+    .replace(/<\/table>/giu, "</table></div>")
+    .replace(/<pre\b/giu, () => `<pre tabindex="0" role="region" aria-label="Code sample ${++code}"`);
 }

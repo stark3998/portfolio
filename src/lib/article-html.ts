@@ -2,8 +2,12 @@
  * Prepares a post's sanitized HTML for the article page, in one parse:
  *
  * - the footnotes become References (src/lib/references.ts);
+ * - images that are not the post's own media (/blog-media/...) are dropped, with a paragraph they
+ *   leave empty: the site's CSP blocks them anyway (some posts open with Microsoft's header logo),
+ *   so they would show as a broken image and the post title repeated as alt text;
  * - a table whose header row starts with an empty cell has row labels in its first column: those
- *   cells become row headers (<th scope="row">), so every data cell has a header;
+ *   cells become row headers (<th scope="row">), so every data cell has a header, and the empty
+ *   corner becomes a data cell (an empty header cell names nothing);
  * - an image with a title (Markdown's ![alt](src "Caption")) gets that title as its caption: a
  *   paragraph holding only the image becomes a <figure> with a <figcaption>, and a figure (a
  *   diagram) without a caption gains one;
@@ -50,6 +54,7 @@ export function markRowHeaders(tree: Root): number {
     const headerRow = rows(head)[0];
     const corner = headerRow ? cells(headerRow)[0] : undefined;
     if (!corner || !isElement(corner, "th") || text(corner).trim() !== "") continue;
+    corner.tagName = "td";
     for (const body of table.children.filter((child): child is Element => isElement(child, "tbody"))) {
       for (const row of rows(body)) {
         const first = cells(row)[0];
@@ -64,8 +69,34 @@ export function markRowHeaders(tree: Root): number {
   return marked;
 }
 
-function isBlank(node: ElementContent): boolean {
+function isBlank(node: ElementContent | RootContent): boolean {
   return node.type === "comment" || (node.type === "text" && node.value.trim() === "");
+}
+
+/** Post media is served from this origin under /blog-media/; anything else is not part of the post. */
+const POST_MEDIA = "/blog-media/";
+
+function isOffsiteImage(node: ElementContent | RootContent): boolean {
+  return node.type === "element" && node.tagName === "img" && !String(node.properties?.src ?? "").startsWith(POST_MEDIA);
+}
+
+/** Drops images that are not post media, and any paragraph that held nothing else. */
+export function dropOffsiteImages(node: Root | Element): number {
+  let dropped = 0;
+  const keep = (child: RootContent | ElementContent): boolean => {
+    if (isOffsiteImage(child)) {
+      dropped += 1;
+      return false;
+    }
+    if (child.type !== "element") return true;
+    const inside = dropOffsiteImages(child);
+    dropped += inside;
+    // A paragraph that only held the dropped image(s) goes too.
+    return !(inside > 0 && child.tagName === "p" && child.children.every(isBlank));
+  };
+  if (node.type === "root") node.children = node.children.filter(keep);
+  else node.children = node.children.filter(keep);
+  return dropped;
 }
 
 /**
@@ -121,6 +152,7 @@ export function prepareArticleHtml(html: string): ArticleParts {
   if (!hasFootnotes && !html.includes("<table") && !html.includes("<img")) return { body: html, references: [] };
   const tree = parseArticleHtml(html);
   const references = hasFootnotes ? extractReferences(tree) : [];
-  const changed = markRowHeaders(tree) + captionImages(tree) + lazyImages(tree) + references.length;
+  const changed =
+    dropOffsiteImages(tree) + markRowHeaders(tree) + captionImages(tree) + lazyImages(tree) + references.length;
   return { body: changed > 0 ? serializeArticleHtml(tree) : html, references };
 }

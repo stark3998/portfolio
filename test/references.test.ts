@@ -9,6 +9,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { prepareArticleHtml } from "../src/lib/article-html.ts";
+import { GENERIC_DIAGRAM_ALT, processDocument } from "../src/lib/blog-normalize.ts";
 import { splitReferences } from "../src/lib/references.ts";
 import { sanitizeArticleHtml } from "../src/lib/sanitize.ts";
 
@@ -123,6 +124,19 @@ describe("prepareArticleHtml", () => {
     const { body } = prepareArticleHtml(html);
     assert.match(body, /<th scope="row">Credentials<\/th>/u);
     assert.match(body, /<td>Held<\/td>/u);
+    // The empty corner is a data cell: an empty header cell would name nothing.
+    assert.match(body, /<thead>\n<tr>\n<td><\/td>\n<th>Single<\/th>/u);
+    assert.doesNotMatch(body, /<th><\/th>/u);
+  });
+
+  test("images that are not the post's own media are dropped, with a paragraph they leave empty", () => {
+    const html =
+      '<p><img src="https://uhf.microsoft.com/images/microsoft/RE1Mu3b.png" alt="The post title"></p>\n<p>First paragraph <img src="https://example.com/x.png" alt="x"> continues.</p>\n<p><img src="/blog-media/a/b.webp" alt="kept"></p>';
+    const { body } = prepareArticleHtml(html);
+    assert.doesNotMatch(body, /uhf\.microsoft\.com|example\.com/u);
+    assert.doesNotMatch(body, /^<p>\s*<\/p>/u);
+    assert.match(body, /<p>First paragraph  continues\.<\/p>/u);
+    assert.match(body, /<img src="\/blog-media\/a\/b.webp" alt="kept" loading="lazy" decoding="async">/u);
   });
 
   test("leaves tables with a labelled corner cell alone", () => {
@@ -160,5 +174,21 @@ describe("prepareArticleHtml", () => {
 
   test("passes plain HTML through untouched", () => {
     assert.deepEqual(prepareArticleHtml("<p>Plain.</p>"), { body: "<p>Plain.</p>", references: [] });
+  });
+
+  test("no rendered post describes an image only as \"Diagram\" (Blog Writer's placeholder)", () => {
+    const now = new Date("2026-11-28T00:00:00Z");
+    for (const doc of documents) {
+      const { post } = processDocument(doc, now);
+      if (!post) continue;
+      const html = prepareArticleHtml(post.htmlContent).body;
+      assert.doesNotMatch(html, GENERIC_DIAGRAM_ALT, doc.id);
+    }
+    // ...and a post that does gets a notice in the log.
+    const fixture = documents.find((doc) => doc.id === "least-privilege-tool-calls-for-ai-agents")!;
+    const withPlaceholder = structuredClone(fixture) as Record<string, unknown>;
+    withPlaceholder.htmlContent = String(withPlaceholder.htmlContent).replace(/alt="[^"]*"/u, 'alt="Diagram"');
+    const result = processDocument(withPlaceholder, now);
+    assert.ok(result.notices.some((notice) => notice.includes('placeholder alt text "Diagram"')), result.notices.join("\n"));
   });
 });

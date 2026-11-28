@@ -108,6 +108,8 @@ const LEGACY_SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/u;
 const LEGACY_SLUG_MAX = 200;
 const ZONELESS_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/u;
 const ACRONYMS = new Set(["ai", "api", "aws", "gcp", "iam", "llm", "mcp", "sre"]);
+/** Blog Writer's placeholder for a diagram without a description (DEFAULT_DIAGRAM_ALT). */
+export const GENERIC_DIAGRAM_ALT = /<img\b[^>]*\balt="Diagram"/u;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -189,6 +191,14 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
   }
 
   const rendered = renderArticleHtml(doc.htmlContent as string);
+  // A diagram whose Mermaid source has no accTitle/accDescr gets Blog Writer's placeholder alt text:
+  // screen readers hear only "Diagram". It renders, but the log says which post needs it.
+  const genericDiagrams = rendered.html.match(new RegExp(GENERIC_DIAGRAM_ALT.source, "gu"))?.length ?? 0;
+  if (genericDiagrams > 0) {
+    out.notices.push(
+      `${where}: ${genericDiagrams} image(s) with the placeholder alt text "Diagram"; describe them (Mermaid accTitle and accDescr) in Blog Writer`
+    );
+  }
   for (const reference of rendered.mediaReferences) {
     if (!assetPaths.has(reference)) {
       out.errors.push(`${where}: htmlContent references ${JSON.stringify(reference)}, which is not in assets`);

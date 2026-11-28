@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { displayHero, isTitleCard, relatedPosts, toLatestWritingPost, wrapTables } from "../src/lib/post-display.ts";
+import { displayHero, isTitleCard, prepareScrollers, relatedPosts, toLatestWritingPost } from "../src/lib/post-display.ts";
 
 const og = { url: "/blog-media/a-post/og-9cf75274ace89cc4.png", width: 1200, height: 630 };
 
@@ -90,9 +90,15 @@ describe("related posts", () => {
   });
 });
 
-test("tables get a keyboard-scrollable wrapper", () => {
+test("tables and code blocks become keyboard-scrollable, named regions", () => {
   assert.equal(
-    wrapTables("<p>a</p><table><tr><td>1</td></tr></table>"),
-    '<p>a</p><div class="table-scroll" tabindex="0"><table><tr><td>1</td></tr></table></div>',
+    prepareScrollers("<p>a</p><table><tr><td>1</td></tr></table><table><tr><td>2</td></tr></table>"),
+    '<p>a</p><div class="table-scroll" tabindex="0" role="region" aria-label="Table 1"><table><tr><td>1</td></tr></table></div>' +
+      '<div class="table-scroll" tabindex="0" role="region" aria-label="Table 2"><table><tr><td>2</td></tr></table></div>',
+  );
+  assert.equal(
+    prepareScrollers('<pre class="highlight"><code>x</code></pre><p>b</p><pre><code>y</code></pre>'),
+    '<pre tabindex="0" role="region" aria-label="Code sample 1" class="highlight"><code>x</code></pre><p>b</p>' +
+      '<pre tabindex="0" role="region" aria-label="Code sample 2"><code>y</code></pre>',
   );
 });
