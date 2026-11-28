@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next";
 import { getAllItems, getRepoArtifacts, isAIItem } from "@/lib/content";
-import { getAllPosts } from "@/lib/blog";
+import { getAllPosts, getArchivedPosts } from "@/lib/blog";
 import { EDITORIAL_UPDATED } from "@/lib/editorial";
 import { igniteHubUpdated } from "@/lib/ignite2026";
 import { PROFILE_UPDATED, SITE_URL } from "@/lib/profile";
@@ -22,14 +22,15 @@ function day(date: string): Date {
 }
 
 /** An entry, dated only when there is a date to vouch for. */
-function entry(path: string, lastModified?: Date): Entry {
+function page(path: string, lastModified?: Date): Entry {
   return { url: `${SITE_URL}${path}`, ...(lastModified ? { lastModified } : {}) };
 }
 
 /**
  * Every indexable page, dated only when the date is true: a listing by its newest entry, a hub by
- * its newest post (or tracker change), a post by its last update, /about and the editorial
- * standards by their own dates. Pages with no date to vouch for (the work, contact) carry no
+ * its newest post (or tracker change), a post by its content date, /about and the editorial
+ * standards by their own dates. Every published post is listed, the ones beyond the lists'
+ * BLOG_MAX_POSTS (the archive, which renders on demand) included. Pages with no date to vouch for (the work, contact) carry no
  * lastmod rather than the time of the request, which search engines learn to ignore. No
  * changefreq or priority: Google and Bing ignore both.
  *
@@ -37,34 +38,40 @@ function entry(path: string, lastModified?: Date): Entry {
  * canonical URL is another page (a sitemap lists canonical URLs only).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [posts, items] = await Promise.all([getAllPosts(), getAllItems()]);
+  const [posts, items, archived] = await Promise.all([getAllPosts(), getAllItems(), getArchivedPosts()]);
   const artifacts = getRepoArtifacts();
   const everything = [...posts, ...artifacts];
 
   const staticPages: Entry[] = [
-    entry("", newest(everything)),
-    entry("/work"),
-    entry("/blog", newest(everything)),
-    entry("/about", day(PROFILE_UPDATED)),
-    entry("/editorial", day(EDITORIAL_UPDATED)),
-    entry("/ai", newest(items.filter(isAIItem))),
-    entry("/contact"),
+    page("", newest(everything)),
+    page("/work"),
+    page("/blog", newest(everything)),
+    page("/about", day(PROFILE_UPDATED)),
+    page("/editorial", day(EDITORIAL_UPDATED)),
+    page("/ai", newest(items.filter(isAIItem))),
+    page("/contact"),
   ];
 
   // The topic hubs change when a post in them does; the Ignite 2026 hub also when its tracker does.
   const hubs: Entry[] = [
     ...TOPIC_IDS.flatMap((id) => {
       const inHub = postsInTopic(posts, id);
-      return inHub.length > 0 ? [entry(`/topics/${id}`, newest(inHub))] : [];
+      return inHub.length > 0 ? [page(`/topics/${id}`, newest(inHub))] : [];
     }),
-    entry(IGNITE_PATH, igniteHubUpdated(posts)),
+    page(IGNITE_PATH, igniteHubUpdated(posts)),
   ];
 
-  const postPages: Entry[] = posts
-    .filter((post) => !post.canonicalUrl || post.canonicalUrl === `${SITE_URL}/blog/${post.slug}`)
-    .map((post) => entry(`/blog/${post.slug}`, new Date(post.updatedAt ?? post.publishedAt)));
+  const ownCanonical = (slug: string, canonicalUrl?: string) => !canonicalUrl || canonicalUrl === `${SITE_URL}/blog/${slug}`;
+  const postPages: Entry[] = [
+    ...posts
+      .filter((post) => ownCanonical(post.slug, post.canonicalUrl))
+      .map((post) => page(`/blog/${post.slug}`, new Date(post.updatedAt ?? post.publishedAt))),
+    ...archived
+      .filter((post) => ownCanonical(post.id, post.canonicalUrl))
+      .map((post) => page(`/blog/${post.id}`, post.contentDate ? new Date(post.contentDate) : undefined)),
+  ];
   const artifactPages: Entry[] = artifacts.map((item) =>
-    entry(`/ai/${item.slug}`, new Date(item.updatedAt ?? item.publishedAt)),
+    page(`/ai/${item.slug}`, new Date(item.updatedAt ?? item.publishedAt)),
   );
 
   return [...staticPages, ...hubs, ...postPages, ...artifactPages];

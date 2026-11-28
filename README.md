@@ -97,7 +97,8 @@ Reachable only inside the replica: the server listens on `127.0.0.1`, and the ga
 
 `src/lib/blog.ts` keeps one cache per server process in front of the loader (`src/lib/blog-sync.ts`):
 
-- **Fresh for 60 seconds**; the next request then reloads. A reload first lists the newest `BLOG_MAX_POSTS` (default 50) renderable documents' ids and `_etag`s (a few KB, ~7 RU) and reads and processes only the documents that changed.
+- **Fresh for 60 seconds**; the next request then reloads. A reload first lists every renderable document's id and `_etag` (with `publishedAt`, `corrections` and `canonicalUrl`, for the sitemap: small rows) and reads and processes only the newest `BLOG_MAX_POSTS` (default 50) whose version changed.
+- **A list cap, not a site cap**: the lists, hubs and feeds hold the newest `BLOG_MAX_POSTS` posts; every older published post (the archive) still renders at `/blog/<slug>` with its media, is in the sitemap and can be a redirect target. It is read, validated and sanitized when its page or media is first asked for, and the last 32 such posts stay processed in memory (`src/lib/blog.ts`), so the 0.5 GiB container never holds the whole blog.
 - **One load at a time**: concurrent requests share it.
 - **Last good data**: a failed load (Cosmos DB unreachable, credentials, timeouts of 10 s per request and 20 s per query) is logged without secrets, the last good data keeps being served, and the load is retried after 15 seconds. With no good data yet (a fresh process), blog pages fail with HTTP 500 instead of showing an empty blog.
 - **`POST /_bw/revalidate`** makes the next request reload whatever the age of the data.
@@ -105,7 +106,7 @@ Reachable only inside the replica: the server listens on `127.0.0.1`, and the ga
 
 What renders is decided as before:
 
-1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first, capped at `BLOG_MAX_POSTS` (0 = all). Future-dated and unpublished documents never render. `status: "redirect"` stubs make `/blog/<old-slug>` a permanent redirect (HTTP 308) to the new slug, provided the target is a rendered post (otherwise a 404).
+1. **Renderable documents**: published v2 documents and legacy v1 documents (no `schemaVersion`) whose `publishedAt` has passed, newest first; the lists hold the newest `BLOG_MAX_POSTS` (0 = all) and the rest render on demand. Future-dated and unpublished documents never render. `status: "redirect"` stubs make `/blog/<old-slug>` a permanent redirect (HTTP 308) to the new slug, provided the target is a rendered post (otherwise a 404).
 2. **Validation**: every v2 document against the pinned contract (`src/lib/published-blogs.v2.schema.json`, Ajv 2020-12, strict) and the reader-side invariants (id equals slug, media listed in `assets`, `toc` equal to the headings). A document that violates the contract is never rendered and is logged; if an earlier version of it rendered, that version stays until the document is fixed.
 3. **Sanitization**: every `htmlContent` (v2 and legacy) with a `rehype-sanitize` schema generated from the pinned sanitizer profile (`src/lib/sanitizer-profile.json`, `clobberPrefix: ''`).
 4. **Post-count floor**: a load that returns fewer than `max(1, 50%)` of the posts of the last good load fails, so a wrong account, an emptied container or a broken query never wipes the blog (the site keeps the last good data). `ALLOW_POST_DROP=1` accepts the drop; a restarted process has no previous load and only needs one post.
@@ -144,7 +145,7 @@ Optional:
 |---|---|
 | `BLOG_SOURCE` | `cosmos` (default) or `fixtures`: serve `test/fixtures/blog` instead (offline development and tests; never deploy it) |
 | `BLOG_FIXTURES_DIR` | Fixture directory for `BLOG_SOURCE=fixtures`; default `test/fixtures/blog` relative to the working directory |
-| `BLOG_MAX_POSTS` | How many posts render, newest first; default 50, 0 = all |
+| `BLOG_MAX_POSTS` | How many posts the lists, hubs and feeds hold, newest first; default 50, 0 = all. Older published posts still render on demand and are in the sitemap |
 | `ALLOW_POST_DROP` | `1` accepts a load that loses more than half of the posts (see the post-count floor) |
 | `GITHUB_TOKEN` | Raises the GitHub API limit for the repository list on `/work` (unauthenticated: 60 requests an hour per IP; a fetch is one request, a refresh a conditional one) |
 | `INDEXNOW_KEY` | The [IndexNow](https://www.indexnow.org/documentation) key: when set, the site serves it at `/<key>.txt` (see [IndexNow](#indexnow)) |

@@ -18,11 +18,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { azureBlobReader, directoryBlobReader, readBlobSettings } from "./blog-assets.ts";
 import type { BlobReader, BlobSettings } from "./blog-assets.ts";
-import { compareNewestFirst, processDocument, resolveRedirects, validateRedirectStubs } from "./blog-normalize.ts";
+import { compareNewestFirst, contentModified, processDocument, resolveRedirects, validateRedirectStubs } from "./blog-normalize.ts";
 import type { AssetRef, ProcessedDocument } from "./blog-normalize.ts";
 import { formatUtcTimestamp } from "./blog-types.ts";
 import type { BlogPost, BlogRedirect, BlogSource, DocumentSource, DocumentVersion } from "./blog-types.ts";
-import { cosmosDocumentSource, getCredential, readCosmosSettings } from "./cosmos.ts";
+import { cosmosDocumentSource, getCredential, readCosmosSettings, versionDetails } from "./cosmos.ts";
 import type { CosmosSettings, Environment } from "./cosmos.ts";
 
 export class BlogDataError extends Error {
@@ -36,7 +36,10 @@ export type BlogConfig =
   | { source: "fixtures"; fixturesDir: string; maxPosts: number; allowPostDrop: boolean }
   | { source: "cosmos"; cosmos: CosmosSettings; blob: BlobSettings; maxPosts: number; allowPostDrop: boolean };
 
-/** How many posts the site renders, newest first: BLOG_MAX_POSTS (default 50, 0 = all). */
+/**
+ * How many posts the lists, hubs and feeds hold, newest first: BLOG_MAX_POSTS (default 50, 0 = all).
+ * A list cap only: every published post still renders at /blog/<slug> and is in the sitemap.
+ */
 export const DEFAULT_MAX_POSTS = 50;
 
 export function readMaxPosts(env: Environment): number {
@@ -133,7 +136,7 @@ export function fixtureDocumentSource(dir: string): DocumentSource {
       const newest = newestFirst(readFixtureDocuments(dir, now).renderable);
       return (maxPosts > 0 ? newest.slice(0, maxPosts) : newest).flatMap((doc) => {
         const id = idOf(doc);
-        return id === undefined ? [] : [{ id, version: versionOf(doc) }];
+        return id === undefined ? [] : [{ id, version: versionOf(doc), ...versionDetails(fields(doc)) }];
       });
     },
     async readDocuments(ids: string[]): Promise<unknown[]> {
@@ -221,6 +224,24 @@ export interface BlogCounts {
   redirects: number;
 }
 
+/** A published post beyond the listed ones: not processed until someone asks for it (blog.ts). */
+export interface ArchivedEntry {
+  /** The document id, which is the post's slug. */
+  id: string;
+  version: string;
+  /** The content date (contentModified), when the version list gave publishedAt. */
+  contentDate?: string;
+  /** A canonical URL elsewhere, when the document names one. */
+  canonicalUrl?: string;
+}
+
+/** A post beyond the listed ones, read, validated and sanitized on demand. */
+export interface ArchivedPost {
+  version: string;
+  post: BlogPost;
+  assets: AssetRef[];
+}
+
 export interface BlogData {
   source: BlogSource;
   /** Cosmos DB container the posts came from, or "fixtures". */
@@ -235,6 +256,8 @@ export interface BlogData {
   redirectsBySlug: ReadonlyMap<string, BlogRedirect>;
   /** Every asset of every rendered post, by site path (/blog-media/<slug>/<file>). */
   assets: ReadonlyMap<string, AssetRef>;
+  /** Published posts beyond the newest maxPosts, by slug: they render on demand. */
+  archive: ReadonlyMap<string, ArchivedEntry>;
   counts: BlogCounts;
   /** Processed documents by id; the next load reuses those whose version did not change. */
   documents: ReadonlyMap<string, LoadedDocument>;
@@ -267,10 +290,15 @@ function reportProcessed(result: ProcessedDocument, log: Logger): void {
   for (const error of result.errors) log.error(`contract violation, not rendered: ${error}`);
 }
 
-/** Loads the blog from `source`, reusing the unchanged documents of `previous`. */
+/**
+ * Loads the blog from `source`, reusing the unchanged documents of `previous`. Every renderable
+ * document is listed (ids and versions only); the newest maxPosts are read and processed, and the
+ * rest are kept as the archive, read one at a time when a page asks for one (readArchivedPost).
+ */
 export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
   const { source, now, previous, log } = options;
-  const listed = await source.listRenderable(now, options.maxPosts);
+  const everything = await source.listRenderable(now, 0);
+  const listed = options.maxPosts > 0 ? everything.slice(0, options.maxPosts) : everything;
   const known = previous?.documents ?? new Map<string, LoadedDocument>();
   const toRead = [...new Set(listed.filter((entry) => known.get(entry.id)?.version !== entry.version).map((entry) => entry.id))];
   const [fetched, redirectDocuments] = await Promise.all([
@@ -336,20 +364,35 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
   }
   posts.sort(compareNewestFirst);
 
+  // The published posts beyond the list: their ids, versions and sitemap dates.
+  const archive = new Map<string, ArchivedEntry>();
+  for (const entry of everything.slice(listed.length)) {
+    if (postsBySlug.has(entry.id) || archive.has(entry.id)) continue;
+    archive.set(entry.id, {
+      id: entry.id,
+      version: entry.version,
+      ...(entry.publishedAt
+        ? { contentDate: contentModified({ publishedAt: entry.publishedAt, corrections: entry.corrections }) }
+        : {}),
+      ...(entry.canonicalUrl ? { canonicalUrl: entry.canonicalUrl } : {}),
+    });
+  }
+
   // Redirect stubs: few and small, validated on every load; problems are logged once.
   const problems: string[] = [];
   const { stubs, errors } = validateRedirectStubs(redirectDocuments);
   problems.push(...errors.map((error) => `error: ${error}`));
   const stubSlugs = new Set<string>();
   const usable = stubs.filter((stub) => {
-    if (postsBySlug.has(stub.slug) || stubSlugs.has(stub.slug)) {
+    if (postsBySlug.has(stub.slug) || archive.has(stub.slug) || stubSlugs.has(stub.slug)) {
       problems.push(`error: slug ${JSON.stringify(stub.slug)} is used by more than one document; the redirect is ignored`);
       return false;
     }
     stubSlugs.add(stub.slug);
     return true;
   });
-  const resolved = resolveRedirects(usable, new Set(postsBySlug.keys()));
+  // A stub may point at a listed post or at one in the archive (it renders on demand).
+  const resolved = resolveRedirects(usable, new Set([...postsBySlug.keys(), ...archive.keys()]));
   problems.push(...resolved.notices.map((notice) => `info: ${notice}`));
   counts.redirects = resolved.redirects.length;
   counts.skipped += resolved.skipped;
@@ -389,6 +432,7 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
       redirects: resolved.redirects,
       redirectsBySlug,
       assets,
+      archive,
       counts,
       documents,
       reported,
@@ -396,6 +440,24 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
     read: toRead.length,
     changed,
   };
+}
+
+/**
+ * One post of the archive, read, validated and sanitized like a listed one; null when the document
+ * is gone or does not render (contract violation, unpublished meanwhile). Problems are logged.
+ */
+export async function readArchivedPost(
+  source: DocumentSource,
+  entry: ArchivedEntry,
+  now: Date,
+  log: Logger
+): Promise<ArchivedPost | null> {
+  const [doc] = await source.readDocuments([entry.id]);
+  if (doc === undefined || idOf(doc) !== entry.id) return null;
+  const result = processDocument(doc, now);
+  reportProcessed(result, log);
+  if (!result.post || (result.outcome !== "v2" && result.outcome !== "legacy")) return null;
+  return { version: versionOf(doc), post: result.post, assets: result.assets };
 }
 
 /** Where the configured blog comes from: documents and media. */

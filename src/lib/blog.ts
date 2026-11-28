@@ -9,12 +9,15 @@
  * - one load at a time, shared by concurrent requests;
  * - a failed load keeps the last good data (logged, retried after 15 s); with no good data yet the
  *   error reaches the page (HTTP 500), never an empty blog;
- * - invalidateBlogData() (POST /_bw/revalidate, after a publish) makes the next request reload.
+ * - invalidateBlogData() (POST /_bw/revalidate, after a publish) makes the next request reload;
+ * - BLOG_MAX_POSTS caps the lists, not the site: a published post beyond the newest ones (the
+ *   archive) is read, validated and sanitized when someone asks for its page or media, and the
+ *   last ARCHIVE_CACHE_SIZE of those stay in memory.
  *
  * Never used while `next build` prerenders: every route that reads the blog renders on request.
  */
-import { openBlogBackend, readBlogConfig, loadBlogData } from "./blog-sync.ts";
-import type { BlogBackend, BlogConfig, BlogData, Logger } from "./blog-sync.ts";
+import { openBlogBackend, readArchivedPost, readBlogConfig, loadBlogData } from "./blog-sync.ts";
+import type { ArchivedEntry, ArchivedPost, BlogBackend, BlogConfig, BlogData, Logger } from "./blog-sync.ts";
 import type { BlobReader } from "./blog-assets.ts";
 import type { AssetRef } from "./blog-normalize.ts";
 import type { BlogPost, BlogPostMeta, BlogRedirect } from "./blog-types.ts";
@@ -26,6 +29,8 @@ export type { BlogData } from "./blog-sync.ts";
 
 export const BLOG_CACHE_TTL_MS = 60_000;
 const RETRY_AFTER_FAILURE_MS = 15_000;
+/** Archived posts kept processed in memory, most recently used first (the container has 0.5 GiB). */
+const ARCHIVE_CACHE_SIZE = 32;
 
 const log: Logger = {
   info: (message) => console.log(`[blog] ${message}`),
@@ -125,11 +130,44 @@ export async function getAllPosts(): Promise<BlogPostMeta[]> {
   return (await getBlogData()).posts;
 }
 
-export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  return (await getBlogData()).postsBySlug.get(slug) ?? null;
+/** Archived posts read so far, by slug, with the version they were read for (least recently used first). */
+function archiveCache(): Map<string, { version: string; value: Promise<ArchivedPost | null> }> {
+  return processSingleton("blog-archive-cache", () => new Map());
 }
 
-/** Redirect stubs whose target is a rendered post (renamed slugs). */
+/** A post of the archive, read once per version and shared by concurrent requests. */
+async function archivedPost(data: BlogData, slug: string): Promise<ArchivedPost | null> {
+  const entry = data.archive.get(slug);
+  if (!entry) return null;
+  const cache = archiveCache();
+  const hit = cache.get(slug);
+  if (hit && hit.version === entry.version) {
+    cache.delete(slug);
+    cache.set(slug, hit);
+    return hit.value;
+  }
+  const value = readArchivedPost(runtime().backend.documents, entry, new Date(), log);
+  // A failed read is not kept: the next request tries again.
+  value.catch(() => {
+    if (cache.get(slug)?.value === value) cache.delete(slug);
+  });
+  cache.set(slug, { version: entry.version, value });
+  while (cache.size > ARCHIVE_CACHE_SIZE) cache.delete(cache.keys().next().value as string);
+  return value;
+}
+
+/** A rendered post: one of the listed posts, or one from the archive, read on demand. */
+export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
+  const data = await getBlogData();
+  return data.postsBySlug.get(slug) ?? (await archivedPost(data, slug))?.post ?? null;
+}
+
+/** The published posts beyond the listed ones (the sitemap lists them too). */
+export async function getArchivedPosts(): Promise<ArchivedEntry[]> {
+  return [...(await getBlogData()).archive.values()];
+}
+
+/** Redirect stubs whose target is a rendered post, listed or archived (renamed slugs). */
 export async function getRedirects(): Promise<BlogRedirect[]> {
   return (await getBlogData()).redirects;
 }
@@ -140,7 +178,13 @@ export async function getRedirect(slug: string): Promise<BlogRedirect | null> {
 
 /** The asset of a rendered post served at this site path (/blog-media/<slug>/<file>), if any. */
 export async function getMediaAsset(sitePath: string): Promise<AssetRef | null> {
-  return (await getBlogData()).assets.get(sitePath) ?? null;
+  const data = await getBlogData();
+  const asset = data.assets.get(sitePath);
+  if (asset) return asset;
+  // An archived post's media: the slug is the path's first segment.
+  const slug = /^\/blog-media\/([^/]+)\/[^/]+$/u.exec(sitePath)?.[1];
+  if (!slug || !data.archive.has(slug)) return null;
+  return (await archivedPost(data, slug))?.assets.find((item) => item.path === sitePath) ?? null;
 }
 
 /** Reads post media: the private Blob container (or the fixture blobs). */

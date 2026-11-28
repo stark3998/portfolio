@@ -64,7 +64,8 @@ export const RENDERABLE_FILTER =
 export const REDIRECT_QUERY = "SELECT * FROM c WHERE c.status = 'redirect'";
 
 /**
- * Ids and versions of the renderable documents, newest first, at most `maxPosts` (0 = all).
+ * Ids and versions of the renderable documents, newest first, at most `maxPosts` (0 = all), with the
+ * fields the sitemap needs for a post that is not processed (publishedAt, corrections, canonicalUrl).
  * ORDER BY on one path is served by the container's default range index.
  */
 export function renderableVersionsQuery(now: Date, maxPosts: number): SqlQuerySpec {
@@ -72,7 +73,9 @@ export function renderableVersionsQuery(now: Date, maxPosts: number): SqlQuerySp
   if (maxPosts > 0) parameters.push({ name: "@max", value: maxPosts });
   const top = maxPosts > 0 ? "TOP @max " : "";
   return {
-    query: `SELECT ${top}c.id, c._etag FROM c WHERE ${RENDERABLE_FILTER} ORDER BY c.publishedAt DESC`,
+    query:
+      `SELECT ${top}c.id, c._etag, c.publishedAt, c.corrections, c.canonicalUrl FROM c ` +
+      `WHERE ${RENDERABLE_FILTER} ORDER BY c.publishedAt DESC`,
     parameters,
   };
 }
@@ -83,6 +86,8 @@ export function documentsByIdQuery(ids: string[]): SqlQuerySpec {
 }
 
 const PAGE_SIZE = 100;
+/** The id list is small rows: fewer, larger pages. */
+const VERSION_PAGE_SIZE = 1000;
 const IDS_PER_QUERY = 100;
 /** Upper bound for one query, all pages and retries included. */
 const QUERY_TIMEOUT_MS = 20_000;
@@ -90,10 +95,10 @@ const QUERY_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
 /** Runs a query to the end, page by page. */
-export async function queryAll<T = unknown>(container: Container, query: SqlQuerySpec): Promise<T[]> {
+export async function queryAll<T = unknown>(container: Container, query: SqlQuerySpec, pageSize = PAGE_SIZE): Promise<T[]> {
   const results: T[] = [];
   const iterator = container.items.query<T>(query, {
-    maxItemCount: PAGE_SIZE,
+    maxItemCount: pageSize,
     abortSignal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
   });
   for await (const page of iterator.getAsyncIterator()) {
@@ -146,6 +151,24 @@ function cosmosContainer(settings: CosmosSettings, aadCredentials: TokenCredenti
 interface VersionRow {
   id?: unknown;
   _etag?: unknown;
+  publishedAt?: unknown;
+  corrections?: unknown;
+  canonicalUrl?: unknown;
+}
+
+/** The sitemap fields of a version row, where they have the shape the contract gives them. */
+export function versionDetails(row: VersionRow): Pick<DocumentVersion, "publishedAt" | "corrections" | "canonicalUrl"> {
+  const corrections = Array.isArray(row.corrections)
+    ? row.corrections.flatMap((item: unknown) => {
+        const date = typeof item === "object" && item !== null ? (item as { date?: unknown }).date : undefined;
+        return typeof date === "string" ? [{ date }] : [];
+      })
+    : undefined;
+  return {
+    ...(typeof row.publishedAt === "string" ? { publishedAt: row.publishedAt } : {}),
+    ...(corrections && corrections.length > 0 ? { corrections } : {}),
+    ...(typeof row.canonicalUrl === "string" ? { canonicalUrl: row.canonicalUrl } : {}),
+  };
 }
 
 /** The documents of a Cosmos DB container (published-blogs), read with Entra ID. */
@@ -154,9 +177,9 @@ export function cosmosDocumentSource(
   credential: TokenCredential = getCredential()
 ): DocumentSource {
   const container = cosmosContainer(settings, credential);
-  const run = async <T>(query: SqlQuerySpec): Promise<T[]> => {
+  const run = async <T>(query: SqlQuerySpec, pageSize?: number): Promise<T[]> => {
     try {
-      return await queryAll<T>(container, query);
+      return await queryAll<T>(container, query, pageSize);
     } catch (error) {
       throw new Error(describeCosmosError(error, settings), { cause: error });
     }
@@ -164,9 +187,11 @@ export function cosmosDocumentSource(
   return {
     description: `Cosmos DB ${settings.database}/${settings.container}`,
     async listRenderable(now: Date, maxPosts: number): Promise<DocumentVersion[]> {
-      const rows = await run<VersionRow>(renderableVersionsQuery(now, maxPosts));
+      const rows = await run<VersionRow>(renderableVersionsQuery(now, maxPosts), VERSION_PAGE_SIZE);
       return rows.flatMap((row) =>
-        typeof row.id === "string" && typeof row._etag === "string" ? [{ id: row.id, version: row._etag }] : []
+        typeof row.id === "string" && typeof row._etag === "string"
+          ? [{ id: row.id, version: row._etag, ...versionDetails(row) }]
+          : []
       );
     },
     async readDocuments(ids: string[]): Promise<unknown[]> {

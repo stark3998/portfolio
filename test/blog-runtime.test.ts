@@ -9,7 +9,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { contentModified, processDocuments } from "../src/lib/blog-normalize.ts";
-import { BlogDataError, fixtureDocumentSource, loadBlogData } from "../src/lib/blog-sync.ts";
+import { BlogDataError, fixtureDocumentSource, loadBlogData, readArchivedPost } from "../src/lib/blog-sync.ts";
 import type { BlogData, LoadOptions } from "../src/lib/blog-sync.ts";
 import type { DocumentSource } from "../src/lib/blog-types.ts";
 import { publishedMarker, PUBLISHED_MARKER_NAME } from "../src/lib/published-marker.ts";
@@ -92,10 +92,47 @@ describe("loading the blog", () => {
     assert.deepEqual(data.redirects, processed.redirects);
   });
 
-  test("BLOG_MAX_POSTS keeps the newest posts", async () => {
+  test("BLOG_MAX_POSTS keeps the newest posts in the lists; the rest stay published, in the archive", async () => {
     const { log } = recorder();
-    const { data } = await loadBlogData({ ...options(fixtureDocumentSource(fixturesDir), log), maxPosts: 1 });
+    const source = fixtureDocumentSource(fixturesDir);
+    const { data, read } = await loadBlogData({ ...options(source, log), maxPosts: 1 });
     assert.deepEqual(data.posts.map((post) => post.slug), ["code-blocks-callouts-and-tables"]);
+    assert.equal(read, 1, "only the listed post is read and processed");
+    assert.deepEqual([...data.archive.keys()], ["least-privilege-tool-calls-for-ai-agents", "legacy-azure-policy-notes"]);
+    // The sitemap's date for an archived post is its content date: here, the day of its correction.
+    assert.equal(data.archive.get("least-privilege-tool-calls-for-ai-agents")?.contentDate, "2026-11-24T00:00:00Z");
+    // A renamed slug whose target is archived still redirects (the target renders on demand).
+    assert.deepEqual(data.redirects.map((redirect) => [redirect.slug, redirect.redirectTo]), [
+      ["agent-least-privilege-field-guide", "least-privilege-tool-calls-for-ai-agents"],
+    ]);
+  });
+
+  test("an archived post is read, validated and sanitized on demand, with its media", async () => {
+    const { log } = recorder();
+    const source = fixtureDocumentSource(fixturesDir);
+    const { data } = await loadBlogData({ ...options(source, log), maxPosts: 1 });
+    const entry = data.archive.get("least-privilege-tool-calls-for-ai-agents");
+    assert.ok(entry);
+    const archived = await readArchivedPost(source, entry, NOW, log);
+    assert.equal(archived?.post.slug, "least-privilege-tool-calls-for-ai-agents");
+    assert.equal(archived?.post.updatedAt, "2026-11-24T00:00:00Z");
+    assert.ok(archived?.assets.some((asset) => asset.path.startsWith("/blog-media/least-privilege-tool-calls-for-ai-agents/")));
+    assert.doesNotMatch(archived?.post.htmlContent ?? "", /<script/iu);
+    // Gone since the list was taken: nothing renders.
+    assert.equal(await readArchivedPost(source, { id: "not-a-post", version: "x" }, NOW, log), null);
+  });
+
+  test("an archived document that violates the contract does not render", async () => {
+    const memory = memorySource(v2Ids.map(byId));
+    const { log, lines } = recorder();
+    const { data } = await loadBlogData(options(memory.source, log, undefined, { maxPosts: 1 }));
+    const broken = byId("least-privilege-tool-calls-for-ai-agents");
+    broken.title = 42;
+    memory.write(broken);
+    const entry = data.archive.get("least-privilege-tool-calls-for-ai-agents");
+    assert.ok(entry);
+    assert.equal(await readArchivedPost(memory.source, entry, NOW, log), null);
+    assert.ok(lines.some((line) => line.level === "error" && line.message.includes("contract violation")));
   });
 
   test("a second load reads only the documents whose version changed", async () => {
@@ -219,16 +256,13 @@ describe("the content date", () => {
   test("is the newest of publishedAt and the corrections, never the document's last write", () => {
     assert.equal(contentModified({ publishedAt: "2026-11-20T15:00:00Z" }), "2026-11-20T15:00:00Z");
     assert.equal(
-      contentModified({ publishedAt: "2026-11-20T15:00:00Z", corrections: [{ date: "2026-11-20", note: "same day" }] }),
+      contentModified({ publishedAt: "2026-11-20T15:00:00Z", corrections: [{ date: "2026-11-20" }] }),
       "2026-11-20T15:00:00Z",
     );
     assert.equal(
       contentModified({
         publishedAt: "2026-11-20T15:00:00Z",
-        corrections: [
-          { date: "2026-11-22", note: "a" },
-          { date: "2026-11-24", note: "b" },
-        ],
+        corrections: [{ date: "2026-11-22" }, { date: "2026-11-24" }],
       }),
       "2026-11-24T00:00:00Z",
     );

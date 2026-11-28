@@ -106,16 +106,26 @@ export interface BlogRedirect {
   updatedAt: string;
 }
 
-/** A renderable document's id and version (Cosmos DB _etag; a content hash for fixtures). */
+/**
+ * A renderable document's id and version (Cosmos DB _etag; a content hash for fixtures), and the
+ * few fields the sitemap needs for a post beyond the listed ones (read without processing it).
+ */
 export interface DocumentVersion {
   id: string;
   version: string;
+  publishedAt?: string;
+  corrections?: readonly { date: string }[];
+  canonicalUrl?: string;
 }
 
 /** Where published-blogs documents come from: Cosmos DB (cosmos.ts) or the committed fixtures. */
 export interface DocumentSource {
   description: string;
-  /** Renderable documents (published, publishedAt <= now), newest first, at most maxPosts (0 = all). */
+  /**
+   * Renderable documents (published, publishedAt <= now), newest first, at most maxPosts (0 = all).
+   * The loader asks for all of them: it processes the newest BLOG_MAX_POSTS and keeps the rest's ids
+   * and versions, rendering one on demand when it is asked for (blog.ts).
+   */
   listRenderable(now: Date, maxPosts: number): Promise<DocumentVersion[]>;
   /** Whole documents for these ids, in any order; ids that no longer exist are left out. */
   readDocuments(ids: string[]): Promise<unknown[]>;

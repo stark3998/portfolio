@@ -160,9 +160,11 @@ function sameHeadings(toc: TocEntry[], headings: TocEntry[]): boolean {
  * every write (a re-render, a redirect, a pillar fix): a bulk write would stamp every post
  * "Updated" and move every lastmod with no change a reader could see.
  */
-export function contentModified(
-  doc: Pick<V2Document, "contentModifiedAt" | "corrections"> & { publishedAt: string },
-): string {
+export function contentModified(doc: {
+  publishedAt: string;
+  contentModifiedAt?: string;
+  corrections?: readonly { date: string }[];
+}): string {
   if (doc.contentModifiedAt && doc.contentModifiedAt >= doc.publishedAt) return doc.contentModifiedAt;
   let latest = doc.publishedAt;
   for (const correction of doc.corrections ?? []) {

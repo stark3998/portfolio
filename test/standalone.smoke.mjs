@@ -364,3 +364,63 @@ describe("standalone server (fixtures)", () => {
     assert.equal(publishedMarker(after.text), STORED_UPDATED_AT);
   });
 });
+
+describe("standalone server with BLOG_MAX_POSTS=1 (a list cap, not a site cap)", () => {
+  let capped;
+  let cappedBase;
+  let cappedOutput = "";
+
+  before(async () => {
+    const port = await freePort();
+    cappedBase = `http://127.0.0.1:${port}`;
+    capped = spawn(process.execPath, ["start.mjs"], {
+      cwd: root,
+      env: {
+        ...process.env,
+        BLOG_SOURCE: "fixtures",
+        BLOG_FIXTURES_DIR: path.join(root, "test", "fixtures", "blog"),
+        BLOG_MAX_POSTS: "1",
+        PORTFOLIO_BIND: "127.0.0.1",
+        PORT: String(port),
+        PORTFOLIO_WARMUP: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    capped.stdout.on("data", (chunk) => (cappedOutput += chunk));
+    capped.stderr.on("data", (chunk) => (cappedOutput += chunk));
+    const deadline = Date.now() + 30_000;
+    for (;;) {
+      try {
+        if ((await fetch(`${cappedBase}/_bw/health`)).ok) return;
+      } catch {
+        // not listening yet
+      }
+      if (capped.exitCode !== null || Date.now() > deadline) throw new Error(`the capped server did not start:\n${cappedOutput}`);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  });
+
+  after(() => {
+    capped?.kill("SIGTERM");
+  });
+
+  const fetchCapped = async (pathname) => {
+    const response = await fetch(`${cappedBase}${pathname}`, { redirect: "manual" });
+    return { response, text: await response.text() };
+  };
+
+  test("a post beyond the list still renders, with its media, its redirect and its sitemap entry", async () => {
+    const blog = await fetchCapped("/blog");
+    assert.ok(!blog.text.includes(`href="/blog/${POST}"`), "the capped list leaves it out");
+    const article = await fetchCapped(`/blog/${POST}`);
+    assert.equal(article.response.status, 200);
+    assert.equal(publishedMarker(article.text), STORED_UPDATED_AT);
+    const media = await fetchCapped(`/blog-media/${POST}/hero-de938de3de85.svg`);
+    assert.equal(media.response.status, 200);
+    const renamed = await fetchCapped("/blog/agent-least-privilege-field-guide");
+    assert.equal(renamed.response.status, 308);
+    const sitemap = await fetchCapped("/sitemap.xml");
+    assert.ok(sitemap.text.includes(`/blog/${POST}</loc>`));
+    assert.equal((await fetchCapped("/blog/withdrawn-post")).response.status, 404);
+  });
+});
