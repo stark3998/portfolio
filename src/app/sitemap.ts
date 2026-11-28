@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
-import { getAllItems } from "@/lib/content";
+import { getAllItems, isAIItem } from "@/lib/content";
 import { getAllPosts } from "@/lib/blog";
+import { EDITORIAL_UPDATED } from "@/lib/editorial";
 import { igniteHubUpdated } from "@/lib/ignite2026";
 import { IGNITE_PATH, TOPIC_IDS, postsInTopic } from "@/lib/topics";
 
@@ -15,23 +16,33 @@ function newest(posts: { publishedAt: string; updatedAt?: string }[]): Date | un
   return times.length > 0 ? new Date(Math.max(...times)) : undefined;
 }
 
+/**
+ * Every page, dated only when the date is true: a listing by its newest entry, a hub by its newest
+ * post (or tracker change), a post by its last update, the editorial standards by their own date.
+ * Pages with no date to vouch for (the work, about, contact, Frontier Threat Defense) carry no
+ * lastmod rather than the time of the request, which search engines learn to ignore.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
   const [items, posts] = await Promise.all([getAllItems(), getAllPosts()]);
-  const now = new Date();
+  const latest = newest(items);
 
   const staticPages: Entry[] = (
     [
-      { url: "", changeFrequency: "weekly", priority: 1 },
+      { url: "", changeFrequency: "weekly", priority: 1, lastModified: latest },
       { url: "/work", changeFrequency: "monthly", priority: 0.9 },
-      { url: "/blog", changeFrequency: "weekly", priority: 0.9 },
+      { url: "/blog", changeFrequency: "weekly", priority: 0.9, lastModified: latest },
       { url: "/about", changeFrequency: "monthly", priority: 0.8 },
-      { url: "/editorial", changeFrequency: "yearly", priority: 0.4 },
+      { url: "/editorial", changeFrequency: "yearly", priority: 0.4, lastModified: new Date(`${EDITORIAL_UPDATED}T00:00:00Z`) },
       { url: "/frontier-threat-defense", changeFrequency: "monthly", priority: 0.8 },
-      { url: "/ai", changeFrequency: "weekly", priority: 0.7 },
+      { url: "/ai", changeFrequency: "weekly", priority: 0.7, lastModified: newest(items.filter(isAIItem)) },
       { url: "/contact", changeFrequency: "monthly", priority: 0.6 },
-    ] as const
-  ).map((page) => ({ ...page, url: `${baseUrl}${page.url}`, lastModified: now }));
+    ] satisfies (Omit<Entry, "lastModified"> & { lastModified?: Date })[]
+  ).map(({ lastModified, ...page }) => ({
+    ...page,
+    url: `${baseUrl}${page.url}`,
+    ...(lastModified ? { lastModified } : {}),
+  }));
 
   // The topic hubs change when a post in them does; the Ignite 2026 hub also when its tracker does.
   const hubs: Entry[] = [
@@ -41,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${hub.path}`,
     changeFrequency: "weekly" as const,
     priority: 0.8,
-    lastModified: hub.updated ?? now,
+    ...(hub.updated ? { lastModified: hub.updated } : {}),
   }));
 
   // Posts (Cosmos DB) and repo artifacts.

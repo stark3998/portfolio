@@ -49,6 +49,8 @@ export const metadata: Metadata = {
     creator: X_HANDLE,
     images: [OG_IMAGE.url],
   },
+  // Large image previews in search and Discover. Pages that set their own robots (noindex) replace this.
+  robots: { index: true, follow: true, "max-image-preview": "large" },
   formatDetection: { telephone: false },
   ...(googleVerification || bingVerification
     ? {

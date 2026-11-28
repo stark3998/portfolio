@@ -89,6 +89,61 @@ describe("page schemas", () => {
     assert.equal((list.itemListElement as Node[])[0].url, `${SITE_URL}/blog/a-post`);
   });
 
+  test("the person's page is /about, wherever the Person appears", () => {
+    const graph = getSiteGraph() as { "@graph": Node[] };
+    const person = graph["@graph"].find((node) => node["@type"] === "Person") as Node;
+    assert.equal(person.url, `${SITE_URL}/about`);
+    const article = getArticleSchema({ baseUrl: SITE_URL, slug: "a", title: "A", description: "D", datePublished: "2026-11-20T15:00:00Z" });
+    assert.equal((article.author as Node).url, `${SITE_URL}/about`);
+    assert.equal((article.author as Node)["@id"], personId());
+  });
+
+  test("a post names its illustration first, its hub, its sources' publishers and dates, and its corrections", () => {
+    const article = getArticleSchema({
+      baseUrl: SITE_URL,
+      slug: "a-post",
+      title: "A post",
+      description: "D",
+      datePublished: "2026-11-20T15:00:00Z",
+      dateModified: "2026-11-24T09:30:00Z",
+      imageUrl: `${SITE_URL}/blog-media/a-post/og-0123456789ab.png`,
+      hero: { url: "/blog-media/a-post/hero-0123456789ab.webp", width: 1536, height: 1024 },
+      citations: [
+        { title: "Agent ID", url: "https://learn.microsoft.com/en-us/entra/agent-id/", publisher: "Microsoft", date: "2026-11" },
+        { title: "Notes", url: "https://example.com/notes" },
+      ],
+      corrections: [{ date: "2026-11-24", note: "Clarified the token lifetime." }],
+      hubPath: "/topics/identity",
+    });
+    assert.equal(article["@id"], `${SITE_URL}/blog/a-post#article`);
+    const hero = { "@type": "ImageObject", url: `${SITE_URL}/blog-media/a-post/hero-0123456789ab.webp`, width: 1536, height: 1024 };
+    assert.deepEqual(article.image, [hero, `${SITE_URL}/blog-media/a-post/og-0123456789ab.png`]);
+    assert.deepEqual((article.mainEntityOfPage as Node).primaryImageOfPage, hero);
+    assert.deepEqual(article.isPartOf, [{ "@id": websiteId() }, { "@id": `${SITE_URL}/topics/identity#collection` }]);
+    assert.deepEqual(article.citation, [
+      {
+        "@type": "CreativeWork",
+        name: "Agent ID",
+        url: "https://learn.microsoft.com/en-us/entra/agent-id/",
+        publisher: { "@type": "Organization", name: "Microsoft" },
+        datePublished: "2026-11",
+      },
+      { "@type": "CreativeWork", name: "Notes", url: "https://example.com/notes" },
+    ]);
+    assert.deepEqual(article.correction, [
+      { "@type": "CorrectionComment", text: "Clarified the token lifetime.", datePublished: "2026-11-24" },
+    ]);
+    assert.equal(article.publishingPrinciples, `${SITE_URL}/editorial`);
+  });
+
+  test("a post without a hero, hub or corrections keeps the social card and the site alone", () => {
+    const article = getArticleSchema({ baseUrl: SITE_URL, slug: "b", title: "B", description: "D", datePublished: "2026-11-20T15:00:00Z" });
+    assert.equal(article.image, `${SITE_URL}/og-image.png`);
+    assert.deepEqual(article.isPartOf, { "@id": websiteId() });
+    assert.equal(article.correction, undefined);
+    assert.equal((article.mainEntityOfPage as Node).primaryImageOfPage, undefined);
+  });
+
   test("posts stay BlogPosting (the type Google's Article rich results name)", () => {
     const article = getArticleSchema({
       baseUrl: SITE_URL,

@@ -184,6 +184,11 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /Part 2 of 4 in Agent identity in practice/u);
     assert.match(text, /Follow on LinkedIn/u);
     assert.match(text, /href="\/about"/u);
+    // Structured data: the dated correction, the author's page, the hub the post belongs to.
+    assert.match(text, /"correction":\[\{"@type":"CorrectionComment","text":"Clarified that write operations get tokens shorter than five minutes\.","datePublished":"2026-11-24"\}\]/u);
+    assert.match(text, /"author":\{"@type":"Person","@id":"[^"]+\/#person","name":"Jatin Madan","url":"[^"]+\/about"\}/u);
+    assert.match(text, /"isPartOf":\[\{"@id":"[^"]+\/#website"\},\{"@id":"[^"]+\/topics\/agents#collection"\}\]/u);
+    assert.match(text, /"primaryImageOfPage":\{"@type":"ImageObject","url":"[^"]+\/blog-media\/least-privilege-tool-calls-for-ai-agents\/hero-de938de3de85\.svg"/u);
     // Answer first: the post's summary in a box under the title, with its count of sources.
     assert.match(text, /<section aria-labelledby="summary-title" class="summary-box[^"]*"><h2 id="summary-title">In short<\/h2><p class="summary-text">How to give an agent exactly the access/u);
     assert.match(text, /<a href="#references" class="link text-ink">6 sources<\/a>/u);
@@ -248,6 +253,18 @@ describe("standalone server (fixtures)", () => {
     const feed = await get("/blog/rss.xml");
     assert.equal(feed.response.status, 200);
     assert.ok(feed.text.includes(`/blog/${POST}</link>`));
+  });
+
+  test("the sitemap dates only what it can vouch for; pages invite large image previews", async () => {
+    const { text } = await get("/sitemap.xml");
+    const entry = (pathname) => text.match(new RegExp(`<url>\\s*<loc>[^<]*${pathname}</loc>[\\s\\S]*?</url>`, "u"))?.[0] ?? "";
+    assert.doesNotMatch(entry("/about"), /<lastmod>/u);
+    assert.doesNotMatch(entry("/contact"), /<lastmod>/u);
+    assert.match(entry("/blog"), /<lastmod>2026-11-2\d/u);
+    assert.match(entry("/editorial"), /<lastmod>2026-11-28/u);
+    assert.match(entry(`/blog/${POST}`), /<lastmod>2026-11-24T09:30:00/u);
+    const home = (await get("/")).text;
+    assert.match(home, /<meta name="robots" content="index, follow, max-image-preview:large"/u);
   });
 
   test("the feeds carry whole articles, a channel image, and one feed per topic", async () => {

@@ -32,9 +32,17 @@ export function websiteId(baseUrl: string = SITE_URL): string {
   return `${baseUrl}/#website`;
 }
 
+/**
+ * The page that identifies the person: /about (Google's Article documentation asks for author.url
+ * to be "a web page that uniquely identifies the author").
+ */
+export function personUrl(baseUrl: string = SITE_URL): string {
+  return `${baseUrl}/about`;
+}
+
 /** A reference to the site's Person, with enough inline data to stand on its own. */
 function personRef(baseUrl: string) {
-  return { "@type": "Person", "@id": personId(baseUrl), name: PERSON_NAME, url: `${baseUrl}/` };
+  return { "@type": "Person", "@id": personId(baseUrl), name: PERSON_NAME, url: personUrl(baseUrl) };
 }
 
 /**
@@ -63,7 +71,7 @@ export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `
     name: PERSON_NAME,
     givenName: "Jatin",
     familyName: "Madan",
-    url: `${baseUrl}/`,
+    url: personUrl(baseUrl),
     image: imageUrl,
     description: PERSON_DESCRIPTION,
     jobTitle: [...JOB_TITLES],
@@ -164,6 +172,13 @@ export function getWebPageSchema(input: { baseUrl?: string; path: string; name: 
   };
 }
 
+export interface ArticleImage {
+  /** Site-relative or absolute. */
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface ArticleSchemaInput {
   baseUrl: string;
   slug: string;
@@ -174,12 +189,23 @@ export interface ArticleSchemaInput {
   author?: string;
   /** Absolute URL of the post's Open Graph image. */
   imageUrl?: string;
+  /** The post's hero illustration, when it has a real one (not its title card). */
+  hero?: ArticleImage;
   keywords?: string[];
   wordCount?: number;
   section?: string;
   /** The post's canonical URL when it is not its own page. */
   canonicalUrl?: string;
-  citations?: Array<{ title: string; url: string }>;
+  citations?: Array<{ title: string; url: string; publisher?: string; date?: string }>;
+  /** Dated correction notes (YYYY-MM-DD), oldest first. */
+  corrections?: Array<{ date: string; note: string }>;
+  /** The path of the topic hub the post is filed under: /topics/<pillar>. */
+  hubPath?: string;
+}
+
+/** The @id of a post's BlogPosting node. */
+export function articleId(baseUrl: string, slug: string): string {
+  return `${baseUrl}/blog/${slug}#article`;
 }
 
 export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
@@ -190,15 +216,28 @@ export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
     "@type": "CreativeWork",
     name: citation.title,
     url: absolute(citation.url),
+    ...(citation.publisher ? { publisher: { "@type": "Organization", name: citation.publisher } } : {}),
+    ...(citation.date ? { datePublished: citation.date } : {}),
   }));
+  const corrections = (input.corrections ?? []).map((correction) => ({
+    "@type": "CorrectionComment",
+    text: correction.note,
+    datePublished: correction.date,
+  }));
+  const hero = input.hero
+    ? { "@type": "ImageObject", url: absolute(input.hero.url), width: input.hero.width, height: input.hero.height }
+    : undefined;
+  const card = input.imageUrl || `${baseUrl}/og-image.png`;
   const author =
     !input.author || input.author === PERSON_NAME ? personRef(baseUrl) : { "@type": "Person", name: input.author };
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": articleId(baseUrl, slug),
     headline: input.title,
     description: input.description,
-    image: input.imageUrl || `${baseUrl}/og-image.png`,
+    // The illustration first: Google prefers images without text, and the social card is text.
+    image: hero ? [hero, card] : card,
     datePublished: new Date(input.datePublished).toISOString(),
     ...(input.dateModified ? { dateModified: new Date(input.dateModified).toISOString() } : {}),
     ...(input.keywords?.length ? { keywords: input.keywords.join(", ") } : {}),
@@ -206,13 +245,18 @@ export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
     ...(input.section ? { articleSection: input.section } : {}),
     ...(input.canonicalUrl && input.canonicalUrl !== pageUrl ? { url: input.canonicalUrl } : {}),
     ...(citations.length ? { citation: citations } : {}),
+    ...(corrections.length ? { correction: corrections } : {}),
     inLanguage: "en-US",
     author,
     publisher: personRef(baseUrl),
-    isPartOf: { "@id": websiteId(baseUrl) },
+    publishingPrinciples: editorialUrl(baseUrl),
+    isPartOf: input.hubPath
+      ? [{ "@id": websiteId(baseUrl) }, { "@id": `${baseUrl}${input.hubPath}#collection` }]
+      : { "@id": websiteId(baseUrl) },
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": pageUrl,
+      ...(hero ? { primaryImageOfPage: hero } : {}),
     },
   };
 }

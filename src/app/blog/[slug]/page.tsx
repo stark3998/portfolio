@@ -18,7 +18,7 @@ import {
 import { prepareArticleHtml } from "@/lib/article-html";
 import { EDITORIAL_PATH, reportErrorHref } from "@/lib/editorial";
 import type { ArticleParts } from "@/lib/references";
-import { primaryTopic } from "@/lib/topics";
+import { IGNITE_PATH, isIgnite2026, primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 import { JsonLd } from "@/components/JsonLd";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -137,11 +137,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     imageUrl: openGraphImage(post).url,
+    hero,
     keywords: post.tags,
     wordCount: post.wordCount,
     section: post.category,
     canonicalUrl: post.canonicalUrl,
     citations: post.citations,
+    corrections: post.corrections,
+    hubPath: topic ? `/topics/${topic.id}` : undefined,
   });
 
   const crumbs = [
@@ -150,6 +153,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     ...(topic ? [{ name: topic.name, url: `${SITE_URL}/topics/${topic.id}`, href: `/topics/${topic.id}` }] : []),
   ];
   const breadcrumbSchema = getBreadcrumbSchema([...crumbs, { name: post.title, url: postUrl }]);
+  // An Ignite 2026 post is also reached through the Ignite hub: a second trail (Google reads several).
+  const igniteBreadcrumbSchema = isIgnite2026(post)
+    ? getBreadcrumbSchema([
+        { name: "Home", url: `${SITE_URL}/` },
+        { name: "Ignite 2026", url: `${SITE_URL}${IGNITE_PATH}` },
+        { name: post.title, url: postUrl },
+      ])
+    : null;
 
   return (
     <>
@@ -157,6 +168,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <PageTransition>
         <JsonLd data={articleSchema} />
         <JsonLd data={breadcrumbSchema} />
+        {igniteBreadcrumbSchema ? <JsonLd data={igniteBreadcrumbSchema} /> : null}
 
         <article className="page-container pb-24 pt-8 sm:pt-10">
           <Breadcrumbs items={[...crumbs.map(({ name, href }) => ({ name, href })), { name: post.title }]} />
