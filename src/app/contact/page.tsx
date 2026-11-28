@@ -11,7 +11,6 @@ import {
   EMPLOYER,
   JOB_TITLES,
   LOCATION,
-  RESUME_PATH,
   SITE_URL,
   SOCIAL_PROFILES,
 } from "@/lib/profile";
@@ -62,9 +61,6 @@ export default function ContactPage() {
               data-track-action="email"
             >
               Send an email
-            </a>
-            <a href={RESUME_PATH} target="_blank" rel="noopener" className="btn btn-secondary">
-              Résumé (PDF)
             </a>
           </div>
           <p className="t-meta mt-4">

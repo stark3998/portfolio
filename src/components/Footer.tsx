@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EMAIL, LOCATION, PERSON_NAME, RESUME_PATH, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
+import { EMAIL, LOCATION, PERSON_NAME, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
 import { EDITORIAL_PATH } from "@/lib/editorial";
 import { IGNITE_PATH, TOPICS } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
@@ -41,11 +41,6 @@ export default function Footer() {
                 </Link>
               </li>
             ))}
-            <li>
-              <a href={RESUME_PATH} target="_blank" rel="noopener" className="link-quiet text-ink">
-                Résumé (PDF)
-              </a>
-            </li>
           </ul>
         </nav>
 

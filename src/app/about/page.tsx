@@ -22,7 +22,6 @@ import {
   LOCATION,
   PAPERS,
   PERSON_NAME,
-  RESUME_PATH,
   SITE_URL,
   SPEAKING,
   TOOLS,
@@ -130,18 +129,6 @@ export default function AboutPage() {
                   </div>
                 ))}
               </dl>
-              <a
-                href={RESUME_PATH}
-                target="_blank"
-                rel="noopener"
-                className="btn btn-secondary btn-sm mt-6"
-                data-track="cta"
-                data-track-location="about"
-                data-track-action="resume"
-              >
-                Résumé (PDF)
-                <ExternalMark />
-              </a>
             </div>
           </aside>
         </header>

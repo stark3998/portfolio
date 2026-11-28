@@ -16,7 +16,6 @@ export const LOCATION = {
   country: "US",
 } as const;
 export const EMAIL = "jatinmadan39@gmail.com";
-export const RESUME_PATH = "/resume.pdf";
 /** The writing feed (src/app/blog/rss.xml/route.ts). */
 export const RSS_PATH = "/blog/rss.xml";
 

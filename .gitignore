@@ -50,3 +50,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Résumé sources (CVs with contact details): kept out of the public repository
+/resume/

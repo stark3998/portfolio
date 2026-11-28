@@ -21,7 +21,7 @@ Dockerfile
 README.md
 scripts/deploy-aca.sh
 
-# Not part of the site. /resume.pdf is served from public/, not from resume/.
+# Not part of the site (and not in the repository: .gitignore keeps local CV sources out).
 resume/
 lighthouse-report.json
 __azurite*

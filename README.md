@@ -339,7 +339,7 @@ test/
   fixtures/blog/          # Fixture documents and media (BLOG_SOURCE=fixtures)
 public/
   artifacts/              # Standalone HTML artifact files
-  ...                     # Other static assets (images, og-image, resume.pdf)
+  ...                     # Other static assets (images, og-image)
 start.mjs                 # Starts the standalone server on PORTFOLIO_BIND:PORT
 Dockerfile, .dockerignore # The container image
 ```
