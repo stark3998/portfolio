@@ -10,6 +10,9 @@ import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
+/** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "AI — Jatin Madan",
   description:

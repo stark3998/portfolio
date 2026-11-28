@@ -1,15 +1,19 @@
 /**
- * Turns published-blogs documents into the snapshot the pages render.
+ * Turns published-blogs documents into the posts the pages render.
  *
  * - v2 documents (schemaVersion 2) are validated against the contract schema, then checked for the
  *   reader-side invariants that matter to this site (id == slug, media listed in assets, toc equal
- *   to the headings). Any violation fails the build: GitHub Pages keeps serving the last good build.
+ *   to the headings). A document that violates the contract is never rendered.
  * - Legacy v1 documents (no schemaVersion) count as published until the Blog Writer migration
  *   (Phase 9) rewrites them; they are read with a v1 fallback.
- * - Nothing future-dated or non-published is rendered. Redirect stubs become redirect pages only
- *   when their target is a rendered post; unpublished tombstones render nothing.
+ * - Nothing future-dated or non-published is rendered. Redirect stubs become redirects only when
+ *   their target is a rendered post; unpublished tombstones render nothing.
  *
- * Runs in Node directly (scripts/sync-blog.ts, node:test), so imports carry explicit extensions.
+ * `processDocument` handles one document, so the site loader (blog-sync.ts) can process only the
+ * documents that changed and keep every other post when one document is broken;
+ * `processDocuments` runs the same rules over a whole set.
+ *
+ * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
 import { validateV2Document } from "./blog-contract.ts";
 import type {
@@ -28,7 +32,7 @@ import { renderArticleHtml } from "./sanitize.ts";
 
 export interface AssetRef {
   slug: string;
-  /** /blog-media/<slug>/<file>: where the page references it and where it is copied to. */
+  /** /blog-media/<slug>/<file>: where pages reference it and where the site serves it. */
   path: string;
   /** <slug>/<file> in the private Blob container. */
   blob: string;
@@ -66,6 +70,19 @@ interface V2Document {
   seo?: Seo;
 }
 
+/** The outcome of one renderable document. */
+export interface ProcessedDocument {
+  /** v2 or legacy: rendered (`post` is set); skipped: not rendered yet or any more; invalid: see `errors`. */
+  outcome: "v2" | "legacy" | "skipped" | "invalid";
+  post?: BlogPost;
+  /** The post's assets (rendered v2 posts only). */
+  assets: AssetRef[];
+  /** Contract violations: the document is not rendered. */
+  errors: string[];
+  /** Why the document is not rendered, and clean-ups applied to legacy documents. */
+  notices: string[];
+}
+
 export interface ProcessedDocuments {
   /** Renderable posts, newest first. */
   posts: BlogPost[];
@@ -73,7 +90,7 @@ export interface ProcessedDocuments {
   redirects: BlogRedirect[];
   /** Every asset of every rendered v2 post. */
   assets: AssetRef[];
-  /** Contract violations. Non-empty means the build must fail. */
+  /** Contract violations (the documents concerned are not rendered). */
   errors: string[];
   /** Documents that are not rendered, and clean-ups applied to legacy documents. */
   notices: string[];
@@ -128,24 +145,24 @@ function sameHeadings(toc: TocEntry[], headings: TocEntry[]): boolean {
   );
 }
 
-function v2Post(doc: V2Document, now: Date, out: ProcessedDocuments): BlogPost | null {
+function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
   const slug = doc.slug;
   const where = `document ${JSON.stringify(slug)}`;
   if (doc.id !== slug) {
     out.errors.push(`${where}: id ${JSON.stringify(doc.id)} must equal slug`);
-    return null;
+    return;
   }
   if (doc.status !== "published") {
     out.notices.push(`${where}: status ${doc.status} is not rendered`);
-    out.counts.skipped += 1;
-    return null;
+    out.outcome = "skipped";
+    return;
   }
   // The schema requires these on published documents.
   const publishedAt = doc.publishedAt as string;
   if (Date.parse(publishedAt) > now.getTime()) {
     out.notices.push(`${where}: publishedAt ${publishedAt} is in the future; not rendered yet`);
-    out.counts.skipped += 1;
-    return null;
+    out.outcome = "skipped";
+    return;
   }
 
   const errorsBefore = out.errors.length;
@@ -181,17 +198,18 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocuments): BlogPost |
   if (!sameHeadings(toc, rendered.headings)) {
     out.errors.push(`${where}: toc does not list the h2/h3 headings of the sanitized htmlContent`);
   }
-  if (out.errors.length > errorsBefore) return null;
+  if (out.errors.length > errorsBefore) return;
 
   out.assets.push(...assets);
-  out.counts.v2 += 1;
-  return {
+  out.outcome = "v2";
+  out.post = {
     id: doc.id,
     slug,
     title: doc.title as string,
     excerpt: doc.excerpt as string,
     publishedAt,
     updatedAt: doc.updatedAt,
+    documentUpdatedAt: doc.updatedAt,
     schemaVersion: 2,
     type: "article",
     category: doc.pillar ? humanizeSlug(doc.pillar) : undefined,
@@ -213,21 +231,21 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocuments): BlogPost |
   };
 }
 
-function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocuments): BlogPost | null {
+function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocument): void {
   const where = `legacy document ${label(doc)}`;
   const slug = doc.slug;
   if (typeof slug !== "string" || slug.length > LEGACY_SLUG_MAX || !LEGACY_SLUG.test(slug)) {
     out.errors.push(`${where}: slug must be lowercase letters, digits, '-' or '_' (at most ${LEGACY_SLUG_MAX})`);
-    return null;
+    return;
   }
   if (doc.id !== slug) {
     out.errors.push(`${where}: id must equal slug`);
-    return null;
+    return;
   }
   if (doc.status !== undefined && doc.status !== "published") {
     out.notices.push(`${where}: status ${JSON.stringify(doc.status)} is not rendered`);
-    out.counts.skipped += 1;
-    return null;
+    out.outcome = "skipped";
+    return;
   }
   const title = typeof doc.title === "string" ? doc.title.replace(/\s+/gu, " ").trim() : "";
   const html = typeof doc.htmlContent === "string" ? doc.htmlContent : "";
@@ -239,12 +257,12 @@ function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocum
   ].filter((problem): problem is string => problem !== null);
   if (problems.length > 0 || !publishedAt) {
     out.errors.push(`${where}: ${problems.join("; ")}`);
-    return null;
+    return;
   }
   if (Date.parse(publishedAt) > now.getTime()) {
     out.notices.push(`${where}: publishedAt ${publishedAt} is in the future; not rendered yet`);
-    out.counts.skipped += 1;
-    return null;
+    out.outcome = "skipped";
+    return;
   }
 
   const rendered = renderArticleHtml(html, { legacy: true });
@@ -257,14 +275,15 @@ function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocum
   const category = typeof doc.category === "string" && doc.category.trim() ? doc.category.trim() : undefined;
   const updatedAt = parseLegacyTimestamp(doc.updatedAt);
 
-  out.counts.legacy += 1;
-  return {
+  out.outcome = "legacy";
+  out.post = {
     id: slug,
     slug,
     title,
     excerpt: typeof doc.excerpt === "string" ? doc.excerpt.replace(/\s+/gu, " ").trim() : "",
     publishedAt,
     updatedAt: updatedAt && updatedAt >= publishedAt ? updatedAt : undefined,
+    documentUpdatedAt: typeof doc.updatedAt === "string" ? doc.updatedAt : undefined,
     schemaVersion: 1,
     type: doc.type === "artifact" ? "artifact" : "article",
     category,
@@ -277,9 +296,75 @@ function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocum
   };
 }
 
-function compareNewestFirst(a: BlogPost, b: BlogPost): number {
+/** Newest first; equal timestamps by slug, so the order never depends on the query. */
+export function compareNewestFirst(a: BlogPost, b: BlogPost): number {
   if (a.publishedAt !== b.publishedAt) return a.publishedAt < b.publishedAt ? 1 : -1;
   return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+}
+
+/**
+ * One document returned by the renderable query (published v2 or legacy, publishedAt <= now):
+ * validated, sanitized and mapped onto a post, or the reasons it is not rendered.
+ */
+export function processDocument(doc: unknown, now: Date): ProcessedDocument {
+  const out: ProcessedDocument = { outcome: "invalid", assets: [], errors: [], notices: [] };
+  if (!isRecord(doc)) {
+    out.errors.push("a returned document is not a JSON object");
+    return out;
+  }
+  if (doc.schemaVersion === undefined) {
+    legacyPost(doc, now, out);
+    return out;
+  }
+  const problems = validateV2Document(doc);
+  if (problems.length > 0) {
+    out.errors.push(...problems.map((problem) => `document ${label(doc)}: ${problem}`));
+    return out;
+  }
+  v2Post(doc as unknown as V2Document, now, out);
+  return out;
+}
+
+/** Validates the documents returned by the redirect query (status = redirect). */
+export function validateRedirectStubs(redirectStubs: unknown[]): { stubs: BlogRedirect[]; errors: string[] } {
+  const stubs: BlogRedirect[] = [];
+  const errors: string[] = [];
+  for (const doc of redirectStubs) {
+    const problems = validateV2Document(doc);
+    if (problems.length > 0) {
+      errors.push(...problems.map((problem) => `redirect stub ${label(doc)}: ${problem}`));
+      continue;
+    }
+    const stub = doc as unknown as V2Document;
+    if (stub.status !== "redirect" || !stub.redirectTo) {
+      errors.push(`document ${label(doc)}: returned by the redirect query without status redirect`);
+    } else if (stub.id !== stub.slug || stub.redirectTo === stub.slug) {
+      errors.push(`redirect stub ${label(doc)}: id must equal slug and redirectTo must name another document`);
+    } else {
+      stubs.push({ slug: stub.slug, redirectTo: stub.redirectTo, updatedAt: stub.updatedAt });
+    }
+  }
+  return { stubs, errors };
+}
+
+/** Keeps the stubs whose target is a rendered post (the contract: any other target is a 404). */
+export function resolveRedirects(
+  stubs: BlogRedirect[],
+  postSlugs: ReadonlySet<string>
+): { redirects: BlogRedirect[]; notices: string[]; skipped: number } {
+  const redirects: BlogRedirect[] = [];
+  const notices: string[] = [];
+  for (const stub of stubs) {
+    if (postSlugs.has(stub.redirectTo)) {
+      redirects.push(stub);
+    } else {
+      notices.push(
+        `redirect ${JSON.stringify(stub.slug)} -> ${JSON.stringify(stub.redirectTo)}: target is not a rendered post; no page (404)`
+      );
+    }
+  }
+  redirects.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+  return { redirects, notices, skipped: stubs.length - redirects.length };
 }
 
 /**
@@ -297,40 +382,20 @@ export function processDocuments(renderable: unknown[], redirectStubs: unknown[]
   };
 
   for (const doc of renderable) {
-    if (!isRecord(doc)) {
-      out.errors.push("a returned document is not a JSON object");
-      continue;
+    const result = processDocument(doc, now);
+    out.errors.push(...result.errors);
+    out.notices.push(...result.notices);
+    if (result.post && (result.outcome === "v2" || result.outcome === "legacy")) {
+      out.posts.push(result.post);
+      out.assets.push(...result.assets);
+      out.counts[result.outcome] += 1;
+    } else if (result.outcome === "skipped") {
+      out.counts.skipped += 1;
     }
-    if (doc.schemaVersion === undefined) {
-      const post = legacyPost(doc, now, out);
-      if (post) out.posts.push(post);
-      continue;
-    }
-    const problems = validateV2Document(doc);
-    if (problems.length > 0) {
-      out.errors.push(...problems.map((problem) => `document ${label(doc)}: ${problem}`));
-      continue;
-    }
-    const post = v2Post(doc as unknown as V2Document, now, out);
-    if (post) out.posts.push(post);
   }
 
-  const stubs: BlogRedirect[] = [];
-  for (const doc of redirectStubs) {
-    const problems = validateV2Document(doc);
-    if (problems.length > 0) {
-      out.errors.push(...problems.map((problem) => `redirect stub ${label(doc)}: ${problem}`));
-      continue;
-    }
-    const stub = doc as unknown as V2Document;
-    if (stub.status !== "redirect" || !stub.redirectTo) {
-      out.errors.push(`document ${label(doc)}: returned by the redirect query without status redirect`);
-    } else if (stub.id !== stub.slug || stub.redirectTo === stub.slug) {
-      out.errors.push(`redirect stub ${label(doc)}: id must equal slug and redirectTo must name another document`);
-    } else {
-      stubs.push({ slug: stub.slug, redirectTo: stub.redirectTo, updatedAt: stub.updatedAt });
-    }
-  }
+  const { stubs, errors } = validateRedirectStubs(redirectStubs);
+  out.errors.push(...errors);
 
   const seen = new Set<string>();
   for (const slug of [...out.posts.map((post) => post.slug), ...stubs.map((stub) => stub.slug)]) {
@@ -338,21 +403,12 @@ export function processDocuments(renderable: unknown[], redirectStubs: unknown[]
     seen.add(slug);
   }
 
-  const postSlugs = new Set(out.posts.map((post) => post.slug));
-  for (const stub of stubs) {
-    if (postSlugs.has(stub.redirectTo)) {
-      out.redirects.push(stub);
-      out.counts.redirects += 1;
-    } else {
-      // The contract: a missing or non-published redirect target is a 404.
-      out.notices.push(
-        `redirect ${JSON.stringify(stub.slug)} -> ${JSON.stringify(stub.redirectTo)}: target is not a rendered post; no page (404)`
-      );
-      out.counts.skipped += 1;
-    }
-  }
+  const resolved = resolveRedirects(stubs, new Set(out.posts.map((post) => post.slug)));
+  out.redirects = resolved.redirects;
+  out.notices.push(...resolved.notices);
+  out.counts.redirects = resolved.redirects.length;
+  out.counts.skipped += resolved.skipped;
 
   out.posts.sort(compareNewestFirst);
-  out.redirects.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   return out;
 }

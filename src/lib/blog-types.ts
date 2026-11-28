@@ -1,6 +1,6 @@
 /**
- * Types shared by the blog build step (scripts/sync-blog.ts, which reads Cosmos DB and writes
- * .blog-build/snapshot.json) and the Next.js pages (src/lib/blog.ts, which read that snapshot).
+ * Types shared by the blog loader (src/lib/blog-sync.ts, which reads Cosmos DB at request time) and
+ * the Next.js pages (through src/lib/blog.ts and its in-process cache).
  *
  * Documents follow the published-blogs v2 contract (src/lib/published-blogs.v2.schema.json);
  * legacy v1 documents (no schemaVersion) are mapped onto the same shape with empty v2 lists.
@@ -82,7 +82,13 @@ export interface BlogPostMeta {
 }
 
 export interface BlogPost extends BlogPostMeta {
-  /** Sanitized at build time with the shared sanitizer profile (src/lib/sanitize.ts). */
+  /**
+   * The document's updatedAt exactly as stored (not normalized). Article pages render it as
+   * <meta name="bw-updated-at">, the marker Blog Writer's publish job polls for to see that the
+   * version it just wrote is live.
+   */
+  documentUpdatedAt?: string;
+  /** Sanitized when the document is loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */
   htmlContent: string;
   toc: TocEntry[];
   citations: Citation[];
@@ -96,20 +102,23 @@ export interface BlogRedirect {
   updatedAt: string;
 }
 
-export interface BlogSnapshot {
-  snapshotVersion: 1;
-  generatedAt: string;
-  source: BlogSource;
-  /** Cosmos container the posts came from (or "fixtures"). */
-  container: string;
-  /** Renderable posts, newest first. */
-  posts: BlogPost[];
-  /** Redirect stubs whose target is one of `posts`. */
-  redirects: BlogRedirect[];
+/** A renderable document's id and version (Cosmos DB _etag; a content hash for fixtures). */
+export interface DocumentVersion {
+  id: string;
+  version: string;
 }
 
-export const SNAPSHOT_VERSION = 1;
-export const SNAPSHOT_RELATIVE_PATH = ".blog-build/snapshot.json";
+/** Where published-blogs documents come from: Cosmos DB (cosmos.ts) or the committed fixtures. */
+export interface DocumentSource {
+  description: string;
+  /** Renderable documents (published, publishedAt <= now), newest first, at most maxPosts (0 = all). */
+  listRenderable(now: Date, maxPosts: number): Promise<DocumentVersion[]>;
+  /** Whole documents for these ids, in any order; ids that no longer exist are left out. */
+  readDocuments(ids: string[]): Promise<unknown[]>;
+  /** Every redirect stub (status redirect). */
+  readRedirects(): Promise<unknown[]>;
+}
+
 export const DEFAULT_COSMOS_CONTAINER = "published-blogs";
 export const DEFAULT_BLOB_CONTAINER = "published";
 

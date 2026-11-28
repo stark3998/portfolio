@@ -1,72 +1,149 @@
-import fs from "node:fs";
-import path from "node:path";
-import {
-  DEFAULT_COSMOS_CONTAINER,
-  SNAPSHOT_RELATIVE_PATH,
-  SNAPSHOT_VERSION,
-  type BlogPost,
-  type BlogPostMeta,
-  type BlogRedirect,
-  type BlogSnapshot,
-} from "./blog-types";
-
-export type { BlogPost, BlogPostMeta, BlogRedirect } from "./blog-types";
-
 /**
- * Blog data for the pages, read from the snapshot that `npm run blog:sync` (run by `prebuild`)
- * writes after reading Cosmos DB, validating every document against the published-blogs contract
- * and sanitizing its HTML. Pages never talk to Cosmos DB themselves.
+ * Blog data for the pages and route handlers, read from Cosmos DB at request time.
+ *
+ * One cache per Node.js process (src/lib/refreshing-cache.ts) in front of the loader
+ * (src/lib/blog-sync.ts), which validates every document against the published-blogs contract
+ * and sanitizes its HTML:
+ *
+ * - data is fresh for 60 s; the next request then reloads, reading only documents that changed;
+ * - one load at a time, shared by concurrent requests;
+ * - a failed load keeps the last good data (logged, retried after 15 s); with no good data yet the
+ *   error reaches the page (HTTP 500), never an empty blog;
+ * - invalidateBlogData() (POST /_bw/revalidate, after a publish) makes the next request reload.
+ *
+ * Never used while `next build` prerenders: every route that reads the blog renders on request.
  */
-let cached: BlogSnapshot | null = null;
+import { openBlogBackend, readBlogConfig, loadBlogData } from "./blog-sync.ts";
+import type { BlogBackend, BlogConfig, BlogData, Logger } from "./blog-sync.ts";
+import type { BlobReader } from "./blog-assets.ts";
+import type { AssetRef } from "./blog-normalize.ts";
+import type { BlogPost, BlogPostMeta, BlogRedirect } from "./blog-types.ts";
+import { processSingleton } from "./process-singleton.ts";
+import { RefreshingCache } from "./refreshing-cache.ts";
 
-function snapshotPath(): string {
-  return path.join(process.cwd(), SNAPSHOT_RELATIVE_PATH);
+export type { BlogPost, BlogPostMeta, BlogRedirect } from "./blog-types.ts";
+export type { BlogData } from "./blog-sync.ts";
+
+export const BLOG_CACHE_TTL_MS = 60_000;
+const RETRY_AFTER_FAILURE_MS = 15_000;
+
+const log: Logger = {
+  info: (message) => console.log(`[blog] ${message}`),
+  warn: (message) => console.warn(`[blog] WARNING: ${message}`),
+  error: (message) => console.error(`[blog] ERROR: ${message}`),
+};
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
-function loadSnapshot(): BlogSnapshot {
-  // `next dev` keeps modules alive across requests: re-read so a new sync shows up.
-  if (cached && process.env.NODE_ENV === "production") return cached;
+interface BlogRuntime {
+  config: BlogConfig;
+  backend: BlogBackend;
+}
 
-  const file = snapshotPath();
-  if (!fs.existsSync(file)) {
-    throw new Error(
-      `Blog snapshot ${SNAPSHOT_RELATIVE_PATH} is missing. \`npm run build\` creates it (prebuild); for ` +
-        "`next dev` run `npm run blog:sync` first, or `BLOG_SOURCE=fixtures npm run blog:sync` offline."
+/** The configuration and clients, created on first use (a configuration error is not cached). */
+function runtime(): BlogRuntime {
+  return processSingleton("blog-runtime", () => {
+    const config = readBlogConfig(process.env);
+    const backend = openBlogBackend(config);
+    log.info(
+      config.source === "fixtures"
+        ? `BLOG_SOURCE=fixtures: serving the committed fixtures in ${config.fixturesDir} (never deploy this)`
+        : `reading ${backend.documents.description} at ${config.cosmos.endpoint} with Entra ID, media from ${backend.media.description}`
+    );
+    return { config, backend };
+  });
+}
+
+async function load(previous: BlogData | undefined): Promise<BlogData> {
+  const { config, backend } = runtime();
+  const started = Date.now();
+  const result = await loadBlogData({
+    source: backend.documents,
+    sourceName: backend.sourceName,
+    container: backend.container,
+    maxPosts: config.maxPosts,
+    allowPostDrop: config.allowPostDrop,
+    now: new Date(),
+    previous,
+    log,
+  });
+  if (result.changed) {
+    const { counts } = result.data;
+    log.info(
+      `${result.data.posts.length} post(s) (${counts.v2} v2, ${counts.legacy} legacy` +
+        (counts.kept > 0 ? `, ${counts.kept} kept at their last good version` : "") +
+        `), ${counts.redirects} redirect(s), ${result.data.assets.size} media file(s); ` +
+        `${result.read} document(s) read from ${backend.container} in ${Date.now() - started} ms`
     );
   }
-  const snapshot = JSON.parse(fs.readFileSync(file, "utf8")) as BlogSnapshot;
-  if (snapshot.snapshotVersion !== SNAPSHOT_VERSION) {
-    throw new Error(`Blog snapshot version ${snapshot.snapshotVersion} is not ${SNAPSHOT_VERSION}: run \`npm run blog:sync\``);
-  }
+  return result.data;
+}
 
-  // Never ship a snapshot from another source than the one this build was asked for (for example
-  // a fixture snapshot left over from an offline build).
-  const source = (process.env.BLOG_SOURCE ?? "").trim().toLowerCase() || "cosmos";
-  const container = source === "fixtures" ? "fixtures" : process.env.COSMOS_CONTAINER?.trim() || DEFAULT_COSMOS_CONTAINER;
-  if (snapshot.source !== source || snapshot.container !== container) {
+function cache(): RefreshingCache<BlogData> {
+  return processSingleton(
+    "blog-cache",
+    () =>
+      new RefreshingCache<BlogData>({
+        load,
+        ttlMs: BLOG_CACHE_TTL_MS,
+        retryAfterFailureMs: RETRY_AFTER_FAILURE_MS,
+        onError: (error, fallback) =>
+          log.error(`loading the blog failed: ${describe(error)}${fallback ? " (serving the last good data)" : ""}`),
+      })
+  );
+}
+
+/** Rendering the blog during `next build` would bake request-time data into the image. */
+function assertNotPrerendering(): void {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
     throw new Error(
-      `Blog snapshot is from ${snapshot.source}/${snapshot.container}, but this build expects ` +
-        `${source}/${container}: run \`npm run blog:sync\` with the same environment as the build`
+      "Blog data was requested while `next build` prerendered a page. Every route that reads the blog " +
+        'must render on request (export const dynamic = "force-dynamic").'
     );
   }
-  cached = snapshot;
-  return snapshot;
+}
+
+export async function getBlogData(): Promise<BlogData> {
+  assertNotPrerendering();
+  return cache().get();
+}
+
+/** Makes the next request reload the blog (POST /_bw/revalidate). */
+export function invalidateBlogData(): void {
+  cache().invalidate();
+}
+
+/** Starts the reload in the background, so the request that follows a publish finds it under way. */
+export function refreshBlogData(): void {
+  getBlogData().catch(() => {});
 }
 
 /** Renderable posts (published, publishedAt passed), newest first. */
 export async function getAllPosts(): Promise<BlogPostMeta[]> {
-  return loadSnapshot().posts;
+  return (await getBlogData()).posts;
 }
 
 export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  return loadSnapshot().posts.find((post) => post.slug === slug) ?? null;
+  return (await getBlogData()).postsBySlug.get(slug) ?? null;
 }
 
 /** Redirect stubs whose target is a rendered post (renamed slugs). */
 export async function getRedirects(): Promise<BlogRedirect[]> {
-  return loadSnapshot().redirects;
+  return (await getBlogData()).redirects;
 }
 
 export async function getRedirect(slug: string): Promise<BlogRedirect | null> {
-  return loadSnapshot().redirects.find((redirect) => redirect.slug === slug) ?? null;
+  return (await getBlogData()).redirectsBySlug.get(slug) ?? null;
+}
+
+/** The asset of a rendered post served at this site path (/blog-media/<slug>/<file>), if any. */
+export async function getMediaAsset(sitePath: string): Promise<AssetRef | null> {
+  return (await getBlogData()).assets.get(sitePath) ?? null;
+}
+
+/** Reads post media: the private Blob container (or the fixture blobs). */
+export function getMediaReader(): BlobReader {
+  return runtime().backend.media;
 }

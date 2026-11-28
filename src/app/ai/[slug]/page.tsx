@@ -1,4 +1,4 @@
-import { getAllItems, getItemBySlug } from "@/lib/content";
+import { getRepoArtifact, getRepoArtifacts } from "@/lib/content";
 import { getFtdAsset, isNativeFtd } from "@/lib/ftd";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
@@ -12,14 +12,11 @@ import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
-export async function generateStaticParams() {
-  const items = await getAllItems();
-  const artifacts = items.filter((i) => i.type === "artifact");
-  if (artifacts.length === 0) {
-    // Always emit at least the built-in sample so the route builds.
-    return [{ slug: "entra-migration-dashboard" }];
-  }
-  return artifacts.map((i) => ({ slug: i.slug }));
+/** Repo artifacts only, prerendered at build time; any other slug is a 404. */
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getRepoArtifacts().map((i) => ({ slug: i.slug }));
 }
 
 export async function generateMetadata({
@@ -28,7 +25,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const item = await getItemBySlug(slug);
+  const item = getRepoArtifact(slug);
   if (!item) return { title: "Artifact Not Found" };
 
   const url = `${baseUrl}/ai/${slug}`;
@@ -62,7 +59,7 @@ export default async function ArtifactPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const item = await getItemBySlug(slug);
+  const item = getRepoArtifact(slug);
 
   if (!item || item.type !== "artifact") {
     notFound();

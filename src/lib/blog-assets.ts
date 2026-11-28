@@ -1,22 +1,27 @@
 /**
- * Copies every asset of every rendered post from the private Blob container (Entra ID, no public
- * access) into public/blog-media/<slug>/..., so pages reference media on this site's own origin.
+ * Post media in the private Blob container (Entra ID, no public access), served by this site under
+ * /blog-media/<slug>/<file> (src/lib/blog-media.ts). Pages reference media on the site's own origin.
  *
- * Each file must match the SHA-256 in its document; a mismatch fails the build. Files are also
- * checked for what they claim to be (image signatures, a 1200x630 PNG for ogImage), and SVGs, which
- * a browser executes when opened directly from this origin, must carry nothing active (scripts,
- * event handlers, foreignObject, animation, external references).
+ * Only paths listed in a rendered post's assets[] are served, each from the blob the document names
+ * for it. Each file must match the SHA-256 in its document. Files are also checked for what they
+ * claim to be (image signatures, a 1200x630 PNG for ogImage), and SVGs, which a browser executes
+ * when opened directly, must carry nothing active (scripts, event handlers, foreignObject,
+ * animation, external references).
  *
- * Runs in Node directly (scripts/sync-blog.ts, node:test), so imports carry explicit extensions.
+ * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { BlobServiceClient } from "@azure/storage-blob";
+import type { ContainerClient } from "@azure/storage-blob";
 import type { TokenCredential } from "@azure/identity";
 import type { AssetRef } from "./blog-normalize.ts";
 import { DEFAULT_BLOB_CONTAINER } from "./blog-types.ts";
 import type { Environment } from "./cosmos.ts";
+import { processSingleton } from "./process-singleton.ts";
 
 export interface BlobSettings {
   endpoint: string;
@@ -25,8 +30,6 @@ export interface BlobSettings {
 
 const HTTPS_ENDPOINT = /^https:\/\/[^\s/?#]+\/?$/u;
 const BLOB_CONTAINER_NAME = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/u;
-const MEDIA_PREFIX = "/blog-media/";
-const CONCURRENCY = 6;
 
 /** Reads BLOB_ENDPOINT and BLOB_CONTAINER. */
 export function readBlobSettings(env: Environment): { settings?: BlobSettings; problems: string[] } {
@@ -39,48 +42,115 @@ export function readBlobSettings(env: Environment): { settings?: BlobSettings; p
   return problems.length > 0 ? { problems } : { settings: { endpoint, container }, problems };
 }
 
+export interface BlobBody {
+  stream: ReadableStream<Uint8Array>;
+  /** Bytes, when the store reports it. */
+  contentLength?: number;
+}
+
 export interface BlobReader {
   description: string;
-  read(blobName: string): Promise<Buffer>;
+  /** The blob as a stream (the caller must consume or cancel it). */
+  open(blobName: string, signal?: AbortSignal): Promise<BlobBody>;
+  /** The blob's size in bytes. */
+  size(blobName: string, signal?: AbortSignal): Promise<number>;
+}
+
+/** The blob does not exist (HTTP 404 from storage, or no such fixture file). */
+export class BlobNotFoundError extends Error {
+  name = "BlobNotFoundError";
+}
+
+function statusOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null ? (error as { statusCode?: unknown }).statusCode : undefined;
 }
 
 function describeBlobError(error: unknown, blobName: string, settings: BlobSettings): string {
-  const status = typeof error === "object" && error !== null ? (error as { statusCode?: unknown }).statusCode : undefined;
+  const status = statusOf(error);
   const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
   const where = `blob ${blobName} in ${settings.endpoint} container ${settings.container}`;
   if (status === 404) return `Asset ${where} does not exist (HTTP 404).`;
   if (status === 401 || status === 403) {
-    return `Blob storage refused the build identity (HTTP ${status}) for ${where}. It needs Storage Blob Data Reader on that container.`;
+    return `Blob storage refused the site identity (HTTP ${status}) for ${where}. It needs Storage Blob Data Reader on that container.`;
   }
-  return `Could not download ${where}: ${message}`;
+  return `Could not read ${where}: ${message}`;
 }
 
-/** Reads blobs from the private container with the build's Entra ID credential. */
+function blobContainer(settings: BlobSettings, credential: TokenCredential): ContainerClient {
+  const service = processSingleton(
+    `blob-service:${settings.endpoint}`,
+    () => new BlobServiceClient(settings.endpoint, credential)
+  );
+  return service.getContainerClient(settings.container);
+}
+
+/** Reads blobs from the private container with the site's Entra ID credential. */
 export function azureBlobReader(settings: BlobSettings, credential: TokenCredential): BlobReader {
-  const container = new BlobServiceClient(settings.endpoint, credential).getContainerClient(settings.container);
+  const container = blobContainer(settings, credential);
+  const failed = (error: unknown, blobName: string): Error => {
+    const message = describeBlobError(error, blobName, settings);
+    return statusOf(error) === 404 ? new BlobNotFoundError(message, { cause: error }) : new Error(message, { cause: error });
+  };
   return {
     description: `${settings.endpoint} container ${settings.container}`,
-    async read(blobName) {
+    async open(blobName, signal) {
       try {
-        return await container.getBlobClient(blobName).downloadToBuffer();
+        const response = await container.getBlobClient(blobName).download(0, undefined, { abortSignal: signal });
+        const body = response.readableStreamBody;
+        if (!body) throw new Error("the download returned no body");
+        return {
+          stream: Readable.toWeb(body as Readable) as unknown as ReadableStream<Uint8Array>,
+          contentLength: response.contentLength,
+        };
       } catch (error) {
-        throw new Error(describeBlobError(error, blobName, settings), { cause: error });
+        throw failed(error, blobName);
+      }
+    },
+    async size(blobName, signal) {
+      try {
+        const properties = await container.getBlobClient(blobName).getProperties({ abortSignal: signal });
+        return properties.contentLength ?? 0;
+      } catch (error) {
+        throw failed(error, blobName);
       }
     },
   };
 }
 
-/** Reads blobs from a local directory laid out like the container (fixture builds). */
+/** Reads blobs from a local directory laid out like the container (BLOG_SOURCE=fixtures). */
 export function directoryBlobReader(root: string): BlobReader {
   const base = path.resolve(root);
+  const locate = (blobName: string): string => {
+    const file = path.resolve(base, ...blobName.split("/"));
+    if (!file.startsWith(base + path.sep)) {
+      throw new Error(`blob name ${JSON.stringify(blobName)} escapes ${base}`);
+    }
+    return file;
+  };
+  const missing = (error: unknown, blobName: string): Error =>
+    (error as { code?: unknown }).code === "ENOENT"
+      ? new BlobNotFoundError(`fixture blob ${blobName} does not exist`, { cause: error })
+      : (error as Error);
   return {
     description: base,
-    async read(blobName) {
-      const file = path.resolve(base, ...blobName.split("/"));
-      if (!file.startsWith(base + path.sep)) {
-        throw new Error(`blob name ${JSON.stringify(blobName)} escapes ${base}`);
+    async open(blobName) {
+      const file = locate(blobName);
+      try {
+        const { size } = await fs.stat(file);
+        return {
+          stream: Readable.toWeb(createReadStream(file)) as unknown as ReadableStream<Uint8Array>,
+          contentLength: size,
+        };
+      } catch (error) {
+        throw missing(error, blobName);
       }
-      return fs.readFile(file);
+    },
+    async size(blobName) {
+      try {
+        return (await fs.stat(locate(blobName))).size;
+      } catch (error) {
+        throw missing(error, blobName);
+      }
     },
   };
 }
@@ -155,97 +225,4 @@ export function checkAssetContent(asset: AssetRef, bytes: Buffer): string[] {
     }
   }
   return problems;
-}
-
-async function readIfExists(file: string): Promise<Buffer | undefined> {
-  try {
-    return await fs.readFile(file);
-  } catch {
-    return undefined;
-  }
-}
-
-async function removeUnexpected(directory: string, expected: Set<string>): Promise<number> {
-  let entries: Array<import("node:fs").Dirent>;
-  try {
-    entries = await fs.readdir(directory, { withFileTypes: true });
-  } catch {
-    return 0;
-  }
-  let removed = 0;
-  for (const entry of entries) {
-    const full = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      removed += await removeUnexpected(full, expected);
-      if ((await fs.readdir(full)).length === 0) await fs.rmdir(full);
-    } else if (!expected.has(full)) {
-      await fs.rm(full, { force: true });
-      removed += 1;
-    }
-  }
-  return removed;
-}
-
-export interface AssetSyncResult {
-  downloaded: number;
-  reused: number;
-  removed: number;
-}
-
-/**
- * Makes public/blog-media hold exactly `assets`: verified downloads, unchanged files reused, files
- * of removed posts deleted. Throws AssetIntegrityError on a hash mismatch or a rejected file.
- */
-export async function syncAssets(assets: AssetRef[], reader: BlobReader, publicDir: string): Promise<AssetSyncResult> {
-  const mediaRoot = path.resolve(publicDir, "blog-media");
-  const targets = new Map<string, AssetRef>();
-  for (const asset of assets) {
-    if (!asset.path.startsWith(MEDIA_PREFIX) || asset.path !== `${MEDIA_PREFIX}${asset.blob}`) {
-      throw new AssetIntegrityError(`asset ${asset.path} of ${asset.slug} is not ${MEDIA_PREFIX}<blob>`);
-    }
-    const file = path.resolve(mediaRoot, ...asset.blob.split("/"));
-    if (!file.startsWith(mediaRoot + path.sep)) {
-      throw new AssetIntegrityError(`asset ${asset.path} of ${asset.slug} escapes ${mediaRoot}`);
-    }
-    targets.set(file, asset);
-  }
-
-  const result: AssetSyncResult = { downloaded: 0, reused: 0, removed: 0 };
-  const queue = [...targets.entries()];
-  const work = async (file: string, asset: AssetRef): Promise<void> => {
-    const existing = await readIfExists(file);
-    const reuse = existing !== undefined && sha256Hex(existing) === asset.sha256;
-    const bytes = reuse ? existing : await reader.read(asset.blob);
-    const actual = sha256Hex(bytes);
-    if (actual !== asset.sha256) {
-      throw new AssetIntegrityError(
-        `sha256 mismatch for ${asset.path} (post ${asset.slug}): blob ${asset.blob} hashes to ${actual}, ` +
-          `the document lists ${asset.sha256}`
-      );
-    }
-    const problems = checkAssetContent(asset, bytes);
-    if (problems.length > 0) {
-      throw new AssetIntegrityError(`asset ${asset.path} (post ${asset.slug}) ${problems.join("; ")}`);
-    }
-    if (reuse) {
-      result.reused += 1;
-    } else {
-      await fs.mkdir(path.dirname(file), { recursive: true });
-      await fs.writeFile(file, bytes);
-      result.downloaded += 1;
-    }
-  };
-  const worker = async (): Promise<void> => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      try {
-        await work(...next);
-      } catch (error) {
-        queue.length = 0; // stop the other workers after their current file
-        throw error;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
-  result.removed = await removeUnexpected(mediaRoot, new Set(targets.keys()));
-  return result;
 }

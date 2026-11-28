@@ -4,12 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/generate-og-image.js && node scripts/build-ftd-native.mjs && npm run blog:sync",
+    "prebuild": "node scripts/generate-og-image.js && node scripts/build-ftd-native.mjs",
     "build": "next build",
     "start": "node start.mjs",
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.ts\"",
-    "blog:sync": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sync-blog.ts",
     "generate-images": "node scripts/generate-og-image.js",
     "build-ftd": "node scripts/build-ftd-native.mjs"
   },
