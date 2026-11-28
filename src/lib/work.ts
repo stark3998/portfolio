@@ -3,12 +3,23 @@
  * them as cards; /work tells each one in full. Every sentence here is built from the owner's own
  * facts about the apps: no numbers, users or clients beyond them.
  *
- * Screenshots are 1440x900 captures converted to WebP by scripts/build-work-images.mjs, served
- * from public/work/ at the widths in WORK_IMAGE_WIDTHS.
+ * Screenshots come in two kinds (WORK_SHOTS). The External ID lab's documentation homepage is a
+ * 1440x900 desktop capture. RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow
+ * sign-in page, so they are shown on a phone: 390x844 captures of their public pages at 3x,
+ * signed out, in a device frame drawn in CSS (src/components/WorkShot.tsx). Both are converted
+ * to WebP by scripts/build-work-images.mjs and served from public/work/ at the kind's widths.
  */
 import type { TopicId } from "./topics.ts";
 
 export type WorkId = "roadtrip-copilot" | "entra-permissions-analyzer" | "external-id-lab";
+
+export type WorkShotKind = "desktop" | "phone";
+
+/** Pixel size of each kind of screenshot and the WebP widths public/work/ holds of it. */
+export const WORK_SHOTS = {
+  desktop: { width: 1440, height: 900, widths: [640, 960, 1440] },
+  phone: { width: 1170, height: 2532, widths: [390, 780, 1170] },
+} as const satisfies Record<WorkShotKind, { width: number; height: number; widths: readonly number[] }>;
 
 export interface WorkItem {
   id: WorkId;
@@ -24,13 +35,11 @@ export interface WorkItem {
   stack: readonly string[];
   /** The fuller story on /work: paragraphs built from the tagline and highlights. */
   story: readonly string[];
-  image: { alt: string };
+  /** The screenshot: its kind (WORK_SHOTS) and what it shows. */
+  shot: { kind: WorkShotKind; alt: string };
   /** Topic hubs this work belongs to (src/lib/topics.ts). */
   topics: readonly TopicId[];
 }
-
-export const WORK_IMAGE_WIDTHS = [640, 960, 1440] as const;
-export const WORK_IMAGE_SIZE = { width: 1440, height: 900 } as const;
 
 export const WORK: readonly WorkItem[] = [
   {
@@ -50,8 +59,9 @@ export const WORK: readonly WorkItem[] = [
       "One API serves three clients: an offline-ready React PWA with web push, a native SwiftUI iPhone app with widgets and Live Activities, and a Telegram group bot.",
       "On Azure it runs without keys. The web, worker and scheduler Container Apps share one managed identity to reach Cosmos DB, Web PubSub and Key Vault, and Terraform and GitHub OIDC ship it. It is in private beta, by invitation.",
     ],
-    image: {
-      alt: "The RoadTrip Copilot sign-in screen: the app icon, the line “Your crew’s copilot for the long road”, three features (live route conditions, alerts before the passes, plan together) and a Continue with Google button.",
+    shot: {
+      kind: "phone",
+      alt: "The RoadTrip Copilot sign-in screen on a phone: the app icon, the line “Your crew’s copilot for the long road”, three features (live route conditions, alerts before the passes, plan together) and a Continue with Google button.",
     },
     topics: ["agents"],
   },
@@ -80,8 +90,9 @@ export const WORK: readonly WorkItem[] = [
       "Drift detection works in layers: first-seen actions, z-score and burst anomalies, impossible travel, peer-group deviation and Entra ID Protection risk signals.",
       "It is a multi-tenant SaaS on Azure Container Apps, with tenant-partitioned Cosmos DB, on-behalf-of remediation that a person approves, and AI executive narratives. The source is on GitHub.",
     ],
-    image: {
-      alt: "The Entra Permissions Analyzer landing page: the headline “Make least privilege measurable.” beside a Sign in with Microsoft card.",
+    shot: {
+      kind: "phone",
+      alt: "The Entra Permissions Analyzer landing page on a phone: the headline “Make least privilege measurable.” above a Sign in with Microsoft card.",
     },
     topics: ["identity", "governance"],
   },
@@ -102,7 +113,8 @@ export const WORK: readonly WorkItem[] = [
       "The public homepage is documentation first: an API reference, flow walkthroughs, a popup-vs-redirect decision matrix and a Postman collection.",
       "It is built for client demos, with switchable themes, Developer and End User modes, token inspection and operator diagnostics. The source is on GitHub.",
     ],
-    image: {
+    shot: {
+      kind: "desktop",
       alt: "The Entra External ID lab homepage: “Native Authentication for External Identities” on a blue banner, with Try it live and Explore the API buttons and a Developer Mode and End User Mode switch.",
     },
     topics: ["identity"],
@@ -120,11 +132,12 @@ export function displayHost(url: string): string {
   return new URL(url).host;
 }
 
-/** srcset for a work screenshot: every width that exists in public/work/. */
-export function workSrcSet(id: WorkId): string {
-  return WORK_IMAGE_WIDTHS.map((width) => `/work/${id}-${width}.webp ${width}w`).join(", ");
+/** srcset for a work screenshot: every width of its kind that exists in public/work/. */
+export function workSrcSet(item: Pick<WorkItem, "id" | "shot">): string {
+  return WORK_SHOTS[item.shot.kind].widths.map((width) => `/work/${item.id}-${width}.webp ${width}w`).join(", ");
 }
 
-export function workSrc(id: WorkId, width: (typeof WORK_IMAGE_WIDTHS)[number] = 960): string {
-  return `/work/${id}-${width}.webp`;
+/** The screenshot's fallback src: its middle width (960 for a desktop shot, 780 for a phone). */
+export function workSrc(item: Pick<WorkItem, "id" | "shot">): string {
+  return `/work/${item.id}-${WORK_SHOTS[item.shot.kind].widths[1]}.webp`;
 }

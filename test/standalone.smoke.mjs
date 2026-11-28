@@ -130,11 +130,18 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /<h1[^>]*>Jatin Madan<\/h1>/u);
     assert.match(text, /Follow on LinkedIn/u);
     assert.match(text, /href="\/blog\/rss.xml"/u);
-    for (const id of ["roadtrip-copilot", "entra-permissions-analyzer", "external-id-lab"]) {
-      assert.ok(text.includes(`/work/${id}-640.webp`), id);
+    for (const [id, width] of [
+      ["roadtrip-copilot", 390],
+      ["entra-permissions-analyzer", 390],
+      ["external-id-lab", 640],
+    ]) {
+      assert.ok(text.includes(`/work/${id}-${width}.webp`), id);
       assert.ok(text.includes(`href="/work#${id}"`), id);
     }
-    assert.equal((await get("/work/roadtrip-copilot-960.webp")).response.status, 200);
+    // The apps with a narrow sign-in page stand in a phone drawn in CSS.
+    assert.equal((text.match(/class="device"/gu) ?? []).length, 2);
+    assert.equal((await get("/work/roadtrip-copilot-780.webp")).response.status, 200);
+    assert.equal((await get("/work/external-id-lab-960.webp")).response.status, 200);
   });
 
   test("topic hubs list their posts; unknown topics are 404s", async () => {

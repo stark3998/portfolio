@@ -9,13 +9,13 @@ Production domain: **https://jatinmadan.com**
 ### Design
 Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green, the system UI sans for everything (SF Pro on Apple devices, Segoe UI Variable on Windows; no web fonts), radius by hierarchy and shadows only on the work cards. The one ornament kept from the earlier "Credential" design is the guilloche microprint around the monogram. Every page is server-rendered; the facts live in `src/lib/profile.ts` (and `work.ts`, `topics.ts`, `community.ts`), shared with the JSON-LD.
 
-**Motion** (`globals.css`, `src/components/PageTransition.tsx`, `Morph.tsx`, `MorphLink.tsx`): pages crossfade with React's `<ViewTransition>` (`experimental.viewTransition`); a post card's title and image morph into the article header, and a work card's screenshot into its section on `/work`. `MorphLink` tags the navigation with the item's transition type (`addTransitionType`), so only the clicked item morphs. Work screenshots rise into place with a CSS scroll-driven animation (`animation-timeline: view()`), and work and post cards answer hover. Without the View Transitions API or scroll timelines, pages simply change and content sits in place; `prefers-reduced-motion` turns every animation off. Full page loads between pages of the site (links inside article HTML) use the browser's cross-document crossfade.
+**Motion** (`globals.css`, `src/components/PageTransition.tsx`, `Morph.tsx`, `MorphLink.tsx`): pages crossfade with React's `<ViewTransition>` (`experimental.viewTransition`); a post card's title and image morph into the article header, and a work card's screenshot into its section on `/work` (a phone shot lifts out of the card and stands whole). `MorphLink` tags the navigation with the item's transition type (`addTransitionType`), so only the clicked item morphs. Work screenshots rise into place with a CSS scroll-driven animation (`animation-timeline: view()`), and work and post cards answer hover. Without the View Transitions API or scroll timelines, pages simply change and content sits in place; `prefers-reduced-motion` turns every animation off. Full page loads between pages of the site (links inside article HTML) use the browser's cross-document crossfade.
 
 ### Homepage (`/`)
 - **Hero**: the name (the page's only H1) and one line on what Jatin does
 - **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
 - **Proof points**: certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
-- **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links)
+- **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
 - **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
 - **Frontier Threat Defense**, **Background** (experience, certifications, publications and talks, compact) and a contact call to action
 
@@ -315,7 +315,7 @@ content/
   artifacts.ts            # Repo-hosted AI artifact manifest
 scripts/
   generate-og-image.js    # OG image and icons (prebuild)
-  build-work-images.mjs   # Work screenshots -> responsive WebP in public/work (run by hand)
+  build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
   build-ftd-native.mjs    # Native FTD assets (prebuild)
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/

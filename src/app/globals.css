@@ -614,6 +614,92 @@
     transform: scale(1.025);
   }
 
+  /* Phone shots (RoadTrip Copilot, the Entra Permissions Analyzer): a phone drawn in CSS around
+   * the capture, standing in a stage. On a card the stage has a desktop shot's proportions and the
+   * phone rises from its bottom edge; on /work the phone stands whole. Everything about the phone
+   * scales with --phone-w, its width. .device-crop, the element that morphs between the two, is
+   * the phone plus room for its shadow, cut at the stage's edge on the card: both ends begin at
+   * the top of the phone, so they line up as the phone lifts out of the card. */
+  .work-stage {
+    container-type: inline-size;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: linear-gradient(
+      180deg,
+      var(--paper) 30%,
+      color-mix(in oklab, var(--seal-wash) 75%, var(--paper)) 100%
+    );
+  }
+
+  .work-stage-card {
+    --phone-w: 46cqi;
+    aspect-ratio: 16 / 10;
+  }
+
+  .work-stage-page {
+    --phone-w: clamp(12.5rem, 44cqi, 17.5rem);
+    padding-block: 1.75rem 0.75rem;
+  }
+
+  @media (min-width: 64rem) {
+    .work-stage-page {
+      padding-block: 2.75rem 1.25rem;
+    }
+  }
+
+  .device-crop {
+    box-sizing: content-box;
+    width: var(--phone-w);
+    padding: calc(var(--phone-w) * 0.06) calc(var(--phone-w) * 0.12) calc(var(--phone-w) * 0.15);
+    margin-inline: auto;
+    overflow: hidden;
+  }
+
+  .work-stage-card .device-crop {
+    position: absolute;
+    inset: 9% 0 0;
+    padding-bottom: 0;
+  }
+
+  .device {
+    position: relative;
+    padding: calc(var(--phone-w) * 0.03);
+    border-radius: calc(var(--phone-w) * 0.15);
+    background-color: #0f1c2e;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 calc(var(--phone-w) * 0.05) calc(var(--phone-w) * 0.12) calc(var(--phone-w) * -0.04) rgb(19 35 59 / 0.42);
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  /* The camera island, over the blank top of the capture. */
+  .device::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--phone-w) * 0.056);
+    left: 50%;
+    width: calc(var(--phone-w) * 0.25);
+    height: calc(var(--phone-w) * 0.064);
+    border-radius: 999px;
+    background-color: #0f1c2e;
+    transform: translateX(-50%);
+  }
+
+  .device img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: calc(var(--phone-w) * 0.12);
+    background-color: var(--paper);
+  }
+
+  .work-card:hover .device {
+    transform: translateY(calc(var(--phone-w) * -0.035));
+  }
+
   /* Post cards: flat until hovered. */
   .post-card {
     position: relative;
@@ -641,13 +727,15 @@
 
   @media (prefers-reduced-motion: reduce) {
     .work-card,
-    .work-shot img {
+    .work-shot img,
+    .device {
       transition: none;
     }
 
     .work-card:hover,
     .work-card:focus-within,
-    .work-card:hover .work-shot img {
+    .work-card:hover .work-shot img,
+    .work-card:hover .device {
       transform: none;
     }
   }

@@ -33,13 +33,7 @@ function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
     >
       <div className="lg:col-span-7">
         <div className="lg:sticky lg:top-[calc(var(--header-h)_+_2rem)]">
-          <WorkShot
-            item={item}
-            sizes="(min-width: 1200px) 640px, (min-width: 1024px) 56vw, calc(100vw - 2.5rem)"
-            eager
-            priority={first}
-            reveal={!first}
-          />
+          <WorkShot item={item} layout="page" eager priority={first} reveal={!first} />
         </div>
       </div>
 

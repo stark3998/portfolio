@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { COMMUNITY, communityFor } from "../src/lib/community.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
-import { WORK, WORK_IMAGE_WIDTHS, workSrcSet } from "../src/lib/work.ts";
+import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -24,7 +24,7 @@ describe("work showcase", () => {
       assert.equal(item.highlights.length, 3, item.id);
       assert.ok(item.tagline.length > 0 && item.stack.length > 0, item.id);
       assert.equal(new URL(item.url).protocol, "https:", item.id);
-      assert.ok(item.image.alt.length > 20, item.id);
+      assert.ok(item.shot.alt.length > 20, item.id);
     }
   });
 
@@ -37,14 +37,31 @@ describe("work showcase", () => {
     assert.equal(lab.url, "https://externalid.jatinmadan.com");
   });
 
-  test("every screenshot width exists as WebP in public/work", () => {
+  test("every screenshot width of its kind exists as WebP in public/work, and nothing else", () => {
+    const expected = new Set<string>();
     for (const item of WORK) {
-      for (const width of WORK_IMAGE_WIDTHS) {
-        const file = path.join(root, "public", "work", `${item.id}-${width}.webp`);
-        assert.ok(fs.existsSync(file), file);
+      for (const width of WORK_SHOTS[item.shot.kind].widths) {
+        const file = `${item.id}-${width}.webp`;
+        assert.ok(fs.existsSync(path.join(root, "public", "work", file)), file);
+        expected.add(file);
       }
-      assert.match(workSrcSet(item.id), /-1440\.webp 1440w$/u);
+      const largest = WORK_SHOTS[item.shot.kind].width;
+      assert.match(workSrcSet(item), new RegExp(`-${largest}\\.webp ${largest}w$`, "u"));
+      assert.ok(workSrcSet(item).includes(workSrc(item)), item.id);
     }
+    assert.deepEqual(fs.readdirSync(path.join(root, "public", "work")).sort(), [...expected].sort());
+  });
+
+  test("the apps that open on a narrow sign-in page are shown on a phone; the lab keeps its desktop shot", () => {
+    assert.deepEqual(
+      WORK.map((item) => [item.id, item.shot.kind]),
+      [
+        ["roadtrip-copilot", "phone"],
+        ["entra-permissions-analyzer", "phone"],
+        ["external-id-lab", "desktop"],
+      ],
+    );
+    assert.equal(WORK_SHOTS.phone.width / WORK_SHOTS.phone.height, 390 / 844);
   });
 
   test("the copy names no employer tools", () => {

@@ -15,7 +15,7 @@ export function WorkCard({ item, headingLevel = 3 }: { item: WorkItem; headingLe
   const titleId = `work-${item.id}-title`;
   return (
     <article className="work-card p-2" aria-labelledby={titleId}>
-      <WorkShot item={item} sizes="(min-width: 1024px) 340px, (min-width: 640px) 560px, calc(100vw - 4rem)" />
+      <WorkShot item={item} layout="card" />
       <div className="flex flex-1 flex-col px-3 pb-4 pt-5 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Morph kind="work" part="title" id={item.id}>
