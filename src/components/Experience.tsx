@@ -1,7 +1,4 @@
-"use client";
-
-import { motion } from "framer-motion";
-import SectionWrapper from "./SectionWrapper";
+import Section from "./Section";
 
 interface Role {
   period: string;
@@ -51,8 +48,7 @@ const experience: CompanyGroup[] = [
         period: "Jan 2025 — Jun 2026",
         title: "Cloud Security Senior Consultant",
         location: "Seattle, WA",
-        description:
-          "Built multi-cloud security assessment and governance capabilities for cloud migration programs.",
+        description: "Built multi-cloud security assessment and governance capabilities for cloud migration programs.",
         highlights: [
           "Engineered a multi-cloud security assessment capability that surfaced vulnerabilities and compliance gaps across tenant resources against NIST and CIS",
           "Defined cloud governance processes, operating procedures, and RACI models that gave migration programs clearer accountability and control boundaries",
@@ -106,8 +102,7 @@ const experience: CompanyGroup[] = [
         period: "Jan — Apr 2020",
         title: "Cyber Security Advisor Intern",
         location: "Hyderabad, India",
-        description:
-          "Built Azure security and compliance automation during an early cybersecurity internship.",
+        description: "Built Azure security and compliance automation during an early cybersecurity internship.",
         highlights: [
           "Created ETL workflows with Azure Synapse and Azure SQL Server that enabled richer Power BI reporting and analysis",
           "Engineered an Azure DevOps extension to pre-scan Terraform templates for compliance, risk, and security issues before deployment",
@@ -166,8 +161,7 @@ const experience: CompanyGroup[] = [
         period: "Jul 2020 — Sep 2020",
         title: "Azure Architect",
         location: "Mumbai, India",
-        description:
-          "Designed Azure-hosted collaboration and SSO solutions for IIT Bombay use cases.",
+        description: "Designed Azure-hosted collaboration and SSO solutions for IIT Bombay use cases.",
         highlights: [
           "Designed a video conferencing platform on Azure using Jitsi and BigBlueButton, combining VMSS, App Service, Storage Account, and Cosmos DB for scalable collaboration",
           "Created secure SSO API architecture for IIT Bombay applications using Azure App Service, Redis Cache, and Application Gateway",
@@ -185,8 +179,7 @@ const experience: CompanyGroup[] = [
         period: "Jun 2019 — Aug 2019",
         title: "Intern",
         location: "New Delhi, India",
-        description:
-          "Built data collection and preprocessing pipelines for citizen complaint analytics.",
+        description: "Built data collection and preprocessing pipelines for citizen complaint analytics.",
         highlights: [
           "Built a social media scraping tool across Facebook, WhatsApp, and Twitter to support complaint analytics and Power BI reporting",
           "Created a preprocessing approach for bulk record updates using binning and partitioning to improve data handling efficiency",
@@ -203,8 +196,7 @@ const experience: CompanyGroup[] = [
         period: "Apr 2018 — Jul 2018",
         title: "Intern",
         location: "Punjab, India",
-        description:
-          "Supported SAP modernization and Azure deployment initiatives for enterprise workloads.",
+        description: "Supported SAP modernization and Azure deployment initiatives for enterprise workloads.",
         highlights: [
           "Supported deployment of SAP HANA and SAP BTP on Azure with customized modules aligned to organizational requirements",
         ],
@@ -214,195 +206,114 @@ const experience: CompanyGroup[] = [
   },
 ];
 
+/** The current role shows its first highlights; every other role folds them away. */
+const OPEN_HIGHLIGHTS = 5;
+
+function RoleHighlights({ role, open }: { role: Role; open: boolean }) {
+  if (role.highlights.length === 0) return null;
+  if (open) {
+    const shown = role.highlights.slice(0, OPEN_HIGHLIGHTS);
+    const more = role.highlights.slice(OPEN_HIGHLIGHTS);
+    return (
+      <>
+        <ul className="bullets t-small mt-4">
+          {shown.map((highlight) => (
+            <li key={highlight}>{highlight}</li>
+          ))}
+        </ul>
+        {more.length > 0 ? (
+          <details className="disclosure mt-3">
+            <summary>
+              <span className="when-closed">Show {more.length} more highlights</span>
+              <span className="when-open">Hide {more.length} highlights</span>
+            </summary>
+            <ul className="bullets t-small mt-3">
+              {more.map((highlight) => (
+                <li key={highlight}>{highlight}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <details className="disclosure mt-2">
+      <summary>
+        <span className="when-closed">
+          Show {role.highlights.length} highlight{role.highlights.length === 1 ? "" : "s"}
+        </span>
+        <span className="when-open">Hide highlights</span>
+      </summary>
+      <ul className="bullets t-small mt-3">
+        {role.highlights.map((highlight) => (
+          <li key={highlight}>{highlight}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function RoleEntry({ role, open }: { role: Role; open: boolean }) {
+  return (
+    <li className="grid gap-x-8 gap-y-2 py-7 sm:grid-cols-[10.5rem_minmax(0,1fr)]">
+      <div className="t-meta">
+        <p className="font-medium text-ink">{role.period}</p>
+        <p>{role.location}</p>
+      </div>
+      <div className="min-w-0">
+        <h4 className="t-h3">{role.title}</h4>
+        {role.status === "current" || role.promotion ? (
+          <p className="t-label mt-1.5 flex flex-wrap gap-x-3">
+            {role.status === "current" ? <span className="font-semibold text-seal">Current role</span> : null}
+            {role.promotion ? <span>Promoted</span> : null}
+          </p>
+        ) : null}
+        <p className="mt-2">{role.description}</p>
+        <RoleHighlights role={role} open={open} />
+      </div>
+    </li>
+  );
+}
+
 export default function Experience() {
   return (
-    <SectionWrapper id="experience">
-      <h2 className="font-heading font-bold text-3xl md:text-4xl text-slate-dark section-heading">
-        Experience
-      </h2>
-
-      <div className="mt-12 relative">
-        {/* Pipeline line */}
-        <div className="absolute left-[17px] top-6 bottom-6 w-0.5 bg-gradient-to-b from-azure via-teal to-azure/20 hidden md:block" />
-
-        <div className="space-y-10">
-          {experience.map((group, groupIndex) => {
-            const isMultiRole = group.roles.length > 1;
-            const isCurrent = group.roles.some((r) => r.status === "current");
-
-            return (
-              <motion.div
-                key={groupIndex}
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: groupIndex * 0.1 }}
-                className="relative flex gap-6"
-              >
-                {/* Pipeline node */}
-                <div className="hidden md:flex flex-col items-center pt-1.5">
-                  <div
-                    className={`pipeline-node ${
-                      isCurrent
-                        ? "!bg-azure shadow-[0_0_12px_rgba(0,120,212,0.4)]"
-                        : ""
-                    }`}
-                  />
-                  {isMultiRole && (
-                    <div className="w-0.5 flex-1 bg-gradient-to-b from-azure/40 to-transparent mt-2" />
-                  )}
-                </div>
-
-                {/* Card */}
-                <div className="flex-1">
-                  {isMultiRole ? (
-                    /* Multi-role company — LinkedIn-style grouped layout */
-                    <div className="glass-card p-6">
-                      {/* Company header */}
-                      <div className="flex flex-wrap items-center gap-3 mb-1">
-                        <h3 className="font-heading font-semibold text-lg text-slate-dark">
-                          {group.company}
-                        </h3>
-                        {isCurrent && (
-                          <span className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            Current
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-mid mb-5">
-                        {group.overallPeriod} · {group.roles.length} roles
-                      </p>
-
-                      {/* Roles sub-timeline */}
-                      <div className="relative ml-2 border-l-2 border-azure/20 pl-6 space-y-6">
-                        {group.roles.map((role, roleIndex) => (
-                          <div key={roleIndex} className="relative">
-                            {/* Sub-timeline node */}
-                            <div className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 border-azure bg-white flex items-center justify-center">
-                              {role.status === "current" && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-azure" />
-                              )}
-                            </div>
-
-                            {/* Promotion badge */}
-                            {role.promotion && roleIndex > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mb-1.5">
-                                <svg
-                                  className="w-3 h-3"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M5 10l7-7m0 0l7 7m-7-7v18"
-                                  />
-                                </svg>
-                                Promoted
-                              </span>
-                            )}
-
-                            <div className="flex flex-wrap items-center gap-3 mb-0.5">
-                              <span
-                                className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${
-                                  role.status === "current"
-                                    ? "bg-azure-light text-azure"
-                                    : "bg-slate-100 text-slate-mid"
-                                }`}
-                              >
-                                {role.period}
-                              </span>
-                              <span className="text-xs text-slate-mid flex items-center gap-1">
-                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                                {role.location}
-                              </span>
-                            </div>
-
-                            <h4 className="font-heading font-semibold text-base text-slate-dark mt-1">
-                              {role.title}
-                            </h4>
-                            <p className="text-sm text-slate-mid mt-1">
-                              {role.description}
-                            </p>
-
-                            <ul className="mt-2 space-y-1.5">
-                              {role.highlights.map((h, i) => (
-                                <li
-                                  key={i}
-                                  className="text-sm text-slate-mid flex items-start gap-2"
-                                >
-                                  <span className="w-1 h-1 rounded-full bg-azure mt-2 flex-shrink-0" />
-                                  <span>{h}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    /* Single-role company — standard card */
-                    <div className="glass-card p-6">
-                      <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <span
-                          className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${
-                            group.roles[0].status === "current"
-                              ? "bg-azure-light text-azure"
-                              : "bg-slate-100 text-slate-mid"
-                          }`}
-                        >
-                          {group.roles[0].period}
-                        </span>
-                        {group.roles[0].status === "current" && (
-                          <span className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            Current
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="font-heading font-semibold text-lg text-slate-dark">
-                        {group.roles[0].title}
-                      </h3>
-                      <p className="text-sm text-azure font-medium mt-0.5">
-                        {group.company}
-                      </p>
-                      <p className="text-xs text-slate-mid mt-0.5 flex items-center gap-1">
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        {group.roles[0].location}
-                      </p>
-                      <p className="text-sm text-slate-mid mt-2">
-                        {group.roles[0].description}
-                      </p>
-
-                      <ul className="mt-3 space-y-1.5">
-                        {group.roles[0].highlights.map((h, i) => (
-                          <li
-                            key={i}
-                            className="text-sm text-slate-mid flex items-start gap-2"
-                          >
-                            <span className="w-1 h-1 rounded-full bg-azure mt-2 flex-shrink-0" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+    <Section
+      id="experience"
+      title="Experience"
+      intro="Six roles at Deloitte since January 2020, alongside work with UC Irvine, ZS and IIT Bombay, and two early internships."
+    >
+      <div className="grid gap-12">
+        {experience.map((group) => {
+          const multi = group.roles.length > 1;
+          return (
+            <article key={group.company} aria-labelledby={`exp-${slugify(group.company)}`}>
+              <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-rule-strong/70 pb-3">
+                <h3 id={`exp-${slugify(group.company)}`} className="t-h3 text-[1.375rem] sm:text-[1.5rem]">
+                  {group.company}
+                </h3>
+                {multi ? (
+                  <p className="t-meta">
+                    {group.overallPeriod}, {group.roles.length} roles
+                  </p>
+                ) : null}
+              </header>
+              <ol className="ruled-list">
+                {group.roles.map((role) => (
+                  <RoleEntry key={role.title + role.period} role={role} open={role.status === "current"} />
+                ))}
+              </ol>
+            </article>
+          );
+        })}
       </div>
-    </SectionWrapper>
+    </Section>
   );
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
