@@ -93,7 +93,7 @@ export default async function Ignite2026Page() {
               const id = group.topic ? `ignite-${group.topic.id}` : "ignite-more";
               return (
                 <section key={id} aria-labelledby={`${id}-title`}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                  <div className="flex max-w-5xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
                     <h2 id={`${id}-title`} className="t-h2">
                       {group.topic ? group.topic.name : "More from Ignite"}
                     </h2>
