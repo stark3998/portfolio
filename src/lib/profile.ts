@@ -20,7 +20,7 @@ export const EMAIL = "jatinmadan39@gmail.com";
 export const RSS_PATH = "/blog/rss.xml";
 
 export interface SocialProfile {
-  id: "linkedin" | "github" | "youtube" | "x";
+  id: "linkedin" | "github" | "x";
   label: string;
   href: string;
   description: string;
@@ -38,12 +38,6 @@ export const SOCIAL_PROFILES: readonly SocialProfile[] = [
     label: "GitHub",
     href: "https://github.com/stark3998",
     description: "Repositories and open-source work",
-  },
-  {
-    id: "youtube",
-    label: "YouTube",
-    href: "https://www.youtube.com/channel/UCBr5dcWxXgJqptb3X6SmZdg",
-    description: "Tutorials and talks",
   },
   {
     id: "x",
@@ -676,8 +670,8 @@ export const TOOLS: readonly ToolCategory[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Talks                                                               */
+/* Speaking                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Talks and tutorials live on the YouTube channel (SOCIAL_PROFILES); speaking requests go to EMAIL. */
+/** Speaking requests go to EMAIL. (No talks or tutorials are published yet: add a link once one is.) */
 export const SPEAKING = "Open to speaking engagements";

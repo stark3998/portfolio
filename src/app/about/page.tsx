@@ -34,7 +34,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getAboutPageSchema, getBreadcrumbSchema } from "@/lib/structuredData";
 
 const TITLE = `About ${PERSON_NAME}`;
-const DESCRIPTION = `${PERSON_NAME} is an ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.label}: enterprise AI security and governance and Microsoft Entra identity modernization. Experience, certifications, publications, talks and contact.`;
+const DESCRIPTION = `${PERSON_NAME} is an ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.label}: enterprise AI security and governance and Microsoft Entra identity modernization. Experience, certifications, publications, speaking and contact.`;
 
 export const metadata: Metadata = pageMetadata({ title: "About", description: DESCRIPTION, path: "/about" });
 
@@ -43,7 +43,7 @@ const SECTIONS = [
   { id: "experience", label: "Experience" },
   { id: "certifications", label: "Certifications" },
   { id: "publications", label: "Publications" },
-  { id: "talks", label: "Talks and speaking" },
+  { id: "speaking", label: "Speaking" },
   { id: "education", label: "Education" },
   { id: "tools", label: "Tools and platforms" },
   { id: "community", label: "Learn from the community" },
@@ -63,7 +63,6 @@ function Part({ id, title, intro, children }: { id: string; title: string; intro
 }
 
 export default function AboutPage() {
-  const youtube = socialProfile("youtube");
   const linkedin = socialProfile("linkedin");
   const masters = EDUCATION[0];
   const expiredMicrosoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft" && !isActive(cert));
@@ -195,22 +194,9 @@ export default function AboutPage() {
               <PublicationList abstracts />
             </Part>
 
-            <Part id="talks" title="Talks and speaking">
+            <Part id="speaking" title="Speaking">
               <p className="measure">
-                Tutorials and talks are on{" "}
-                <a
-                  href={youtube.href}
-                  target="_blank"
-                  rel="me noopener noreferrer"
-                  className="link inline-flex items-center font-semibold"
-                  data-track="social"
-                  data-track-platform="youtube"
-                  data-track-location="about"
-                >
-                  my YouTube channel
-                  <ExternalMark />
-                </a>
-                . {SPEAKING}: write to{" "}
+                {SPEAKING}: write to{" "}
                 <a href={`mailto:${EMAIL}`} className="link font-semibold">
                   {EMAIL}
                 </a>

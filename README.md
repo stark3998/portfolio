@@ -19,14 +19,14 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 - **Proof points**: current certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
 - **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
 - **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
-- **Background** (experience, certifications, publications and talks, compact) and a contact call to action
+- **Background** (experience, certifications and publications, compact) and a contact call to action
 
 ### Work (`/work`)
 - Each app in full: screenshot, tagline, a story built from the same facts, stack, links and the writing on its topic
 - **Open source**: the GitHub list (fetched at runtime and cached for 6 hours), without the showcased repositories
 
 ### About (`/about`)
-- Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, talks and speaking, education, tools, **Learn from the community** and contact
+- Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, speaking, education, tools, **Learn from the community** and contact
 - **Certifications** (`CERTIFICATIONS` in `src/lib/profile.ts`): each with the year earned and the day it expires, as its Credly badge records them. Whether one is current is worked out when the page renders (`isActive`), so the pages count current certifications, label the expired ones "Expired in <year>", and the JSON-LD `hasCredential` lists only the current ones. The badges are self-hosted 128 px WebP copies in `public/badges/` (`node scripts/build-badge-images.mjs` downloads them from Credly; run it by hand and commit the output)
 - **Learn from the community** (`src/lib/community.ts`): the 50 verified community sources of the community research (newsletters and podcasts, tools, and blogs and write-ups on identity, AI agents, security operations, Purview, Intune and Ignite 2026), grouped, each with its author and a line on what it covers. Names, links and authors are exactly as the research recorded them, except that an MVP status it could not confirm is not claimed and an unidentified author is left out. The links are plain, followed links that open here; clicks report `outbound_click` with the destination's host
 
@@ -49,7 +49,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 - Artifacts are **repo-hosted** (`public/artifacts/*.html` registered in `content/artifacts.ts`) and prerendered at build time; posts from Cosmos DB always render at `/blog/<slug>`
 
 ### Contact (`/contact`)
-- Social links (LinkedIn, GitHub, YouTube, X/Twitter) and email contact card
+- Social links (LinkedIn, GitHub, X/Twitter) and email contact card
 
 ## Tech Stack
 

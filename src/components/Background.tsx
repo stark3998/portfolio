@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { CertificationBadges } from "./Credentials";
 import { ExperienceSummary } from "./ExperienceSummary";
-import { ExternalMark } from "./ExternalMark";
 import { PublicationList } from "./Publications";
 import { SectionHead } from "./SectionHead";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, EXPERIENCE, isActive, socialProfile } from "@/lib/profile";
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, EXPERIENCE, isActive } from "@/lib/profile";
 
 /**
- * The record on the home page, compact: experience, certifications, publications and talks. The
+ * The record on the home page, compact: experience, certifications and publications. The
  * full version (highlights, abstracts, education, tools) is /about.
  */
 export default function Background() {
-  const youtube = socialProfile("youtube");
   const deloitte = EXPERIENCE.find((group) => group.company === "Deloitte");
   const expiredExpert = CERTIFICATIONS.find((cert) => cert.level === "Expert" && !isActive(cert));
 
@@ -61,24 +59,10 @@ export default function Background() {
             </div>
           </div>
           <div id="publications" className="scroll-mt-24">
-            <h3 className="t-h3">Publications and talks</h3>
+            <h3 className="t-h3">Publications</h3>
             <div className="mt-5">
               <PublicationList />
             </div>
-            <p className="t-ui mt-5">
-              <a
-                href={youtube.href}
-                target="_blank"
-                rel="me noopener noreferrer"
-                className="link-seal inline-flex items-center"
-                data-track="social"
-                data-track-platform="youtube"
-                data-track-location="background"
-              >
-                Tutorials and talks on YouTube
-                <ExternalMark />
-              </a>
-            </p>
           </div>
         </div>
       </div>
