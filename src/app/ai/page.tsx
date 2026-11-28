@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAIItems } from "@/lib/content";
-import { ContentGrid } from "@/components/ContentGrid";
+import { PageTransition } from "@/components/PageTransition";
+import { PostList, type ListEntry } from "@/components/PostList";
+import { getAllPosts } from "@/lib/blog";
+import { toPostSummary } from "@/lib/post-display";
 import { JsonLd } from "@/components/JsonLd";
 import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
@@ -20,7 +23,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function AIPage() {
-  const items = await getAIItems();
+  const [items, posts] = await Promise.all([getAIItems(), getAllPosts()]);
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  const entries: ListEntry[] = items.map((item) => {
+    const post = item.type === "article" ? bySlug.get(item.slug) : undefined;
+    return post ? { kind: "post", post: toPostSummary(post) } : { kind: "artifact", item };
+  });
 
   const collectionSchema = getCollectionPageSchema(
     SITE_URL,
@@ -39,13 +47,14 @@ export default async function AIPage() {
   ]);
 
   return (
+    <PageTransition>
     <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
       <JsonLd data={collectionSchema} />
       <JsonLd data={breadcrumbSchema} />
 
       <header className="max-w-3xl">
         <h1 className="t-h1">AI artifacts and writing</h1>
-        <p className="t-lede mt-6 max-w-[40ch]">
+        <p className="t-lede mt-6 max-w-[40ch] text-ink-muted">
           Interactive artifacts I build for clients (dashboards, prototypes and tools) alongside writing on agentic
           systems, enterprise AI security and Microsoft AI platforms.
         </p>
@@ -58,9 +67,10 @@ export default async function AIPage() {
         </p>
       </header>
 
-      <div className="mt-6 max-w-5xl">
-        <ContentGrid items={items} emptyMessage="No AI artifacts are published yet." hideCategory="AI" />
+      <div className="mt-10 max-w-5xl">
+        <PostList entries={entries} headingLevel={2} emptyMessage="No AI artifacts are published yet." />
       </div>
     </div>
+    </PageTransition>
   );
 }

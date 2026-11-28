@@ -1,0 +1,117 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { PageTransition } from "@/components/PageTransition";
+import { PostList, postEntries } from "@/components/PostList";
+import { TopicNav } from "@/components/TopicNav";
+import { getAllPosts } from "@/lib/blog";
+import { writingCounts } from "@/lib/content";
+import { toPostSummary } from "@/lib/post-display";
+import { RSS_PATH, SITE_URL } from "@/lib/profile";
+import { pageMetadata } from "@/lib/seo";
+import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { IGNITE_PATH, groupByTopic, isIgnite2026 } from "@/lib/topics";
+
+const TITLE = "Microsoft Ignite 2026: what shipped for agents, identity and governance";
+const DESCRIPTION =
+  "Every article by Jatin Madan on Microsoft Ignite 2026 announcements, grouped by topic: AI agents on Microsoft Foundry and Agent 365, Microsoft Entra Agent ID, and sovereign cloud and governance.";
+const BOOK_OF_NEWS = "https://news.microsoft.com/events/ignite/2026/book-of-news/";
+
+/**
+ * The Microsoft Ignite 2026 hub: every rendered post whose title says "Ignite 2026" or whose tags
+ * mark Ignite (src/lib/topics.ts isIgnite2026), grouped by topic. Rendered on request.
+ */
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = pageMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: IGNITE_PATH,
+  keywords: ["Microsoft Ignite 2026", "Ignite 2026", "Microsoft Entra Agent ID", "Microsoft Foundry", "Agent 365"],
+});
+
+export default async function Ignite2026Page() {
+  const all = await getAllPosts();
+  const posts = all.filter(isIgnite2026);
+  const groups = groupByTopic(posts);
+  const counts = writingCounts(all);
+
+  const collectionSchema = getCollectionPageSchema(
+    SITE_URL,
+    IGNITE_PATH,
+    TITLE,
+    DESCRIPTION,
+    posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
+    "Microsoft Ignite 2026",
+  );
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: "Home", url: `${SITE_URL}/` },
+    { name: "Writing", url: `${SITE_URL}/blog` },
+    { name: "Ignite 2026", url: `${SITE_URL}${IGNITE_PATH}` },
+  ]);
+
+  return (
+    <PageTransition>
+      <JsonLd data={collectionSchema} />
+      <JsonLd data={breadcrumbSchema} />
+      <div className="page-container pb-24 pt-8 sm:pt-10">
+        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Writing", href: "/blog" }, { name: "Ignite 2026" }]} />
+        <header className="mt-10 max-w-3xl sm:mt-14">
+          <h1 className="t-h1">Microsoft Ignite 2026</h1>
+          <p className="t-lede mt-5 text-ink-muted">
+            What Microsoft announced at Ignite 2026 and how to put it to work: identity for AI agents, Microsoft
+            Foundry and Agent 365, and sovereign cloud and governance. Every article on the event is here, grouped by
+            topic.
+          </p>
+          <p className="t-meta mt-4">
+            {posts.length} {posts.length === 1 ? "article" : "articles"} so far. Microsoft&apos;s own summary is the{" "}
+            <a href={BOOK_OF_NEWS} className="link inline-flex items-center text-ink">
+              Ignite 2026 Book of News
+            </a>
+            ; new articles arrive in the{" "}
+            <a href={RSS_PATH} className="link text-ink">
+              RSS feed
+            </a>
+            .
+          </p>
+        </header>
+
+        <TopicNav current="ignite-2026" counts={counts} className="mt-10" />
+
+        {groups.length === 0 ? (
+          <p className="mt-10 max-w-2xl text-ink-muted">
+            No Ignite 2026 articles yet. Start with{" "}
+            <Link href="/blog" className="link text-ink">
+              all the writing
+            </Link>
+            .
+          </p>
+        ) : (
+          <div className="mt-12 grid gap-16">
+            {groups.map((group) => {
+              const id = group.topic ? `ignite-${group.topic.id}` : "ignite-more";
+              return (
+                <section key={id} aria-labelledby={`${id}-title`}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                    <h2 id={`${id}-title`} className="t-h2">
+                      {group.topic ? group.topic.name : "More from Ignite"}
+                    </h2>
+                    {group.topic ? (
+                      <Link href={`/topics/${group.topic.id}`} className="link-seal t-ui">
+                        More on {group.topic.noun}
+                      </Link>
+                    ) : null}
+                  </div>
+                  <div className="mt-6 max-w-5xl">
+                    <PostList entries={postEntries(group.posts.map(toPostSummary))} headingLevel={3} showTopic={false} />
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </PageTransition>
+  );
+}
