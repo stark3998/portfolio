@@ -64,23 +64,10 @@ export default async function BlogPage() {
           <h2 id="latest-title" className="sr-only">
             Latest article
           </h2>
+          {/* Text first: on phones the headline leads and the picture follows it; from lg the picture
+              sits beside the text, where it is the largest paint, so it is fetched eagerly and early. */}
           <article className={`grid gap-8 ${hero ? "lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center" : ""}`}>
-            {hero ? (
-              <Link href={`/blog/${lead.slug}`} tabIndex={-1} aria-hidden="true" className="block lg:order-2">
-                <Image
-                  src={hero.url}
-                  alt={hero.alt}
-                  width={hero.width}
-                  height={hero.height}
-                  preload
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(min-width: 1024px) 34rem, 100vw"
-                  className="h-auto w-full rounded-[var(--radius-lg)] border border-rule"
-                />
-              </Link>
-            ) : null}
-            <div className={hero ? "lg:order-1" : "max-w-3xl"}>
+            <div className={hero ? undefined : "max-w-3xl"}>
               <p className="t-label flex flex-wrap gap-x-4">
                 <span className="font-semibold text-seal">Latest</span>
                 <time dateTime={lead.publishedAt}>{formatPostDate(lead.publishedAt, "long")}</time>
@@ -96,6 +83,20 @@ export default async function BlogPage() {
                 Read the article
               </Link>
             </div>
+            {hero ? (
+              <Link href={`/blog/${lead.slug}`} tabIndex={-1} aria-hidden="true" className="block">
+                <Image
+                  src={hero.url}
+                  alt={hero.alt}
+                  width={hero.width}
+                  height={hero.height}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 1024px) 34rem, 100vw"
+                  className="h-auto w-full rounded-[var(--radius-lg)] border border-rule"
+                />
+              </Link>
+            ) : null}
           </article>
         </section>
       ) : null}
