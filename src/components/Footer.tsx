@@ -80,14 +80,10 @@ export default function Footer() {
       </div>
 
       <div className="page-container">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule py-6">
+        <div className="border-t border-rule py-6">
           <p className="t-meta">
             © {year} {PERSON_NAME}
           </p>
-          {/* Owner-only: the gateway sends /studio to the Blog Writer sign-in. */}
-          <a href="/studio" rel="nofollow" className="t-meta link-quiet">
-            Studio
-          </a>
         </div>
       </div>
     </footer>

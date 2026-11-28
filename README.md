@@ -361,7 +361,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 - **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post), blog posts (Cosmos) and AI artifacts, rendered on request.
 - **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
 - **RSS feed** including all content (posts + artifacts) with categories.
-- `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; the footer links it with `rel="nofollow"`).
+- `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; no page links it).
 
 Branding images are regenerated on every build via the `prebuild` npm script. Run `npm run generate-images` to regenerate them manually.
 
