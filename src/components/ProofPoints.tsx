@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CERTIFICATION_COUNTS, PAPERS, YEARS_EXPERIENCE } from "@/lib/profile";
+import { CAREER_START_LABEL, CERTIFICATION_COUNTS, MIGRATION, PAPERS, YEARS_EXPERIENCE } from "@/lib/profile";
 
 /**
  * Four facts a recruiter checks first, each linked to the detail on /about. Every figure comes
- * from src/lib/profile.ts (the migration figure is the Okta-to-Entra highlight of the current role).
+ * from src/lib/profile.ts (MIGRATION is also the first highlight of the current role).
  */
 const POINTS = [
   {
@@ -19,13 +19,13 @@ const POINTS = [
   {
     value: YEARS_EXPERIENCE,
     label: "years of experience",
-    detail: "At Deloitte since 2020",
+    detail: `At Deloitte since ${CAREER_START_LABEL}`,
     href: "/about#experience",
   },
   {
-    value: "~2,000",
-    label: "application instances",
-    detail: "In an Okta-to-Entra migration I directed",
+    value: MIGRATION.value,
+    label: MIGRATION.unit,
+    detail: "Okta-to-Entra migration workstream I directed",
     href: "/about#experience",
   },
   {

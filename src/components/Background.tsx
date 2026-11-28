@@ -3,7 +3,7 @@ import { CertificationBadges } from "./Credentials";
 import { ExperienceSummary } from "./ExperienceSummary";
 import { PublicationList } from "./Publications";
 import { SectionHead } from "./SectionHead";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, EXPERIENCE, isActive } from "@/lib/profile";
+import { CAREER_START_LABEL, CERTIFICATIONS, CERTIFICATION_COUNTS, EXPERIENCE, isActive } from "@/lib/profile";
 
 /**
  * The record on the home page, compact: experience, certifications and publications. The
@@ -20,7 +20,7 @@ export default function Background() {
         title="Background"
         intro={
           deloitte
-            ? `${deloitte.roles.length} roles at Deloitte since January 2020, alongside work with UC Irvine, ZS and IIT Bombay.`
+            ? `${deloitte.roles.length} roles at Deloitte since ${CAREER_START_LABEL}, plus a master's and fellowship at UC Irvine and internships at ZS and IIT Bombay.`
             : undefined
         }
         aside={

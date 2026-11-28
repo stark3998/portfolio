@@ -27,6 +27,7 @@ import {
   SPEAKING,
   TOOLS,
   YEARS_EXPERIENCE,
+  CAREER_START_LABEL,
   isActive,
   socialProfile,
 } from "@/lib/profile";
@@ -74,7 +75,7 @@ export default function AboutPage() {
     { label: "Role", value: JOB_TITLES.join(", ") },
     { label: "Employer", value: EMPLOYER },
     { label: "Based in", value: LOCATION.label },
-    { label: "Experience", value: `${YEARS_EXPERIENCE} years, at ${EMPLOYER} since 2020` },
+    { label: "Experience", value: `${YEARS_EXPERIENCE} years, at ${EMPLOYER} since ${CAREER_START_LABEL}` },
     {
       label: "Certifications",
       value:
@@ -177,7 +178,7 @@ export default function AboutPage() {
             <Part
               id="experience"
               title="Experience"
-              intro="Six roles at Deloitte since January 2020, alongside work with UC Irvine, ZS and IIT Bombay, and two early internships."
+              intro={`Six roles at Deloitte since ${CAREER_START_LABEL}, plus a master's and fellowship at UC Irvine, and internships at ZS, IIT Bombay and two earlier employers.`}
             >
               <Experience />
             </Part>

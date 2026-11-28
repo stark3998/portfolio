@@ -10,7 +10,16 @@ import { fileURLToPath } from "node:url";
 import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communityIn } from "../src/lib/community.ts";
 import { EDITORIAL_UPDATED, meetsEditorialStandards, reportErrorHref } from "../src/lib/editorial.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
-import { CERTIFICATIONS, certificationCounts, isActive } from "../src/lib/profile.ts";
+import {
+  CAREER_START,
+  CAREER_START_LABEL,
+  CERTIFICATIONS,
+  EXPERIENCE,
+  MIGRATION,
+  certificationCounts,
+  isActive,
+  yearsSince,
+} from "../src/lib/profile.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
 import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
 
@@ -119,6 +128,32 @@ describe("certifications", () => {
     // A certification is current through its expiry day.
     assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-04T23:00:00Z")), true);
     assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-05T00:00:01Z")), false);
+  });
+});
+
+describe("the record", () => {
+  test("years of experience count whole years from the first Deloitte role", () => {
+    assert.equal(CAREER_START, "2020-01");
+    assert.equal(CAREER_START_LABEL, "January 2020");
+    assert.equal(yearsSince(CAREER_START, new Date("2026-11-28T00:00:00Z")), 6);
+    assert.equal(yearsSince(CAREER_START, new Date("2026-12-31T00:00:00Z")), 6);
+    assert.equal(yearsSince(CAREER_START, new Date("2027-01-01T00:00:00Z")), 7);
+    const deloitte = EXPERIENCE.find((group) => group.company === "Deloitte");
+    assert.match(deloitte?.overallPeriod ?? "", /^Jan 2020/u);
+  });
+
+  test("the migration is stated once: a workstream directed, for about 2,000 application instances", () => {
+    const [current] = EXPERIENCE[0].roles;
+    assert.ok(current.highlights[0].startsWith(MIGRATION.line));
+    assert.match(MIGRATION.line, /workstream/u);
+    const intro = TOPICS.find((topic) => topic.id === "identity")?.intro ?? "";
+    assert.doesNotMatch(intro, /leading Okta-to-Entra migration/u);
+  });
+
+  test("internships are titled as internships", () => {
+    const titles = EXPERIENCE.flatMap((group) => group.roles.map((role) => `${group.company}: ${role.title}`));
+    assert.ok(titles.includes("ZS: Business Technology Solutions Associate Consultant Intern"));
+    assert.ok(titles.includes("Indian Institute of Technology, Bombay: Azure Architect Intern"));
   });
 });
 

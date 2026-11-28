@@ -94,7 +94,35 @@ export const FOCUS_AREAS: readonly FocusArea[] = [
   },
 ];
 
-export const YEARS_EXPERIENCE = "7+";
+/** When the career began: the first Deloitte role, January 2020 (YYYY-MM). */
+export const CAREER_START = "2020-01";
+
+/** Whole years from a YYYY-MM start to a day. */
+export function yearsSince(start: string, on: Date = new Date()): number {
+  const [year, month] = start.split("-").map(Number);
+  const months = (on.getUTCFullYear() - year) * 12 + (on.getUTCMonth() + 1 - month);
+  return Math.floor(months / 12);
+}
+
+/** "January 2020": the career start as the pages say it. */
+export const CAREER_START_LABEL = new Date(`${CAREER_START}-01T00:00:00Z`).toLocaleDateString("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Full years of experience since CAREER_START ("6+"), worked out when the page renders. */
+export const YEARS_EXPERIENCE = `${yearsSince(CAREER_START)}+`;
+
+/**
+ * The Okta-to-Entra migration, stated the same way everywhere: a workstream Jatin directed, for
+ * about 2,000 application instances (the current role's first highlight and the home proof point).
+ */
+export const MIGRATION = {
+  value: "~2,000",
+  unit: "application instances",
+  line: "Directed the Okta-to-Entra migration workstream for approximately 2,000 application instances",
+} as const;
 export const SECURITY_FRAMEWORKS = ["OWASP ASI", "CIS", "MCSB"] as const;
 
 /** Topics for schema.org `knowsAbout` and the page keywords. */
@@ -404,7 +432,7 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
         description:
           "Leading identity modernization, enterprise AI security governance, and cloud control engineering across Microsoft Entra, Azure, and agentic platforms.",
         highlights: [
-          "Directed the Okta-to-Entra migration workstream for approximately 2,000 application instances, establishing Power BI and SharePoint reporting for executive visibility and delivery governance",
+          `${MIGRATION.line}, establishing Power BI and SharePoint reporting for executive visibility and delivery governance`,
           "Spearheaded Microsoft Entra External ID rollout, orchestrating the migration of applications, users, and groups into a production-ready customer identity platform",
           "Designed Okta-to-Entra migration accelerators to copy applications, users, groups, and policies into Entra ID and Entra External ID tenants, reducing friction for IDP modernization programs",
           "Standardized SSO and user-flow patterns across SAML, OIDC, and native authentication workloads to reduce migration risk and accelerate onboarding",
@@ -514,7 +542,7 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
     roles: [
       {
         period: "Jun 2024 — Aug 2024",
-        title: "Business Technology Solutions Associate Consultant",
+        title: "Business Technology Solutions Associate Consultant Intern",
         location: "Philadelphia, PA",
         description:
           "Designed Azure data engineering foundations for scalable ETL, analytics, governance, and secrets management.",
@@ -535,7 +563,7 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
     roles: [
       {
         period: "Jul 2020 — Sep 2020",
-        title: "Azure Architect",
+        title: "Azure Architect Intern",
         location: "Mumbai, India",
         description: "Designed Azure-hosted collaboration and SSO solutions for IIT Bombay use cases.",
         highlights: [

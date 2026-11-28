@@ -47,7 +47,7 @@ export const TOPICS: readonly Topic[] = [
     title: "Microsoft Entra identity for people, apps and agents",
     summary: "Microsoft Entra ID, External ID and Agent ID: modern identity for people, apps and agents.",
     intro:
-      "Microsoft Entra for people, workloads and AI agents: Entra ID, External ID, Agent ID, workload identity federation and least privilege. Written from leading Okta-to-Entra migration and Entra External ID work in the enterprise.",
+      "Microsoft Entra for people, workloads and AI agents: Entra ID, External ID, Agent ID, workload identity federation and least privilege. Written from directing an Okta-to-Entra migration workstream and Entra External ID work in the enterprise.",
     tags: [
       "identity",
       "entra",
