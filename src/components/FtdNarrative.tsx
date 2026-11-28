@@ -521,7 +521,7 @@ export default function FtdNarrative() {
               together ordinary weaknesses no human adversary had the patience to connect. This is the whole story: the
               problem, the strategy that answers it, the defences it needs, a real intrusion walked stage by stage, the
               pattern that connects it to a wave of other attacks, and the plan to close the gap. Every marked source
-              opens a cited quote; every surface opens the engineering detail.
+              opens a cited quote; every panel opens the engineering detail.
             </p>
 
             <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-rule pt-8 sm:gap-x-8 lg:grid-cols-4">
@@ -721,7 +721,7 @@ export default function FtdNarrative() {
               Read this as a chain, not a list of flaws. No single stage was a serious vulnerability on its own; most
               were configuration defaults that would pass an audit individually. What made it an intrusion was that they
               connected. Each stage pairs what the adversary achieved with the one control that ends the chain there;
-              open the surface for the detection signal.
+              open the panel for the detection signal.
             </SubLede>
             <KillChainSpine />
 
