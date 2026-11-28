@@ -7,7 +7,7 @@
  * whitespace carry the page; cards appear only for things you can open (work,
  * posts, topics), and shadows only on the work. The one ornament left from the
  * earlier "Credential" system is the guilloche microprint around the monogram
- * in the identity strip.
+ * on /about and in the author box.
  *
  *   System UI sans   everything (SF Pro on Apple devices, Segoe UI Variable on
  *                    Windows): no web fonts to load, nothing to swap
@@ -74,7 +74,7 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --ff-mono: ui-monospace, "Cascadia Code", "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Radius follows hierarchy: chips < images < posts < work and the identity strip. */
+  /* Radius follows hierarchy: chips < images < posts < the work cards. */
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;
@@ -642,7 +642,53 @@
   }
 
   /* ---------------------------------------------------------------- *
-   * Identity strip: the monogram inside a guilloche microprint ring.
+   * The home hero's picture of the work (HeroCollage, wide screens
+   * only): the desktop shot behind, the two phones in front, sized by
+   * the column (container query units).
+   * ---------------------------------------------------------------- */
+  .hero-collage {
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 1 / 1.04;
+  }
+
+  .hero-collage img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hero-collage-desktop {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 92cqi;
+    overflow: clip;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    background-color: var(--paper);
+    box-shadow: var(--shadow-rest);
+  }
+
+  .hero-collage-phone {
+    --phone-w: 31cqi;
+    position: absolute;
+    bottom: 0;
+    width: var(--phone-w);
+  }
+
+  .hero-collage-phone-1 {
+    left: 6cqi;
+  }
+
+  .hero-collage-phone-2 {
+    left: 42cqi;
+    bottom: 5cqi;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * The monogram inside a guilloche microprint ring (/about, the author
+   * box).
    * ---------------------------------------------------------------- */
   .monogram {
     position: relative;
@@ -708,6 +754,13 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background-color: var(--paper);
+  }
+
+  /* On a card the screenshot fills the card's top: the card's frame is the only one. */
+  .work-card .work-stage,
+  .work-card .work-shot {
+    border: 0;
+    border-radius: 0;
   }
 
   .work-shot img {

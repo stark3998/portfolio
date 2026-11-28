@@ -26,13 +26,13 @@ import { OPEN_SOURCE, WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/w
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("work showcase", () => {
-  test("three apps, each with a tagline, three highlights, a stack and a live https link", () => {
+  test("three apps, each with a tagline, a story, a stack and a live https link", () => {
     assert.deepEqual(
       WORK.map((item) => item.id),
       ["roadtrip-copilot", "entra-permissions-analyzer", "external-id-lab"],
     );
     for (const item of WORK) {
-      assert.equal(item.highlights.length, 3, item.id);
+      assert.ok(item.story.length >= 2, item.id);
       assert.ok(item.tagline.length > 0 && item.stack.length > 0, item.id);
       assert.equal(new URL(item.url).protocol, "https:", item.id);
       assert.ok(item.shot.alt.length > 20, item.id);

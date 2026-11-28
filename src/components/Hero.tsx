@@ -1,36 +1,47 @@
 import Link from "next/link";
-import IdentityStrip from "./IdentityStrip";
-import ProofPoints from "./ProofPoints";
+import { HeroCollage } from "./HeroCollage";
 import type { EntryPoint, Tracking } from "@/lib/entry-points";
 import { formatPostDate } from "@/lib/post-display";
-import { PERSON_NAME } from "@/lib/profile";
+import { EMPLOYER, JOB_TITLES, LOCATION, PERSON_NAME } from "@/lib/profile";
 
 /**
- * Home hero: the name as the page's only H1 and one line on what Jatin does, the two ways in
- * ("Start here" and "Now tracking"), then the identity strip (role, place, follow links) and four
- * proof points. Server-rendered and static: the name and the line are visible on first paint, with
- * no script and no animation.
+ * Home hero: who (role, employer and place, then the name as the page's only H1 and one line on
+ * what Jatin does) and the two buttons, beside a picture of the three apps on wide screens; under
+ * them the two ways in ("Start here" and "Now tracking"). Server-rendered and static: the name and
+ * the line are visible on first paint, with no script and no animation. One filled button.
  */
 export default function Hero({ start, tracking }: { start: EntryPoint; tracking: Tracking }) {
   const articles = tracking.articles ?? 0;
   return (
-    <section aria-labelledby="hero-title" className="page-container pb-6 pt-14 sm:pt-20 lg:pt-28">
-      <h1 id="hero-title" className="t-display">
-        {PERSON_NAME}
-      </h1>
-      <p className="t-tagline mt-6 max-w-[30ch] text-ink-muted sm:mt-8">
-        I secure enterprise AI and modernize identity on Microsoft Entra, and write about both.
-      </p>
-      <div className="mt-8 flex flex-wrap gap-3 sm:mt-10">
-        <Link href="/blog" className="btn btn-primary" data-track="cta" data-track-location="hero" data-track-action="writing">
-          Read the writing
-        </Link>
-        <Link href="/work" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="work">
-          See the work
-        </Link>
+    <section
+      aria-labelledby="hero-title"
+      className="page-container grid gap-10 pb-6 pt-14 sm:pt-20 lg:grid-cols-12 lg:items-center lg:gap-x-14 lg:gap-y-12 lg:pt-24"
+    >
+      <div className="lg:col-span-7">
+        <p className="t-meta">
+          {JOB_TITLES[0]} · {EMPLOYER} · {LOCATION.label}
+        </p>
+        <h1 id="hero-title" className="t-display mt-4 sm:mt-5">
+          {PERSON_NAME}
+        </h1>
+        <p className="t-tagline mt-6 max-w-[30ch] text-ink-muted sm:mt-8">
+          I secure enterprise AI and modernize identity on Microsoft Entra, and write about both.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3 sm:mt-10">
+          <Link href="/blog" className="btn btn-primary" data-track="cta" data-track-location="hero" data-track-action="writing">
+            Read the writing
+          </Link>
+          <Link href="/work" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="work">
+            See the work
+          </Link>
+        </div>
       </div>
 
-      <dl className="entry-points mt-10 sm:mt-12">
+      <div className="hidden lg:col-span-5 lg:block">
+        <HeroCollage />
+      </div>
+
+      <dl className="entry-points lg:col-span-12">
         <div>
           <dt>Start here</dt>
           <dd>
@@ -81,9 +92,6 @@ export default function Hero({ start, tracking }: { start: EntryPoint; tracking:
           </dd>
         </div>
       </dl>
-
-      <IdentityStrip className="mt-12 sm:mt-16" />
-      <ProofPoints className="mt-10 px-1 sm:mt-12" />
     </section>
   );
 }

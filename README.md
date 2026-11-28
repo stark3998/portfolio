@@ -14,12 +14,11 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 Every page ends with the footer: the pages of the site, the topic hubs and Ignite 2026, and the ways to follow along.
 
 ### Homepage (`/`)
-- **Hero**: the name (the page's only H1) and one line on what Jatin does, then two ways in (`src/lib/entry-points.ts`): **Start here**, the current-standard (v2) article that cites the most sources (at least five; otherwise the Ignite 2026 hub), and **Now tracking**, the Ignite 2026 hub with its article count and the day it last changed (its newest post, or the tracker's `IGNITE_2026_UPDATED`)
-- **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
-- **Proof points**: current certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
-- **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
-- **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
-- **Background** (experience, certifications and publications, compact) and a contact call to action
+- **Hero**: role, employer and place, the name (the page's only H1), one line on what Jatin does and two buttons (one filled); beside them on wide screens a picture of the three apps (`HeroCollage.tsx`: static, decorative, nothing morphs, not loaded on small screens); then two ways in (`src/lib/entry-points.ts`): **Start here**, the current-standard (v2) article that cites the most sources (at least five; otherwise the Ignite 2026 hub), and **Now tracking**, the Ignite 2026 hub with its article count and the day it last changed (its newest post, or the tracker's `IGNITE_2026_UPDATED`)
+- **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, live address, name, tagline, three parts of the stack, links; the story is on `/work`). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
+- **Proof points**: current certifications, years of experience, the Okta-to-Entra migration, papers and chapters (each linked to `/about`)
+- **Writing**: the newest posts but the Start here article (already in the hero), with a hero image only when it is not the post's title card, and the topic hubs with their article counts
+- **Background** (experience, certifications and publications, compact) and a contact call to action (email; the follow links are in the footer just below)
 
 ### Work (`/work`)
 - Each app in full: screenshot, tagline, a story built from the same facts, stack, links and the writing on its topic

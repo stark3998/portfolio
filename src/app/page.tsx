@@ -40,13 +40,19 @@ async function posts(): Promise<BlogPost[] | null> {
 
 export default async function Home() {
   const all = await posts();
+  const start = startHere(all ?? []);
+  // The Start here article is already in the hero: Writing leads with the next newest.
+  const latest = (all ?? [])
+    .filter((post) => `/blog/${post.slug}` !== start.href)
+    .slice(0, LATEST_POSTS)
+    .map(toPostSummary);
   return (
     <PageTransition>
       <JsonLd data={getProfilePageSchema({ name: TITLE, description: DESCRIPTION })} />
       <HomeSections
-        latestPosts={(all ?? []).slice(0, LATEST_POSTS).map(toPostSummary)}
+        latestPosts={latest}
         topicCounts={all ? writingCounts(all) : null}
-        start={startHere(all ?? [])}
+        start={start}
         tracking={nowTracking(all)}
       />
     </PageTransition>

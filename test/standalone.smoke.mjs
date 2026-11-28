@@ -125,11 +125,16 @@ describe("standalone server (fixtures)", () => {
     assert.equal(publishedMarker(text), STORED_UPDATED_AT);
   });
 
-  test("the home page leads with the name as its only h1, the identity strip and the work", async () => {
+  test("the home page leads with the name as its only h1, a picture of the work and the work", async () => {
     const { text } = await get("/");
     assert.match(text, /<h1[^>]*>Jatin Madan<\/h1>/u);
-    assert.match(text, /Follow on LinkedIn/u);
+    assert.match(text, /Engineering Manager 2 · Deloitte · Seattle, Washington/u);
     assert.match(text, /href="\/blog\/rss.xml"/u);
+    // One filled button in the first screen; the follow links are in the footer, not repeated above it.
+    const hero = text.match(/<section aria-labelledby="hero-title"[\s\S]*?<\/section>/u)?.[0] ?? "";
+    assert.equal((hero.match(/btn-primary/gu) ?? []).length, 1);
+    assert.match(hero, /class="hero-collage"/u);
+    assert.doesNotMatch(text, /Follow on LinkedIn/u);
     for (const [id, width] of [
       ["roadtrip-copilot", 390],
       ["entra-permissions-analyzer", 390],
@@ -142,8 +147,8 @@ describe("standalone server (fixtures)", () => {
     const entry = text.replaceAll("<!-- -->", "").match(/<dl class="entry-points[^"]*">([\s\S]*?)<\/dl>/u)?.[1] ?? "";
     assert.match(entry, /<dt>Start here<\/dt>\s*<dd><a class="entry-link" [^>]*href="\/blog\/least-privilege-tool-calls-for-ai-agents"/u);
     assert.match(entry, /Now tracking<\/dt>\s*<dd><a class="entry-link" [^>]*href="\/ignite-2026"/u);
-    // The apps with a narrow sign-in page stand in a phone drawn in CSS.
-    assert.equal((text.match(/class="device"/gu) ?? []).length, 2);
+    // The apps with a narrow sign-in page stand in a phone drawn in CSS: on their cards and in the hero's picture.
+    assert.equal((text.match(/class="device"/gu) ?? []).length, 4);
     assert.equal((await get("/work/roadtrip-copilot-780.webp")).response.status, 200);
     assert.equal((await get("/work/external-id-lab-960.webp")).response.status, 200);
   });

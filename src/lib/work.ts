@@ -33,9 +33,8 @@ export interface WorkItem {
   /** The app scales to zero when idle, so its first load is slow: the links say so. */
   coldStart?: boolean;
   tagline: string;
-  highlights: readonly [string, string, string];
   stack: readonly string[];
-  /** The fuller story on /work: paragraphs built from the tagline and highlights. */
+  /** The fuller story on /work. */
   story: readonly string[];
   /** The screenshot: its kind (WORK_SHOTS) and what it shows. */
   shot: { kind: WorkShotKind; alt: string };
@@ -51,11 +50,6 @@ export const WORK: readonly WorkItem[] = [
     status: "Invite only",
     coldStart: true,
     tagline: "Your crew's copilot for the long road: one shared itinerary, watched by AI agents.",
-    highlights: [
-      "AI agent fleet watches mountain passes, chain laws, weather, flights and park alerts, then proposes itinerary changes for people to approve.",
-      "One API, three clients: offline-ready React PWA with web push, native SwiftUI iPhone app with widgets and Live Activities, and a Telegram group bot.",
-      "Keyless Azure design: Container Apps web, worker and scheduler on one managed identity with Cosmos DB, Web PubSub and Key Vault, shipped by Terraform and GitHub OIDC.",
-    ],
     stack: ["FastAPI", "React PWA", "SwiftUI", "Azure Container Apps", "Cosmos DB", "Web PubSub", "Microsoft Foundry"],
     story: [
       "The whole crew plans on one shared itinerary. A fleet of AI agents watches mountain passes, chain laws, weather, flights and park alerts along the way, then proposes itinerary changes for the people on the trip to approve.",
@@ -74,11 +68,6 @@ export const WORK: readonly WorkItem[] = [
     url: "https://access.jatinmadan.com",
     source: "https://github.com/stark3998/Entra-Privilege-Analyzer",
     tagline: "Make least privilege measurable across Microsoft Entra ID.",
-    highlights: [
-      "Turns real Entra audit and sign-in activity into least-privilege role recommendations, exportable as Terraform, Bicep or ARM.",
-      "Layered drift detection: first-seen actions, z-score and burst anomalies, impossible travel, peer-group deviation and Entra ID Protection risk signals.",
-      "Multi-tenant SaaS on Azure Container Apps with tenant-partitioned Cosmos DB, human-approved on-behalf-of remediation and AI executive narratives.",
-    ],
     stack: [
       "FastAPI",
       "React",
@@ -107,11 +96,6 @@ export const WORK: readonly WorkItem[] = [
     url: "https://externalid.jatinmadan.com",
     source: "https://github.com/stark3998/Entra-ExternalID-ReactJS-Sample",
     tagline: "A hands-on lab for Microsoft Entra External ID: Native Auth, MSAL popup and redirect, side by side.",
-    highlights: [
-      "Implements Entra External ID Native Auth end to end over raw HTTP: sign-in, sign-up, MFA, method registration and password reset.",
-      "Documentation-first public homepage: API reference, flow walkthroughs, a popup-vs-redirect decision matrix and a Postman collection.",
-      "Built for live demos: switchable themes, Developer and End User modes, token inspection and operator diagnostics.",
-    ],
     stack: ["Node.js/Express", "MSAL Browser", "Native Auth APIs", "Microsoft Graph", "Azure Container Apps"],
     story: [
       "It implements Entra External ID Native Auth end to end over raw HTTP (sign-in, sign-up, MFA, method registration and password reset) and sets it beside MSAL popup and redirect, so each flow can be compared with the others.",

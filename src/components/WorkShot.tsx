@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- static, pre-sized WebP from public/work with its own srcset (the image optimizer is off). */
 import { Morph } from "./Morph";
-import { WORK_SHOTS, workSrc, workSrcSet, type WorkItem } from "@/lib/work";
+import { WORK_SHOTS, displayHost, workSrc, workSrcSet, type WorkItem } from "@/lib/work";
 
 export type WorkShotLayout = "card" | "page";
 
@@ -17,8 +17,10 @@ const SIZES: Record<WorkItem["shot"]["kind"], Record<WorkShotLayout, string>> = 
 };
 
 /**
- * A work screenshot in its mat, with the live address under it. The screenshot is one end of the
- * card-to-/work morph; below the fold it rises into place as it scrolls in (.reveal).
+ * A work screenshot. On a card it fills the top of the card, clipped to its corners (the card says
+ * the live address); on /work it sits in a mist mat with the live address under it. The
+ * screenshot is one end of the card-to-/work morph; below the fold it rises into place as it
+ * scrolls in (.reveal).
  *
  * A desktop shot fills its frame. A phone shot stands in a CSS-drawn phone (globals.css, .device):
  * on a card the phone rises from the bottom edge of a stage the size of a desktop shot and shows
@@ -60,8 +62,10 @@ export function WorkShot({
     />
   );
 
+  const card = layout === "card";
   return (
-    <div className="rounded-[calc(var(--radius-xl)-6px)] bg-mist p-2.5 sm:p-3">
+    // On a card the frame is concentric with the card's corners: 22 px radius less its 8 px padding.
+    <div className={card ? "overflow-clip rounded-[calc(var(--radius-xl)-8px)] bg-mist" : "rounded-[calc(var(--radius-xl)-6px)] bg-mist p-2.5 sm:p-3"}>
       {kind === "phone" ? (
         <div className={`work-stage work-stage-${layout}`}>
           <Morph kind="work" part="shot" id={item.id}>
@@ -75,11 +79,13 @@ export function WorkShot({
           <div className={`work-shot ${reveal ? "reveal" : ""}`}>{image}</div>
         </Morph>
       )}
-      <p className="t-meta mt-2.5 flex items-center gap-2 px-1 text-[0.8125rem]">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-seal" />
-        <span className="sr-only">Live at </span>
-        {new URL(item.url).host}
-      </p>
+      {card ? null : (
+        <p className="t-meta mt-2.5 flex items-center gap-2 px-1">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-seal" />
+          <span className="sr-only">Live at </span>
+          {displayHost(item.url)}
+        </p>
+      )}
     </div>
   );
 }

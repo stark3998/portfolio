@@ -1,5 +1,5 @@
 /**
- * The monogram in the identity strip, inside a ring of guilloche microprint: the fine rotated
+ * The monogram (on /about and in the author box), inside a ring of guilloche microprint: the fine rotated
  * curves printed on passports and certificates, kept from the site's earlier "Credential" design
  * as its one ornament. Precomputed into a single path; decorative.
  */

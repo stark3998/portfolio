@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { FollowLinks } from "./FollowLinks";
 import { EMAIL } from "@/lib/profile";
 
-/** The closing call to action: email first, then the ways to follow along. */
+/** The closing call to action: email, or every way to get in touch (the footer below has the follow links). */
 export default function ContactCta() {
   return (
     <section id="contact" aria-labelledby="contact-cta-title" data-track-section="Contact" className="page-container section pt-0">
@@ -37,7 +36,6 @@ export default function ContactCta() {
                 {EMAIL}
               </a>
             </p>
-            <FollowLinks location="contact-cta" primary={null} className="lg:justify-end" />
           </div>
         </div>
       </div>
