@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { RESUME_PATH } from "@/lib/profile";
 import { IGNITE_PATH } from "@/lib/topics";
+import { ExternalMark } from "./ExternalMark";
 
 const NAV_LINKS = [
   { href: "/work", label: "Work" },
@@ -95,6 +97,20 @@ export default function Navbar() {
                 </li>
               );
             })}
+            <li className="ml-3">
+              <a
+                href={RESUME_PATH}
+                target="_blank"
+                rel="noopener"
+                className="btn btn-secondary btn-sm"
+                data-track="cta"
+                data-track-location="header"
+                data-track-action="resume"
+              >
+                Résumé (PDF)
+                <ExternalMark />
+              </a>
+            </li>
           </ul>
         </nav>
 
@@ -142,6 +158,21 @@ export default function Navbar() {
               </li>
             );
           })}
+          <li>
+            <a
+              href={RESUME_PATH}
+              target="_blank"
+              rel="noopener"
+              onClick={close}
+              className="flex min-h-12 items-center text-lg font-medium text-ink"
+              data-track="cta"
+              data-track-location="menu"
+              data-track-action="resume"
+            >
+              Résumé (PDF)
+              <ExternalMark />
+            </a>
+          </li>
         </ul>
       </nav>
     </header>

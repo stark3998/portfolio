@@ -119,6 +119,18 @@ describe("standalone server (fixtures)", () => {
     assert.equal((await get(stylesheet)).response.status, 200);
   });
 
+  test("the résumé is served as a PDF and linked from the header, the menu, /about and /contact", async () => {
+    const pdf = await fetch(`${base}/resume.pdf`);
+    assert.equal(pdf.status, 200);
+    assert.equal(pdf.headers.get("content-type"), "application/pdf");
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString("latin1"), "%PDF-");
+    // The header and the menu on every page, and once more on /about and /contact.
+    for (const [pathname, links] of [["/", 2], ["/work", 2], ["/about", 3], ["/contact", 3]]) {
+      const { text } = await get(pathname);
+      assert.equal((text.match(/<a [^>]*href="\/resume\.pdf"[^>]*target="_blank"/gu) ?? []).length, links, pathname);
+    }
+  });
+
   test("an article carries the bw-updated-at marker of its stored document", async () => {
     const { response, text } = await get(`/blog/${POST}?bw-verify=20261127T000000Z`, { headers: { "user-agent": "BlogWriter/2.0" } });
     assert.equal(response.status, 200);

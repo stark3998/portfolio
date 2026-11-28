@@ -204,7 +204,7 @@ npm test              # node:test: sanitizer XSS corpus, document processing, lo
                       # references, topic hubs and Ignite matching, IndexNow, work and community data, feeds, JSON-LD,
                       # and the résumé PDF against the facts
 npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks the pages
-                      # (one H1 each), hubs, references, the publish marker, media, IndexNow and /_bw
+                      # (one H1 each), the résumé, hubs, references, the publish marker, media, IndexNow and /_bw
 ```
 
 ## Build & Deploy
@@ -276,7 +276,7 @@ Interactive artifacts are self-contained HTML documents shown in the AI section.
 
 ## Résumé (`/resume.pdf`)
 
-`public/resume.pdf` is generated from the site's own facts and never edited by hand: `src/lib/profile.ts` and the three apps of `src/lib/work.ts`, nothing else (`scripts/resume/content.ts` says what goes in). Two US Letter pages in the site's light style:
+`public/resume.pdf` is generated from the site's own facts and never edited by hand: `src/lib/profile.ts` and the three apps of `src/lib/work.ts`, nothing else (`scripts/resume/content.ts` says what goes in). The header, the small-screen menu, `/about` (At a glance) and `/contact` link it as **Résumé (PDF)** (`RESUME_PATH`), opening in a new tab. Two US Letter pages in the site's light style:
 
 - **Header**: the name, the job titles and employer, city and state, the site, LinkedIn, GitHub and the public email. No phone number.
 - **Summary** (three lines): the years since the career began, the focus areas and the Okta-to-Entra migration.

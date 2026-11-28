@@ -16,6 +16,8 @@ export const LOCATION = {
   country: "US",
 } as const;
 export const EMAIL = "jatinmadan39@gmail.com";
+/** The résumé, built from the facts in this file by scripts/build-resume.mjs (public/resume.pdf). */
+export const RESUME_PATH = "/resume.pdf";
 /** Shown in the footer of every page and in the author box of every article. */
 export const DISCLAIMER = `Personal site. Views are my own and do not represent ${EMPLOYER} or its clients.`;
 /** The day /about was first published (YYYY-MM-DD): its ProfilePage dateCreated. */
