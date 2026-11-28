@@ -674,8 +674,11 @@
     transform: translateY(-4px);
   }
 
+  /* overflow: clip, not hidden: a hidden box is a scroll container, and the scroll-driven reveal of
+   * the screenshot inside (.reveal, animation-timeline: view()) would bind to it instead of the
+   * viewport and never run. */
   .work-shot {
-    overflow: hidden;
+    overflow: clip;
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background-color: var(--paper);
@@ -701,7 +704,7 @@
   .work-stage {
     container-type: inline-size;
     position: relative;
-    overflow: hidden;
+    overflow: clip;
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background: linear-gradient(
@@ -732,7 +735,7 @@
     width: var(--phone-w);
     padding: calc(var(--phone-w) * 0.06) calc(var(--phone-w) * 0.12) calc(var(--phone-w) * 0.15);
     margin-inline: auto;
-    overflow: hidden;
+    overflow: clip;
   }
 
   .work-stage-card .device-crop {
@@ -918,12 +921,14 @@
   pointer-events: none;
 }
 
+/* The old page is gone (linear, 120 ms) before a travelling title lands, so the two pages never
+   show at once; the new one rises in after it. */
 ::view-transition-old(.vt-page-out) {
-  animation: 160ms var(--ease-in) both vt-fade-out;
+  animation: 120ms linear both vt-fade-out;
 }
 
 ::view-transition-new(.vt-page-in) {
-  animation: 340ms var(--ease-out) 90ms both vt-rise-in;
+  animation: 320ms var(--ease-out) 110ms both vt-rise-in;
 }
 
 /* A travelling element stays above both pages, whatever its position in them (a sticky column

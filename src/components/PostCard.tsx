@@ -26,8 +26,10 @@ function TopicLink({ post }: { post: PostSummary }) {
 }
 
 /**
- * A post as a card. The title links to the post (the whole card is the target); the title and,
- * on the feature card, the hero image travel to the article header when it opens.
+ * A post as a card. The title links to the post (the whole card is the target). One element
+ * travels to the article when it opens: the hero image when the card shows one (it lands on the
+ * article's hero; a title travelling too would cross it, since the card has the image above the
+ * title and the article the other way round), otherwise the title.
  *
  * - feature: the lead post, with its hero image when it has a real one: above the text
  *   ("stacked", in a column) or beside it on wide screens ("split", text first on phones)
@@ -53,6 +55,17 @@ export function PostCard({
   const hero = variant === "feature" ? post.heroImage : undefined;
   const feature = variant === "feature";
   const split = feature && hero && layout === "split";
+  const heading = (
+    <Heading
+      className={`mt-2.5 ${
+        feature ? "text-[clamp(1.375rem,1.15rem+0.9vw,1.875rem)] font-bold leading-[1.15] tracking-[-0.028em]" : "t-h3"
+      }`}
+    >
+      <MorphLink href={href} morph={morph} className="card-link card-title">
+        {post.title}
+      </MorphLink>
+    </Heading>
+  );
 
   return (
     <article
@@ -82,19 +95,13 @@ export function PostCard({
       ) : null}
       <div className={`flex flex-1 flex-col ${hero ? "p-5 sm:p-7" : ""} ${split ? "order-1 lg:justify-center lg:p-9" : ""}`}>
         <PostMeta post={post} />
-        <Morph kind="post" part="title" id={post.slug}>
-          <Heading
-            className={`mt-2.5 ${
-              feature
-                ? "text-[clamp(1.375rem,1.15rem+0.9vw,1.875rem)] font-bold leading-[1.15] tracking-[-0.028em]"
-                : "t-h3"
-            }`}
-          >
-            <MorphLink href={href} morph={morph} className="card-link card-title">
-              {post.title}
-            </MorphLink>
-          </Heading>
-        </Morph>
+        {hero ? (
+          heading
+        ) : (
+          <Morph kind="post" part="title" id={post.slug}>
+            {heading}
+          </Morph>
+        )}
         {post.excerpt ? (
           <p className={`mt-3 text-ink-muted ${feature ? "" : "t-small line-clamp-3"}`}>{post.excerpt}</p>
         ) : null}
