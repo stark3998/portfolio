@@ -476,7 +476,7 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
         promotion: true,
       },
       {
-        period: "Jun 2023 — Dec 2024",
+        period: "Jun 2023 — Sep 2023",
         title: "Advisory Solution Advisor",
         location: "Gurugram, India",
         description:
