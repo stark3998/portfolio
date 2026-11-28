@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { CommunityList } from "@/components/CommunityList";
 import { IgniteTracker } from "@/components/IgniteTracker";
 import { JsonLd } from "@/components/JsonLd";
@@ -14,7 +13,7 @@ import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED } from "@/lib/ignite2026
 import { toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
-import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { getCollectionPageSchema } from "@/lib/structuredData";
 import { IGNITE_PATH, groupByTopic, isIgnite2026 } from "@/lib/topics";
 
 const TITLE = "Microsoft Ignite 2026: what shipped for agents, identity and governance";
@@ -52,19 +51,12 @@ export default async function Ignite2026Page() {
     posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
     "Microsoft Ignite 2026",
   );
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "Writing", url: `${SITE_URL}/blog` },
-    { name: "Ignite 2026", url: `${SITE_URL}${IGNITE_PATH}` },
-  ]);
 
   return (
     <PageTransition>
       <JsonLd data={collectionSchema} />
-      <JsonLd data={breadcrumbSchema} />
-      <div className="page-container pb-24 pt-8 sm:pt-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Writing", href: "/blog" }, { name: "Ignite 2026" }]} />
-        <header className="mt-10 max-w-3xl sm:mt-14">
+      <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
+        <header className="max-w-3xl">
           <h1 className="t-h1">Microsoft Ignite 2026</h1>
           <p className="t-lede mt-5 text-ink-muted">
             What Microsoft announced at Ignite 2026 and how to put it to work: identity for AI agents, Microsoft

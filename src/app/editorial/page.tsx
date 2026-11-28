@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { PageTransition } from "@/components/PageTransition";
 import { EDITORIAL_PATH, EDITORIAL_UPDATED } from "@/lib/editorial";
 import { formatPostDate } from "@/lib/post-display";
-import { EMAIL, PERSON_NAME, SITE_URL } from "@/lib/profile";
+import { EMAIL, PERSON_NAME } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
-import { getBreadcrumbSchema, getWebPageSchema } from "@/lib/structuredData";
+import { getWebPageSchema } from "@/lib/structuredData";
 
 const TITLE = "Editorial standards";
 const DESCRIPTION = `How the articles on jatinmadan.com are made: drafted by an AI pipeline, checked against their sources, reviewed and approved by ${PERSON_NAME}, and corrected.`;
@@ -30,18 +29,11 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
  * language and without claims the site cannot back. Prerendered.
  */
 export default function EditorialPage() {
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: TITLE, url: `${SITE_URL}${EDITORIAL_PATH}` },
-  ]);
-
   return (
     <PageTransition>
       <JsonLd data={getWebPageSchema({ path: EDITORIAL_PATH, name: TITLE, description: DESCRIPTION })} />
-      <JsonLd data={breadcrumbSchema} />
-      <div className="page-container pb-24 pt-8 sm:pt-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: TITLE }]} />
-        <article className="mt-10 max-w-[42rem] sm:mt-14">
+      <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
+        <article className="max-w-[42rem]">
           <header>
             <h1 className="t-h1">{TITLE}</h1>
             <p className="t-lede mt-5 text-ink-muted">

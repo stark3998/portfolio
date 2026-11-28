@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { ExternalMark } from "@/components/ExternalMark";
 import GitHubProjects from "@/components/GitHubProjects";
 import { JsonLd } from "@/components/JsonLd";
@@ -9,7 +8,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { WorkShot } from "@/components/WorkShot";
 import { fetchGitHubRepos } from "@/lib/github";
 import { pageMetadata } from "@/lib/seo";
-import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { getCollectionPageSchema } from "@/lib/structuredData";
 import { SITE_URL } from "@/lib/profile";
 import { topic } from "@/lib/topics";
 import { COLD_START_NOTE, OPEN_SOURCE, WORK, type WorkItem } from "@/lib/work";
@@ -134,18 +133,12 @@ export default async function WorkPage() {
     DESCRIPTION,
     WORK.map((item) => ({ title: item.name, url: `${SITE_URL}/work#${item.id}` })),
   );
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "Work", url: `${SITE_URL}/work` },
-  ]);
 
   return (
     <PageTransition>
       <JsonLd data={collectionSchema} />
-      <JsonLd data={breadcrumbSchema} />
-      <div className="page-container pb-24 pt-8 sm:pt-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Work" }]} />
-        <header className="mt-10 max-w-3xl sm:mt-14">
+      <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
+        <header className="max-w-3xl">
           <h1 className="t-h1">Work</h1>
           <p className="t-lede mt-5 text-ink-muted">
             Three apps I built and run on Azure Container Apps: a trip planner watched by AI agents, a least-privilege

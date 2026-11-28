@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { CommunityDirectory } from "@/components/CommunityList";
 import { CertificationList } from "@/components/Credentials";
 import Education from "@/components/Education";
@@ -23,7 +22,6 @@ import {
   LOCATION,
   PAPERS,
   PERSON_NAME,
-  SITE_URL,
   SPEAKING,
   TOOLS,
   YEARS_EXPERIENCE,
@@ -32,7 +30,7 @@ import {
   socialProfile,
 } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
-import { getAboutPageSchema, getBreadcrumbSchema } from "@/lib/structuredData";
+import { getAboutPageSchema } from "@/lib/structuredData";
 
 const TITLE = `About ${PERSON_NAME}`;
 const DESCRIPTION = `${PERSON_NAME} is an ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.label}: enterprise AI security and governance and Microsoft Entra identity modernization. Experience, certifications, publications, speaking and contact.`;
@@ -67,10 +65,6 @@ export default function AboutPage() {
   const linkedin = socialProfile("linkedin");
   const masters = EDUCATION[0];
   const expiredMicrosoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft" && !isActive(cert));
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "About", url: `${SITE_URL}/about` },
-  ]);
   const facts = [
     { label: "Role", value: JOB_TITLES.join(", ") },
     { label: "Employer", value: EMPLOYER },
@@ -90,14 +84,13 @@ export default function AboutPage() {
   return (
     <PageTransition>
       <JsonLd data={getAboutPageSchema({ name: TITLE, description: DESCRIPTION })} />
-      <JsonLd data={breadcrumbSchema} />
-      <div className="page-container pb-24 pt-8 sm:pt-10">
-        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "About" }]} />
-
-        <header className="mt-10 grid gap-10 sm:mt-14 lg:grid-cols-12 lg:gap-14">
+      <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
+        <header className="grid gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-8">
-            <Monogram />
-            <h1 className="t-h1 mt-6">{TITLE}</h1>
+            <div className="flex items-center gap-5">
+              <Monogram />
+              <h1 className="t-h1">{TITLE}</h1>
+            </div>
             <div className="mt-6 grid gap-4 text-[1.125rem] leading-[1.65]">
               <p className="measure">
                 I am an {JOB_TITLES[0]} and {JOB_TITLES[1]} at {EMPLOYER}, based in {LOCATION.label}. I lead enterprise AI
@@ -129,7 +122,7 @@ export default function AboutPage() {
             <FollowLinks location="about" className="mt-8" />
           </div>
 
-          <aside aria-labelledby="facts-title" className="lg:col-span-4 lg:pt-24">
+          <aside aria-labelledby="facts-title" className="lg:col-span-4 lg:pt-2">
             <div className="surface p-6">
               <h2 id="facts-title" className="t-h4">
                 At a glance

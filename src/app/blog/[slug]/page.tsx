@@ -158,10 +158,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     ...(topic ? [{ name: topic.name, url: `${SITE_URL}/topics/${topic.id}`, href: `/topics/${topic.id}` }] : []),
   ];
   const breadcrumbSchema = getBreadcrumbSchema([...crumbs, { name: post.title, url: postUrl }]);
-  // An Ignite 2026 post is also reached through the Ignite hub: a second trail (Google reads several).
+  // An Ignite 2026 post is also reached through the Ignite hub, which sits under Writing like the
+  // topic hubs: a second trail (Google reads several).
   const igniteBreadcrumbSchema = isIgnite2026(post)
     ? getBreadcrumbSchema([
         { name: "Home", url: `${SITE_URL}/` },
+        { name: "Writing", url: `${SITE_URL}/blog` },
         { name: "Ignite 2026", url: `${SITE_URL}${IGNITE_PATH}` },
         { name: post.title, url: postUrl },
       ])

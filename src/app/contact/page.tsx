@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalMark } from "@/components/ExternalMark";
-import { JsonLd } from "@/components/JsonLd";
 import { PageTransition } from "@/components/PageTransition";
-import { getBreadcrumbSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
 import {
   CERTIFICATION_COUNTS,
@@ -11,7 +9,6 @@ import {
   EMPLOYER,
   JOB_TITLES,
   LOCATION,
-  SITE_URL,
   SOCIAL_PROFILES,
 } from "@/lib/profile";
 
@@ -32,20 +29,13 @@ const facts = [
 ];
 
 export default function ContactPage() {
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "Contact", url: `${SITE_URL}/contact` },
-  ]);
-
   return (
     <PageTransition>
     <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
-      <JsonLd data={breadcrumbSchema} />
-
       <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
         <div>
           <h1 className="t-h1">Contact</h1>
-          <p className="t-lede mt-6 max-w-[34ch]">
+          <p className="t-lede mt-6 max-w-[34ch] text-ink-muted">
             Working on AI security, identity modernization or Azure platform engineering? Let&apos;s talk.
           </p>
           <p className="mt-5 measure text-ink-muted">

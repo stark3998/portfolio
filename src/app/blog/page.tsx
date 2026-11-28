@@ -9,7 +9,7 @@ import { getAllPosts } from "@/lib/blog";
 import { toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL, socialProfile } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
-import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { getCollectionPageSchema } from "@/lib/structuredData";
 
 const TITLE = "Writing on AI security, identity and governance";
 const DESCRIPTION =
@@ -44,15 +44,10 @@ export default async function BlogPage() {
       url: item.type === "artifact" ? `${SITE_URL}/ai/${item.slug}` : `${SITE_URL}/blog/${item.slug}`,
     })),
   );
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "Writing", url: `${SITE_URL}/blog` },
-  ]);
 
   return (
     <PageTransition>
       <JsonLd data={collectionSchema} />
-      <JsonLd data={breadcrumbSchema} />
       <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
         <header className="max-w-3xl">
           <h1 className="t-h1">Writing</h1>

@@ -5,7 +5,7 @@ import { PostList, type ListEntry } from "@/components/PostList";
 import { getAllPosts } from "@/lib/blog";
 import { toPostSummary } from "@/lib/post-display";
 import { JsonLd } from "@/components/JsonLd";
-import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { getCollectionPageSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/profile";
 
@@ -40,16 +40,11 @@ export default async function AIPage() {
     })),
   );
 
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: `${SITE_URL}/` },
-    { name: "AI", url: `${SITE_URL}/ai` },
-  ]);
 
   return (
     <PageTransition>
     <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
       <JsonLd data={collectionSchema} />
-      <JsonLd data={breadcrumbSchema} />
 
       <header className="max-w-3xl">
         <h1 className="t-h1">AI artifacts and writing</h1>
