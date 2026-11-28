@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Inter } from "next/font/google";
+import { Archivo, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -11,15 +11,18 @@ import { JsonLd } from "@/components/JsonLd";
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 const ogImageUrl = `${baseUrl}/og-image.png`;
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+/* Self-hosted at build time by next/font: no request to Google at runtime. */
+const archivo = Archivo({
   subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-source-serif",
   display: "swap",
 });
 
@@ -97,21 +100,19 @@ export default function RootLayout({
   const websiteSchema = getWebsiteSchema(baseUrl);
 
   return (
-    <html
-      lang="en"
-      className={`scroll-smooth ${jetbrainsMono.variable} ${inter.variable}`}
-    >
+    <html lang="en-US" className={`${archivo.variable} ${sourceSerif.variable}`}>
       <head>
-        <meta name="theme-color" content="#0078D4" />
+        <meta name="theme-color" content="#13233b" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="Jatin Madan - Blog RSS Feed" />
         <JsonLd data={personSchema} />
         <JsonLd data={websiteSchema} />
       </head>
-      <body
-        className="antialiased blueprint-grid"
-      >
+      <body>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         {process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID && (
           <Script
             id="clarity-script"
@@ -129,7 +130,9 @@ export default function RootLayout({
         )}
         <AnalyticsProvider />
         <Navbar />
-        <main>{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none">
+          {children}
+        </main>
         <Footer />
       </body>
     </html>

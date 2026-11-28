@@ -1,122 +1,153 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { HiOutlineShieldCheck, HiArrowDownTray } from "react-icons/hi2";
-import { HiBars3, HiXMark } from "react-icons/hi2";
+import { usePathname } from "next/navigation";
+import { RESUME_PATH } from "@/lib/profile";
 
-const navLinks = [
-  { href: "/#about", label: "About" },
+const NAV_LINKS = [
   { href: "/#experience", label: "Experience" },
   { href: "/#projects", label: "Projects" },
-  { href: "/#github", label: "GitHub" },
-  { href: "/#certifications", label: "Certifications" },
-  { href: "/#research", label: "Research" },
-  { href: "/frontier-threat-defense", label: "Threat Defense" },
+  { href: "/frontier-threat-defense", label: "Threat defense" },
   { href: "/ai", label: "AI" },
-  { href: "/blog", label: "Blog" },
+  { href: "/blog", label: "Writing" },
   { href: "/contact", label: "Contact" },
-];
+] as const;
 
+function isCurrent(pathname: string, href: string): boolean {
+  if (href.startsWith("/#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Site header. Server-rendered links; the only client state is the small-screen
+ * menu (open/closed), which closes on navigation, on Escape and on resize to
+ * the desktop layout.
+ */
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname() ?? "/";
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const onChange = () => desktop.matches && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", onChange);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onChange);
+    };
+  }, [open]);
+
+  const close = () => setOpen(false);
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-white/80 backdrop-blur-xl border-b border-azure/10 shadow-sm"
-          : "bg-transparent"
-      }`}
-    >
-      <div className="max-w-6xl mx-auto px-6 md:px-12 lg:px-20">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <HiOutlineShieldCheck className="w-6 h-6 text-azure shield-glow group-hover:scale-110 transition-transform" />
-            <span className="font-heading font-bold text-slate-dark text-lg tracking-tight">
-              JM
-            </span>
-          </Link>
+    <header className="sticky top-0 z-50 border-b border-rule bg-paper/95 supports-[backdrop-filter]:bg-paper/90 supports-[backdrop-filter]:backdrop-blur-sm">
+      <div className="page-container flex h-16 items-center justify-between gap-6">
+        <Link
+          href="/"
+          onClick={close}
+          className="font-display text-[1.0625rem] font-semibold tracking-[-0.01em] text-ink [font-variation-settings:'wdth'_112]"
+          aria-current={pathname === "/" ? "page" : undefined}
+        >
+          Jatin Madan
+        </Link>
 
-          {/* Desktop links */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="px-3 py-2 text-sm text-slate-mid hover:text-azure transition-colors rounded-lg hover:bg-azure-light/50 font-medium"
+        <nav aria-label="Primary" className="hidden lg:block">
+          <ul className="flex items-center gap-1">
+            {NAV_LINKS.map((link) => {
+              const current = isCurrent(pathname, link.href);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={current ? "page" : undefined}
+                    className={`t-ui rounded-[var(--radius)] px-3 py-2 transition-colors hover:text-ink ${
+                      current
+                        ? "text-ink underline decoration-seal decoration-2 underline-offset-[0.55em]"
+                        : "text-ink-muted"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="ml-3">
+              <a
+                href={RESUME_PATH}
+                target="_blank"
+                rel="noopener"
+                className="btn btn-secondary min-h-9 px-3.5 py-1.5 text-sm"
+                data-track="cta"
+                data-track-location="header"
+                data-track-action="resume"
               >
-                {link.label}
-              </Link>
-            ))}
-            <a
-              href="/resume.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-azure text-white hover:bg-azure-dark transition-colors"
-            >
-              <HiArrowDownTray className="w-4 h-4" />
-              Resume
-            </a>
-          </div>
+                Résumé (PDF)
+              </a>
+            </li>
+          </ul>
+        </nav>
 
-          {/* Mobile toggle */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 text-slate-mid hover:text-azure transition-colors"
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? (
-              <HiXMark className="w-6 h-6" />
-            ) : (
-              <HiBars3 className="w-6 h-6" />
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="t-ui -mr-2 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] px-3 font-semibold text-ink lg:hidden"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span aria-hidden="true" className="relative block h-3 w-4">
+            <span
+              className={`absolute left-0 h-px w-4 bg-current transition-transform ${open ? "top-1.5 rotate-45" : "top-0.5"}`}
+            />
+            <span
+              className={`absolute left-0 h-px w-4 bg-current transition-transform ${open ? "top-1.5 -rotate-45" : "top-2.5"}`}
+            />
+          </span>
+          {open ? "Close" : "Menu"}
+        </button>
       </div>
 
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white/95 backdrop-blur-xl border-b border-azure/10"
-          >
-            <div className="px-6 py-4 space-y-1">
-              {navLinks.map((link) => (
+      <nav id={menuId} aria-label="Primary" hidden={!open} className="border-t border-rule bg-paper lg:hidden">
+        <ul className="page-container ruled-list py-2">
+          {NAV_LINKS.map((link) => {
+            const current = isCurrent(pathname, link.href);
+            return (
+              <li key={link.href}>
                 <Link
-                  key={link.href}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 text-sm text-slate-mid hover:text-azure hover:bg-azure-light/50 rounded-lg font-medium transition-colors"
+                  onClick={close}
+                  aria-current={current ? "page" : undefined}
+                  className={`flex min-h-12 items-center font-display text-lg font-medium ${
+                    current ? "text-seal" : "text-ink"
+                  }`}
                 >
                   {link.label}
                 </Link>
-              ))}
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-azure hover:bg-azure-light/50 rounded-lg transition-colors"
-              >
-                <HiArrowDownTray className="w-4 h-4" />
-                Resume
-              </a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </nav>
+              </li>
+            );
+          })}
+          <li>
+            <a
+              href={RESUME_PATH}
+              target="_blank"
+              rel="noopener"
+              onClick={close}
+              className="flex min-h-12 items-center font-display text-lg font-medium text-ink"
+              data-track="cta"
+              data-track-location="menu"
+              data-track-action="resume"
+            >
+              Résumé (PDF)
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
   );
 }

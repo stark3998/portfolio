@@ -1,228 +1,706 @@
 @import "tailwindcss";
 
-@theme {
-  --color-azure: #0078D4;
-  --color-azure-light: #E8F4FD;
-  --color-azure-dark: #005A9E;
-  --color-teal: #00BCD4;
-  --color-teal-light: #E0F7FA;
-  --color-amber: #F59E0B;
-  --color-slate-dark: #0f172a;
-  --color-slate-mid: #334155;
-  --color-surface: #f8fafc;
-  --color-card: rgba(255, 255, 255, 0.7);
-  --color-card-border: rgba(0, 120, 212, 0.12);
-  --font-heading: var(--font-jetbrains-mono);
-  --font-body: var(--font-inter);
+/* ==========================================================================
+ * Jatin Madan: design system ("Credential")
+ *
+ * The visual language of security printing (passports, certificates,
+ * banknotes) for an identity and AI-security architect: a sage "security
+ * paper" ground, Prussian ink, and one guilloche green. The guilloche seal
+ * in the home hero is the single decorative element; everything else is
+ * typography and structure.
+ *
+ *   Archivo (variable, width axis)  display and interface
+ *   Source Serif 4                  reading text
+ *   system monospace                code only
+ *
+ * Tokens are CSS custom properties that flip with prefers-color-scheme.
+ * Tailwind utilities read them directly (@theme inline), so a subtree can
+ * re-theme itself by redefining the properties (see .theme-ink).
+ * ========================================================================== */
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-seal: var(--seal);
+  --color-seal-strong: var(--seal-strong);
+  --color-seal-wash: var(--seal-wash);
+  --color-on-seal: var(--on-seal);
+  --color-alert: var(--alert);
+  --color-alert-wash: var(--alert-wash);
+  --color-caution: var(--caution);
+  --color-caution-wash: var(--caution-wash);
+
+  --font-display: var(--ff-display);
+  --font-ui: var(--ff-display);
+  --font-serif: var(--ff-serif);
+  --font-mono: var(--ff-mono);
+
+  /* ------------------------------------------------------------------
+   * Legacy bridge. The blog pages (src/app/blog/**) and the components
+   * only they use (ReadingProgress, ShareButtons, TableOfContents) still
+   * use the old "Refined Azure" names. These aliases keep them on the new
+   * palette, in light and dark, until phase 2 restyles them. Remove the
+   * block once nothing references azure/teal/amber/slate/heading/body.
+   * ------------------------------------------------------------------ */
+  --color-azure: var(--seal);
+  --color-azure-light: var(--seal-wash);
+  --color-azure-dark: var(--seal-strong);
+  --color-teal: var(--seal);
+  --color-teal-light: var(--seal-wash);
+  --color-amber: var(--caution);
+  --color-slate-dark: var(--ink);
+  --color-slate-mid: var(--ink-muted);
+  --color-slate-50: var(--raised);
+  --color-slate-100: var(--sunken);
+  --color-slate-200: var(--rule);
+  --color-slate-300: var(--rule);
+  --color-slate-400: var(--rule-strong);
+  --color-slate-500: var(--ink-muted);
+  --color-slate-600: var(--ink-muted);
+  --color-slate-700: var(--ink);
+  --color-slate-800: var(--ink);
+  --color-slate-900: var(--ink);
+  --font-heading: var(--ff-display);
+  --font-body: var(--ff-serif);
 }
 
 /* ------------------------------------------------------------------ *
- * Design tokens (Refined Azure)
- * Semantic variables consumed by the visual primitives below.
+ * Palette and type stacks
  * ------------------------------------------------------------------ */
 :root {
-  --page-bg: #f9fbfd;
+  color-scheme: light dark;
 
-  /* Blueprint grid background */
-  --grid-bg: #f9fbfd;
-  --grid-line-strong: rgba(0, 120, 212, 0.03);
-  --grid-line-soft: rgba(0, 120, 212, 0.015);
-  --grid-size-major: 128px;
-  --grid-size-minor: 32px;
+  --paper: #f1f4f1; /* sage security paper */
+  --raised: #fafbf9;
+  --sunken: #e7ece8;
+  --ink: #13233b; /* Prussian ink */
+  --ink-muted: #4a5868;
+  --rule: #d3dad5;
+  --rule-strong: #7d8b85;
+  --seal: #0d6b58; /* guilloche green */
+  --seal-strong: #0a5545;
+  --seal-wash: #e1ede7;
+  --on-seal: #ffffff;
+  --alert: #a3263a;
+  --alert-wash: #f8e9eb;
+  --caution: #8a5a06;
+  --caution-wash: #f6eddc;
 
-  /* Card surface */
-  --card-bg: rgba(255, 255, 255, 0.78);
-  --card-border: rgba(0, 120, 212, 0.08);
-  --card-border-hover: rgba(0, 120, 212, 0.18);
-  --card-radius: 18px;
-  --card-blur: 18px;
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 34px rgba(0, 120, 212, 0.04);
-  --card-shadow-hover: 0 2px 8px rgba(15, 23, 42, 0.06), 0 18px 50px rgba(0, 120, 212, 0.07);
+  --ff-display: var(--font-archivo), "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ff-serif: var(--font-source-serif), "Source Serif 4", ui-serif, Georgia, "Times New Roman", serif;
+  --ff-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Section heading accent underline */
-  --heading-accent: linear-gradient(90deg, #0078D4, #00BCD4);
-  --heading-accent-width: 44px;
-
-  /* Hero decorations toggle (block = shown, none = hidden) */
-  --hero-particles: block;
-  --hero-floats: block;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --header-h: 4rem;
 }
 
-
-/* Hero decoration toggles (driven by --hero-* theme variables) */
-.hero-particles {
-  display: var(--hero-particles);
-}
-.hero-float {
-  display: var(--hero-floats);
-}
-
-/* Blueprint grid background */
-.blueprint-grid {
-  background-color: var(--grid-bg);
-  background-image:
-    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(var(--grid-line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line-soft) 1px, transparent 1px);
-  background-size:
-    var(--grid-size-major) var(--grid-size-major),
-    var(--grid-size-major) var(--grid-size-major),
-    var(--grid-size-minor) var(--grid-size-minor),
-    var(--grid-size-minor) var(--grid-size-minor);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0b131e;
+    --raised: #111c2a;
+    --sunken: #08101a;
+    --ink: #e6ece7;
+    --ink-muted: #a5b2bd;
+    --rule: #223144;
+    --rule-strong: #56687c;
+    --seal: #62cba9;
+    --seal-strong: #8fdcc2;
+    --seal-wash: #12322d;
+    --on-seal: #08131a;
+    --alert: #f08a97;
+    --alert-wash: #3a1820;
+    --caution: #e2b45c;
+    --caution-wash: #33270f;
+  }
 }
 
-/* Frosted glass card */
-.glass-card {
-  background: var(--card-bg);
-  backdrop-filter: blur(var(--card-blur));
-  -webkit-backdrop-filter: blur(var(--card-blur));
-  border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow);
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+/* An inverted ink band (the featured-work band). Everything inside reads the
+ * same tokens, so utilities and components need no special cases. */
+.theme-ink {
+  --paper: #13233b;
+  --raised: #1a2d48;
+  --sunken: #0f1c30;
+  --ink: #eef2ee;
+  --ink-muted: #b4c0cb;
+  --rule: #2c4060;
+  --rule-strong: #5c7190;
+  --seal: #7ad6b6;
+  --seal-strong: #a5e6cf;
+  --seal-wash: #1c3a44;
+  --on-seal: #0b1a24;
+  background-color: var(--paper);
+  color: var(--ink);
 }
 
-.glass-card:hover {
-  border-color: var(--card-border-hover);
-  box-shadow: var(--card-shadow-hover);
+@media (prefers-color-scheme: dark) {
+  .theme-ink {
+    --paper: #101d30;
+    --raised: #16263d;
+    border-block: 1px solid var(--rule);
+  }
 }
 
-/* Section heading underline */
-.section-heading {
-  position: relative;
-  display: inline-block;
+/* ------------------------------------------------------------------ *
+ * Base
+ * ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-h) + 1.25rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    font-family: var(--ff-serif);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 64rem) {
+    body {
+      font-size: 1.125rem;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--ff-display);
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--seal);
+    color: var(--on-seal);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--seal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--ff-mono);
+  }
 }
 
-.section-heading::after {
-  content: "";
-  position: absolute;
-  bottom: -8px;
-  left: 0;
-  width: var(--heading-accent-width);
-  height: 3px;
-  background: var(--heading-accent);
-  border-radius: 2px;
+/* ------------------------------------------------------------------ *
+ * Type roles
+ * Scale: a 1.25 ratio on an 18px reading size, fluid between 360px and
+ * 1440px viewports. Archivo carries display and interface text; its width
+ * axis widens with the size, so the name reads like a credential.
+ * ------------------------------------------------------------------ */
+@layer components {
+  .t-display {
+    font-family: var(--ff-display);
+    font-size: clamp(2.875rem, 1.6rem + 5.6vw, 6.75rem);
+    font-weight: 640;
+    font-variation-settings: "wdth" 104;
+    line-height: 0.94;
+    letter-spacing: -0.035em;
+  }
+
+  @media (min-width: 40rem) {
+    .t-display {
+      font-variation-settings: "wdth" 125;
+    }
+  }
+
+  .t-h1 {
+    font-family: var(--ff-display);
+    font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+    font-weight: 640;
+    font-variation-settings: "wdth" 118;
+    line-height: 1.02;
+    letter-spacing: -0.028em;
+  }
+
+  .t-h2 {
+    font-family: var(--ff-display);
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+    font-weight: 620;
+    font-variation-settings: "wdth" 116;
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+  }
+
+  .t-h3 {
+    font-family: var(--ff-display);
+    font-size: clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem);
+    font-weight: 600;
+    font-variation-settings: "wdth" 104;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .t-h4 {
+    font-family: var(--ff-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+  }
+
+  .t-lede {
+    font-family: var(--ff-serif);
+    font-size: clamp(1.25rem, 1.08rem + 0.75vw, 1.625rem);
+    font-weight: 400;
+    line-height: 1.38;
+    letter-spacing: -0.008em;
+  }
+
+  .t-ui {
+    font-family: var(--ff-display);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .t-label {
+    font-family: var(--ff-display);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    color: var(--ink-muted);
+  }
+
+  .t-meta {
+    font-family: var(--ff-display);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+
+  .t-small {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .measure {
+    max-width: 66ch;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Layout
+   * ---------------------------------------------------------------- */
+  .page-container {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .section {
+    padding-block: clamp(3.25rem, 2.4rem + 3.4vw, 5.5rem);
+    scroll-margin-top: var(--header-h);
+  }
+
+  .section-rule {
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Margin heads: the section heading sits in a narrow left column and
+   * stays in view while its content scrolls, like a briefing document. */
+  .section-grid {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .section-grid {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 4rem;
+    }
+
+    .section-head {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      align-self: start;
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Actions
+   * ---------------------------------------------------------------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.125rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-family: var(--ff-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .btn-primary {
+    background-color: var(--seal);
+    color: var(--on-seal);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--seal-strong);
+  }
+
+  .btn-secondary {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .link {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--seal) 60%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  .link:hover {
+    text-decoration-color: var(--seal);
+    text-decoration-thickness: 2px;
+  }
+
+  /* A heading or title that is itself the link: underline on hover. */
+  .link-quiet {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  .link-quiet:hover {
+    text-decoration-color: var(--seal);
+  }
+
+  .link-seal {
+    color: var(--seal);
+    font-family: var(--ff-display);
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  .link-seal:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .external-mark {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-left: 0.3em;
+    vertical-align: 0.02em;
+    flex-shrink: 0;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Surfaces and lists
+   * ---------------------------------------------------------------- */
+  .surface {
+    background-color: var(--raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+  }
+
+  .ruled-list > * + * {
+    border-top: 1px solid var(--rule);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    font-family: var(--ff-display);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  /* Native disclosure. The summary carries two labels so it says what
+   * will happen: "Show ..." when closed, "Hide ..." when open. */
+  .disclosure > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--ff-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--seal);
+  }
+
+  .disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .disclosure > summary::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-right: 0.15rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-0.1rem) rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .disclosure[open] > summary::before {
+    transform: translateY(0.12rem) rotate(-135deg);
+  }
+
+  .disclosure > summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .disclosure:not([open]) .when-open,
+  .disclosure[open] .when-closed {
+    display: none;
+  }
+
+  .bullets {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .bullets > li {
+    position: relative;
+    padding-left: 1.125rem;
+  }
+
+  .bullets > li::before {
+    content: "";
+    position: absolute;
+    left: 0.125rem;
+    top: 0.78em;
+    width: 0.4rem;
+    height: 1px;
+    background-color: var(--rule-strong);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.625rem 1rem;
+    border-radius: var(--radius);
+    background-color: var(--ink);
+    color: var(--paper);
+    font-family: var(--ff-display);
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Guilloche seal (home hero). Bands are separate SVG layers so the
+   * load animation only rotates composited layers; they settle into
+   * register once. Static when the visitor prefers reduced motion.
+   * ---------------------------------------------------------------- */
+  .rosette {
+    position: relative;
+    aspect-ratio: 1;
+    color: var(--seal);
+  }
+
+  .rosette > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rosette {
+      animation: rosette-fade 1.2s ease-out both;
+    }
+
+    .rosette > .rosette-cw,
+    .rosette > .rosette-ccw {
+      animation: rosette-settle-cw 2.4s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+    }
+
+    .rosette > .rosette-ccw {
+      animation-name: rosette-settle-ccw;
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Long-form text: blog articles (phase 2 restyles the page around it)
+   * ---------------------------------------------------------------- */
+  .prose h2 {
+    font-family: var(--ff-display);
+    font-variation-settings: "wdth" 110;
+    color: var(--ink);
+    margin-top: 2em;
+    margin-bottom: 0.75em;
+  }
+
+  .prose p {
+    line-height: 1.75;
+    color: var(--ink);
+  }
+
+  .prose code {
+    background-color: var(--sunken);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-sm);
+    font-size: 0.88em;
+    color: var(--ink);
+  }
+
+  .prose a {
+    color: var(--seal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-/* Pipeline connector */
-.pipeline-line {
-  position: absolute;
-  left: 18px;
-  top: 40px;
-  bottom: 0;
-  width: 2px;
-  background: linear-gradient(180deg, #0078D4, #00BCD4);
-  opacity: 0.3;
+@keyframes rosette-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-/* Pipeline node */
-.pipeline-node {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #0078D4;
-  border: 3px solid #E8F4FD;
-  box-shadow: 0 0 0 2px #0078D4;
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
+@keyframes rosette-settle-cw {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
-/* Shield icon glow */
-.shield-glow {
-  filter: drop-shadow(0 0 8px rgba(0, 120, 212, 0.3));
+@keyframes rosette-settle-ccw {
+  from {
+    transform: rotate(28deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f8fafc;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 120, 212, 0.2);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 120, 212, 0.4);
-}
-
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: var(--font-body), system-ui, sans-serif;
-  color: var(--color-slate-dark);
-  background: var(--page-bg);
-}
-
-/* Blog content styles */
-.prose h2 {
-  font-family: var(--font-heading), monospace;
-  color: #0f172a;
-  margin-top: 2em;
-  margin-bottom: 0.75em;
-}
-
-.prose p {
-  line-height: 1.8;
-  color: #334155;
-}
-
-.prose code {
-  background: #E8F4FD;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.9em;
-  color: #0078D4;
-}
-
-.prose a {
-  color: #0078D4;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Blog HTML content styles (Cosmos DB rendered HTML) */
+/* ------------------------------------------------------------------ *
+ * Blog article HTML (sanitized Blog Writer output)
+ * ------------------------------------------------------------------ */
 .blog-content {
-  line-height: 1.7;
+  font-family: var(--ff-serif);
+  line-height: 1.75;
+  color: var(--ink);
 }
 
 .blog-content h1,
 .blog-content h2,
-.blog-content h3 {
-  font-family: var(--font-heading), monospace;
-  color: #0f172a;
+.blog-content h3,
+.blog-content h4 {
+  font-family: var(--ff-display);
+  color: var(--ink);
   margin-top: 2em;
   margin-bottom: 0.75em;
-  font-weight: 600;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
 }
 
-.blog-content h1 { font-size: 1.75em; }
-.blog-content h2 { font-size: 1.5em; }
-.blog-content h3 { font-size: 1.25em; }
+.blog-content h1 {
+  font-size: 1.75em;
+}
+
+.blog-content h2 {
+  font-size: 1.5em;
+  font-variation-settings: "wdth" 110;
+}
+
+.blog-content h3 {
+  font-size: 1.25em;
+}
+
+.blog-content h4 {
+  font-size: 1.1em;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
 
 .blog-content p {
-  line-height: 1.8;
-  color: #334155;
+  line-height: 1.75;
+  color: var(--ink);
   margin-bottom: 1.25em;
 }
 
 .blog-content pre {
-  background: #1e1e2e;
-  color: #cdd6f4;
-  padding: 1rem;
-  border-radius: 8px;
+  background: #121a26;
+  color: #dfe6ee;
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule);
   overflow-x: auto;
   margin: 1.5em 0;
-  font-size: 0.9em;
+  font-size: 0.875em;
+  line-height: 1.6;
 }
 
 .blog-content pre code {
@@ -233,28 +711,30 @@ body {
 }
 
 .blog-content code {
-  background: #E8F4FD;
-  padding: 0.15rem 0.4rem;
-  border-radius: 3px;
-  font-size: 0.9em;
-  color: #0078D4;
+  background-color: var(--sunken);
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  font-size: 0.88em;
+  color: var(--ink);
 }
 
 .blog-content blockquote {
-  border-left: 4px solid #0078D4;
-  padding: 0.5rem 1rem;
-  background: #f8f9ff;
-  margin: 1.5em 0;
-  color: #334155;
+  border-left: 3px solid var(--seal);
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  margin: 1.75em 0;
+  color: var(--ink-muted);
+  font-style: italic;
 }
 
 .blog-content blockquote p {
   margin-bottom: 0;
+  color: inherit;
 }
 
 .blog-content img {
   max-width: 100%;
-  border-radius: 8px;
+  height: auto;
+  border-radius: var(--radius-lg);
   margin: 1.5em 0;
 }
 
@@ -262,27 +742,37 @@ body {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5em 0;
-  font-size: 0.95em;
+  font-family: var(--ff-display);
+  font-size: 0.9em;
 }
 
 .blog-content th,
 .blog-content td {
-  border: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--rule);
   padding: 0.6rem 0.8rem;
   text-align: left;
+  vertical-align: top;
 }
 
 .blog-content th {
-  background: #f1f5f9;
+  border-bottom-color: var(--rule-strong);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .blog-content ul,
 .blog-content ol {
   padding-left: 1.5em;
   margin: 1em 0;
-  color: #334155;
+  color: var(--ink);
+}
+
+.blog-content ul {
+  list-style: disc;
+}
+
+.blog-content ol {
+  list-style: decimal;
 }
 
 .blog-content li {
@@ -290,15 +780,19 @@ body {
   line-height: 1.7;
 }
 
+.blog-content li::marker {
+  color: var(--ink-muted);
+}
+
 .blog-content a {
-  color: #0078D4;
+  color: var(--seal);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .blog-content strong {
-  color: #0f172a;
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .blog-content .frontmatter {
@@ -307,33 +801,24 @@ body {
 
 .blog-content hr {
   border: none;
-  border-top: 1px solid #e2e8f0;
-  margin: 2em 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.5em 0;
 }
 
-/* Blog Writer v2 article dialect: h4, callouts, citations (footnotes), task lists, diagrams.
- * Code token colours live in src/app/blog/[slug]/pygments.css. */
-.blog-content h4 {
-  font-family: var(--font-heading), monospace;
-  color: #0f172a;
-  margin-top: 1.5em;
-  margin-bottom: 0.5em;
-  font-weight: 600;
-  font-size: 1.1em;
-}
-
+/* Blog Writer v2 article dialect: callouts, citations (footnotes), task
+ * lists, diagrams. Code token colours live in src/app/blog/[slug]/pygments.css. */
 .blog-content h2[id],
 .blog-content h3[id],
 .blog-content li[id] {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: calc(var(--header-h) + 2rem);
 }
 
 .blog-content aside.callout {
-  margin: 1.5em 0;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid #0078D4;
-  border-radius: 0 8px 8px 0;
-  background: #E8F4FD;
+  margin: 1.75em 0;
+  padding: 0.875rem 1.125rem;
+  border-left: 3px solid var(--seal);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background-color: var(--seal-wash);
 }
 
 .blog-content aside.callout > :last-child {
@@ -341,13 +826,13 @@ body {
 }
 
 .blog-content aside.callout-tip {
-  border-left-color: #0f9d58;
-  background: #ecfdf5;
+  border-left-color: var(--seal);
+  background-color: var(--seal-wash);
 }
 
 .blog-content aside.callout-warning {
-  border-left-color: #F59E0B;
-  background: #fffbeb;
+  border-left-color: var(--caution);
+  background-color: var(--caution-wash);
 }
 
 .blog-content sup.footnote-ref a,
@@ -357,10 +842,12 @@ body {
 
 .blog-content section.footnotes {
   font-size: 0.9em;
+  color: var(--ink-muted);
 }
 
 .blog-content section.footnotes p {
   margin-bottom: 0.5em;
+  color: inherit;
 }
 
 .blog-content ul.contains-task-list {
@@ -371,6 +858,7 @@ body {
 .blog-content li.task-list-item input {
   margin-right: 0.5em;
   vertical-align: middle;
+  accent-color: var(--seal);
 }
 
 .blog-content figure.mermaid {
@@ -380,4 +868,38 @@ body {
 
 .blog-content figure.mermaid img {
   margin: 0 auto;
+}
+
+/* ------------------------------------------------------------------ *
+ * Frontier Threat Defense source documents (/ai/frontier-threat-defense-*)
+ * rendered natively. Their stylesheet is generated by
+ * scripts/build-ftd-native.mjs and hard-codes light surfaces, so the
+ * document always renders as a light sheet; these overrides (doubled
+ * class, to outrank the generated rules) move it onto the site's ink and
+ * type. Its own variable names happen to match ours (--ink, --paper):
+ * inside .ftd-doc they mean the document's colours.
+ * ------------------------------------------------------------------ */
+.ftd-doc.ftd-doc {
+  color-scheme: light;
+  --serif: var(--ff-display);
+  --sans: var(--ff-display);
+  --mono: var(--ff-mono);
+  --brand: #1d4f7a;
+  --brand-dk: #13233b;
+  --brand-wash: #eef3f7;
+  --brand-rule: #c3d2df;
+  --ink: #13233b;
+  --ground: #f6f8f6;
+  --paper: #ffffff;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.ftd-doc.ftd-doc .tabbar {
+  top: var(--header-h);
+}
+
+/* The tab numbers are faded to 62% in the source, below AA contrast. */
+.ftd-doc.ftd-doc .pill .pn {
+  opacity: 1;
 }
