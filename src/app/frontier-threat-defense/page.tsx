@@ -1,20 +1,20 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import FtdNarrative from "@/components/FtdNarrative";
-import {
-  getBreadcrumbSchema,
-  getCollectionPageSchema,
-} from "@/lib/structuredData";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
+import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/profile";
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
+const TITLE = "Frontier Threat Defense: defending against AI-speed attacks";
+const DESCRIPTION =
+  "Frontier Threat Defense: an operating model and worked example for defending the enterprise against adversaries that attack at machine speed with AI. The kill chain, and the program that stops it.";
+const PATH = "/frontier-threat-defense";
 
-const title = "Frontier Threat Defense — Jatin Madan";
-const description =
-  "Frontier Threat Defense: an operating model and worked example for defending the enterprise against adversaries that attack at machine speed with AI — the kill chain, and the program that stops it.";
-
-export const metadata: Metadata = {
-  title,
-  description,
+export const metadata: Metadata = pageMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: PATH,
   keywords: [
     "Frontier Threat Defense",
     "AI security",
@@ -23,62 +23,37 @@ export const metadata: Metadata = {
     "machine-speed defense",
     "enterprise AI security program",
   ],
-  alternates: { canonical: `${baseUrl}/frontier-threat-defense` },
-  openGraph: {
-    title,
-    description,
-    url: `${baseUrl}/frontier-threat-defense`,
-    type: "website",
-    images: [
-      {
-        url: `${baseUrl}/og-image.png`,
-        width: 1200,
-        height: 630,
-        alt: "Frontier Threat Defense — Jatin Madan",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: [`${baseUrl}/og-image.png`],
-  },
-};
+});
 
 const featured = [
-  {
-    slug: "frontier-threat-defense-kill-chain",
-    title: "The AI Attack Kill Chain",
-  },
-  {
-    slug: "frontier-threat-defense-program-strategy",
-    title: "The Program Strategy",
-  },
+  { slug: "frontier-threat-defense-kill-chain", title: "The AI Attack Kill Chain" },
+  { slug: "frontier-threat-defense-program-strategy", title: "The Program Strategy" },
 ];
 
 export default function FrontierThreatDefensePage() {
   const collectionSchema = getCollectionPageSchema(
-    baseUrl,
-    "/frontier-threat-defense",
-    title,
-    description,
-    featured.map((f) => ({
-      title: f.title,
-      url: `${baseUrl}/ai/${f.slug}`,
-    }))
+    SITE_URL,
+    PATH,
+    "Frontier Threat Defense",
+    DESCRIPTION,
+    featured.map((f) => ({ title: f.title, url: `${SITE_URL}/ai/${f.slug}` })),
   );
 
   const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: baseUrl },
-    { name: "Frontier Threat Defense", url: `${baseUrl}/frontier-threat-defense` },
+    { name: "Home", url: `${SITE_URL}/` },
+    { name: "Frontier Threat Defense", url: `${SITE_URL}${PATH}` },
   ]);
 
   return (
-    <div className="min-h-screen pt-24 pb-20">
+    <div className="pb-24 pt-8 sm:pt-10">
       <JsonLd data={collectionSchema} />
       <JsonLd data={breadcrumbSchema} />
-      <FtdNarrative />
+      <div className="page-container">
+        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Frontier Threat Defense" }]} />
+      </div>
+      <div className="mt-8 sm:mt-10">
+        <FtdNarrative />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,4 @@
-"use client";
-
-import { Cite, Reveal } from "./FtdPrimitives";
+import { Cite } from "./FtdPrimitives";
 
 type Kind = "precondition" | "decision" | "control" | "compromise";
 
@@ -73,80 +71,64 @@ const moments: Moment[] = [
   },
 ];
 
-const kindStyle: Record<Kind, { dot: string; tag: string; label: string }> = {
+const kindStyle: Record<Kind, { dot: string; tag: string; label: string; card: string }> = {
   precondition: {
-    dot: "bg-slate-400",
-    tag: "bg-slate-100 text-slate-mid",
+    dot: "bg-paper border-2 border-rule-strong",
+    tag: "text-ink-muted",
     label: "Precondition",
+    card: "",
   },
   decision: {
-    dot: "bg-red-500",
-    tag: "bg-red-50 text-red-700",
-    label: "Decisive moment — a decision, not a vulnerability",
+    dot: "bg-alert",
+    tag: "text-alert font-semibold",
+    label: "Decisive moment: a decision, not a vulnerability",
+    card: "border-l-[3px] border-l-alert",
   },
   control: {
-    dot: "bg-teal",
-    tag: "bg-teal/15 text-teal-700",
+    dot: "bg-seal",
+    tag: "text-seal font-semibold",
     label: "A control worked",
+    card: "",
   },
   compromise: {
-    dot: "bg-slate-dark",
-    tag: "bg-slate-dark/10 text-slate-dark",
+    dot: "bg-ink",
+    tag: "text-ink font-semibold",
     label: "Compromise",
+    card: "",
   },
 };
 
 export default function IncidentTimeline() {
   return (
-    <div className="mt-8 relative">
-      <div
-        className="absolute left-2 top-2 bottom-2 w-px bg-gradient-to-b from-slate-300 via-red-300 to-slate-dark/40"
-        aria-hidden
-      />
-      <ol className="space-y-4">
-        {moments.map((m, i) => {
+    <div className="mt-8">
+      <ol className="relative grid gap-4 before:absolute before:bottom-3 before:left-[0.4375rem] before:top-3 before:w-px before:bg-rule-strong/60 before:content-['']">
+        {moments.map((m) => {
           const st = kindStyle[m.kind];
           return (
-            <Reveal key={m.date} delay={Math.min(i, 5) * 0.03}>
-              <li className="relative pl-8">
-                <span
-                  className={`absolute left-0 top-2 w-4 h-4 rounded-full ring-4 ring-white ${st.dot}`}
-                  aria-hidden
-                />
-                <div
-                  className={`glass-card p-5 ${
-                    m.kind === "decision" ? "border-l-4 border-l-red-400" : ""
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-sm font-semibold text-azure">
-                      {m.date}
-                    </span>
-                    <span
-                      className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${st.tag}`}
-                    >
-                      {st.label}
-                    </span>
-                  </div>
-                  <h4 className="mt-2 font-heading font-semibold text-slate-dark">
-                    {m.title}
-                  </h4>
-                  <p className="mt-1.5 text-sm text-slate-mid leading-relaxed">
-                    {m.body}
-                    {m.cite && <Cite ids={m.cite} />}
-                  </p>
-                </div>
-              </li>
-            </Reveal>
+            <li key={m.date} className="relative pl-8">
+              <span
+                className={`absolute left-0 top-5 size-3.5 rounded-full ring-4 ring-paper ${st.dot}`}
+                aria-hidden="true"
+              />
+              <article className={`surface p-5 ${st.card}`}>
+                <p className="t-label flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-semibold tabular-nums text-ink">{m.date}</span>
+                  <span className={st.tag}>{st.label}</span>
+                </p>
+                <h4 className="t-h4 mt-2">{m.title}</h4>
+                <p className="t-small mt-1.5 text-ink-muted">
+                  {m.body}
+                  {m.cite ? <Cite ids={m.cite} /> : null}
+                </p>
+              </article>
+            </li>
           );
         })}
       </ol>
-      <p className="mt-6 text-sm text-slate-dark font-medium">
-        Three of the four decisive moments were{" "}
-        <span className="text-red-600">decisions, not vulnerabilities</span> — a
-        signal seen and not escalated, an alert investigated correctly then
-        overruled, and a restart on a cleared alert rather than on proof the
-        capability could not return.
+      <p className="mt-6 measure font-medium">
+        Three of the four decisive moments were <span className="text-alert">decisions, not vulnerabilities</span>: a
+        signal seen and not escalated, an alert investigated correctly then overruled, and a restart on a cleared alert
+        rather than on proof the capability could not return.
       </p>
     </div>
   );

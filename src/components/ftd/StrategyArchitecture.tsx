@@ -1,18 +1,8 @@
-"use client";
-
-import {
-  HiOutlineMap,
-  HiOutlineEye,
-  HiOutlineSparkles,
-  HiOutlineLockClosed,
-  HiOutlineCpuChip,
-} from "react-icons/hi2";
-import { Cite, TechDetail, Reveal } from "./FtdPrimitives";
+import { Cite, TechDetail } from "./FtdPrimitives";
 
 const domains = [
   {
     id: "D1",
-    icon: HiOutlineMap,
     title: "Exposure management",
     benefit: "Validate control efficacy against attacks; simulate real-world approaches.",
     doWhat: [
@@ -30,7 +20,6 @@ const domains = [
   },
   {
     id: "D2",
-    icon: HiOutlineEye,
     title: "Adversary management & threat intelligence",
     benefit: "Understand adversary tactics; anticipate attacks against the organisation.",
     doWhat: [
@@ -48,7 +37,6 @@ const domains = [
   },
   {
     id: "D3",
-    icon: HiOutlineSparkles,
     title: "Adversary disruption",
     benefit: "Misdirect and delay the adversary; raise attacker cost; increase detection.",
     doWhat: [
@@ -66,7 +54,6 @@ const domains = [
   },
   {
     id: "D4",
-    icon: HiOutlineLockClosed,
     title: "Posture & policy management",
     benefit: "Validate correct configurations; harden devices and reduce attack surface.",
     doWhat: [
@@ -87,77 +74,50 @@ const domains = [
 export default function StrategyArchitecture() {
   return (
     <div className="mt-6">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {domains.map((d, i) => (
-          <Reveal key={d.id} delay={i * 0.06}>
-            <div className="glass-card p-5 h-full flex flex-col">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-lg bg-teal/15 text-teal-700 flex items-center justify-center">
-                  <d.icon className="w-5 h-5" />
-                </div>
-                <span className="font-mono text-sm text-azure">{d.id}</span>
-              </div>
-              <h4 className="mt-3 font-heading font-semibold text-slate-dark leading-snug">
-                {d.title}
-              </h4>
-              <p className="mt-2 text-xs text-slate-mid leading-relaxed">
-                {d.benefit}
-                <Cite ids={d.citeIds} />
-              </p>
-              <p className="mt-3 text-[11px] font-semibold tracking-wide uppercase text-slate-400">
-                What we do
-              </p>
-              <ul className="mt-1 space-y-1">
-                {d.doWhat.map((w) => (
-                  <li key={w} className="text-xs text-slate-mid leading-snug flex gap-1.5">
-                    <span className="text-teal-700">›</span>
-                    {w}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-[11px] font-semibold tracking-wide uppercase text-slate-400">
-                Outcomes we measure
-              </p>
-              <ul className="mt-1 space-y-1">
-                {d.outcomes.map((o) => (
-                  <li key={o} className="text-xs text-slate-mid leading-snug flex gap-1.5">
-                    <span className="text-azure">%</span>
-                    {o}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto">
-                <TechDetail>
-                  <p>{d.tech}</p>
-                </TechDetail>
-              </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {domains.map((d) => (
+          <article key={d.id} className="surface flex h-full flex-col p-5">
+            <p className="font-display text-sm font-semibold tabular-nums text-seal">{d.id}</p>
+            <h4 className="t-h4 mt-1">{d.title}</h4>
+            <p className="t-small mt-2 text-ink-muted">
+              {d.benefit}
+              <Cite ids={d.citeIds} />
+            </p>
+            <p className="t-label mt-4 font-semibold text-ink">What we do</p>
+            <ul className="bullets t-small mt-1.5 text-ink-muted">
+              {d.doWhat.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+            <p className="t-label mt-4 font-semibold text-ink">Outcomes we measure</p>
+            <ul className="bullets t-small mt-1.5 text-ink-muted">
+              {d.outcomes.map((o) => (
+                <li key={o}>{o}</li>
+              ))}
+            </ul>
+            <div className="mt-auto">
+              <TechDetail>
+                <p>{d.tech}</p>
+              </TechDetail>
             </div>
-          </Reveal>
+          </article>
         ))}
       </div>
 
-      {/* Foundation base bar — the temple's plinth */}
-      <Reveal delay={0.1}>
-        <div className="mt-4 glass-card p-5 border-t-4 border-t-azure/50">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-azure/10 text-azure flex items-center justify-center">
-              <HiOutlineCpuChip className="w-5 h-5" />
-            </div>
-            <span className="font-mono text-sm text-azure">F</span>
-            <h4 className="font-heading font-semibold text-slate-dark">
-              Foundation — managed services & capabilities
-            </h4>
-          </div>
-          <p className="mt-2 text-sm text-slate-mid leading-relaxed">
-            Establish detection-engineering capacity and a lifecycle · stand up forensic
-            capability independent of hosted guardrails · name accountable resolvers outside the
-            defence team. This is the layer where the capability gaps sit — a temple is only as
-            good as what holds it up — and the four domains are strictly additive to the
-            prevention, detection and response already in place.
-            <Cite ids={["additive", "notSub"]} />
-          </p>
-        </div>
-      </Reveal>
+      {/* The Foundation: the plinth the four domains stand on. */}
+      <article className="surface mt-4 border-t-[3px] border-t-seal p-5 sm:p-6">
+        <h4 className="t-h4 flex items-baseline gap-2">
+          <span className="font-semibold text-seal">F</span>
+          Foundation: managed services and capabilities
+        </h4>
+        <p className="t-small mt-2 measure text-ink-muted">
+          Establish detection-engineering capacity and a lifecycle; stand up forensic capability independent of hosted
+          guardrails; name accountable resolvers outside the defence team. This is the layer where the capability gaps
+          sit (a temple is only as good as what holds it up), and the four domains are strictly additive to the
+          prevention, detection and response already in place.
+          <Cite ids={["additive", "notSub"]} />
+        </p>
+      </article>
     </div>
   );
 }

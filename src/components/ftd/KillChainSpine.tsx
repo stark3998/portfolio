@@ -1,9 +1,6 @@
-"use client";
+import { Cite, TechDetail } from "./FtdPrimitives";
 
-import { Cite, TechDetail, Reveal } from "./FtdPrimitives";
-import { HiOutlineBolt } from "react-icons/hi2";
-
-interface Stage {
+export interface Stage {
   n: string;
   title: string;
   achieved: string;
@@ -14,7 +11,7 @@ interface Stage {
   quickFix?: boolean;
 }
 
-const stages: Stage[] = [
+export const KILL_CHAIN_STAGES: Stage[] = [
   {
     n: "01",
     title: "Reconnaissance against the public surface",
@@ -129,99 +126,85 @@ const stages: Stage[] = [
 ];
 
 const readoff = [
-  { value: "10", label: "stages, from reconnaissance to exfiltration through the victim's own product", cite: undefined as string[] | undefined },
-  { value: "30 days", label: "the cheapest fix — an admission policy refusing privileged containers (stage 05), no engineering", cite: ["admission"] },
-  { value: "1 second", label: "fastest escalation — one credential to administrator on two clusters (stage 07)", cite: ["broker"] },
+  {
+    value: "10",
+    label: "stages, from reconnaissance to exfiltration through the victim's own product",
+    cite: undefined as string[] | undefined,
+  },
+  {
+    value: "30 days",
+    label: "the cheapest fix — an admission policy refusing privileged containers (stage 05), no engineering",
+    cite: ["admission"],
+  },
+  {
+    value: "1 second",
+    label: "fastest escalation — one credential to administrator on two clusters (stage 07)",
+    cite: ["broker"],
+  },
   { value: "8", label: "ordinary controls that held and drew the boundary of the damage", cite: undefined },
 ];
 
 export default function KillChainSpine() {
   return (
     <div className="mt-8">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {readoff.map((r, i) => (
-          <Reveal key={r.label} delay={i * 0.05}>
-            <div className="glass-card p-4">
-              <div className="font-heading font-bold text-xl text-azure">
-                {r.value}
-              </div>
-              <p className="mt-1 text-xs text-slate-mid leading-snug">
-                {r.label}
-                {r.cite && <Cite ids={r.cite} />}
-              </p>
-            </div>
-          </Reveal>
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-rule py-6 min-[30rem]:grid-cols-2 lg:grid-cols-4">
+        {readoff.map((r) => (
+          <div key={r.label}>
+            <dt className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink [font-variation-settings:'wdth'_110]">
+              {r.value}
+            </dt>
+            <dd className="t-small mt-1 text-ink-muted">
+              {r.label}
+              {r.cite ? <Cite ids={r.cite} /> : null}
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-8 relative">
-        {/* vertical spine line */}
-        <div
-          className="absolute left-5 top-3 bottom-3 w-px bg-gradient-to-b from-azure/40 via-azure/25 to-teal/40 hidden sm:block"
-          aria-hidden
-        />
-        <ol className="space-y-4">
-          {stages.map((s, i) => (
-            <Reveal key={s.n} delay={Math.min(i, 4) * 0.03}>
-              <li className="relative sm:pl-14">
-                {/* node */}
-                <span
-                  className={`hidden sm:flex absolute left-0 top-4 items-center justify-center w-10 h-10 rounded-xl font-mono font-bold text-sm ring-4 ring-white ${
-                    s.quickFix
-                      ? "bg-teal text-white"
-                      : "bg-slate-dark text-white"
-                  }`}
-                >
-                  {s.n}
-                </span>
-                <div className="glass-card p-5">
-                  <div className="flex items-start gap-3">
-                    <span className="sm:hidden inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-lg bg-slate-dark text-white font-mono font-bold text-sm">
-                      {s.n}
-                    </span>
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-heading font-semibold text-slate-dark">
-                          {s.title}
-                        </h4>
-                        {s.quickFix && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-teal/15 text-teal-700">
-                            <HiOutlineBolt className="w-3 h-3" />
-                            30-day fix
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-3 grid md:grid-cols-2 gap-3">
-                        <div className="rounded-lg bg-red-50/70 border border-red-100 p-3">
-                          <p className="text-[11px] font-semibold tracking-wide uppercase text-red-700/80">
-                            What the adversary achieved
-                          </p>
-                          <p className="mt-1 text-sm text-slate-mid leading-relaxed">
-                            {s.achieved}
-                            {s.achievedCite && <Cite ids={s.achievedCite} />}
-                          </p>
-                        </div>
-                        <div className="rounded-lg bg-teal/10 border border-teal/20 p-3">
-                          <p className="text-[11px] font-semibold tracking-wide uppercase text-teal-700">
-                            What stops it here
-                          </p>
-                          <p className="mt-1 text-sm text-slate-mid leading-relaxed">
-                            {s.stops}
-                            {s.stopsCite && <Cite ids={s.stopsCite} />}
-                          </p>
-                        </div>
-                      </div>
-                      <TechDetail summary="Detection signal">
-                        <p>{s.detection}</p>
-                      </TechDetail>
-                    </div>
-                  </div>
+      <ol className="relative mt-10 grid gap-4 sm:before:absolute sm:before:bottom-4 sm:before:left-[1.1875rem] sm:before:top-4 sm:before:w-px sm:before:bg-rule-strong/60 sm:before:content-['']">
+        {KILL_CHAIN_STAGES.map((s) => (
+          <li key={s.n} className="relative sm:pl-14">
+            <span
+              aria-hidden="true"
+              className={`absolute left-0 top-5 hidden size-[2.375rem] items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums ring-4 ring-paper sm:flex ${
+                s.quickFix ? "bg-seal text-on-seal" : "bg-ink text-paper"
+              }`}
+            >
+              {s.n}
+            </span>
+            <article className="surface p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="t-label font-semibold tabular-nums text-ink sm:hidden">{s.n}</span>
+                <h4 className="t-h3">{s.title}</h4>
+                {s.quickFix ? (
+                  <span className="rounded-full bg-seal-wash px-2 py-0.5 font-display text-xs font-semibold text-seal">
+                    30-day fix
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <div className="rounded-[var(--radius)] border border-alert/25 bg-alert-wash p-3.5">
+                  <p className="t-label font-semibold text-alert">What the adversary achieved</p>
+                  <p className="t-small mt-1 text-ink">
+                    {s.achieved}
+                    {s.achievedCite ? <Cite ids={s.achievedCite} /> : null}
+                  </p>
                 </div>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
-      </div>
+                <div className="rounded-[var(--radius)] border border-seal/25 bg-seal-wash p-3.5">
+                  <p className="t-label font-semibold text-seal">What stops it here</p>
+                  <p className="t-small mt-1 text-ink">
+                    {s.stops}
+                    {s.stopsCite ? <Cite ids={s.stopsCite} /> : null}
+                  </p>
+                </div>
+              </div>
+              <TechDetail summary="Detection signal">
+                <p>{s.detection}</p>
+              </TechDetail>
+            </article>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
