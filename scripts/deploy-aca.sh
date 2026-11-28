@@ -25,7 +25,9 @@
 #                               (default https://jatinmadan.com)
 #       --skip-build                                    deploy an existing tag (rollback)
 #   -h, --help
-# Also: ACR_LOGIN_SERVER (default: read from the registry), DEPLOY_WAIT_TIMEOUT_S (900).
+# Also: ACR_LOGIN_SERVER (default: read from the registry), DEPLOY_WAIT_TIMEOUT_S (900), and the
+# build-time IDs NEXT_PUBLIC_GA_MEASUREMENT_ID, NEXT_PUBLIC_CLARITY_PROJECT_ID,
+# NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION and NEXT_PUBLIC_BING_SITE_VERIFICATION (empty: left out).
 #
 # Examples:
 #   ACR_NAME=myregistry RESOURCE_GROUP=my-rg CONTAINER_APP=my-app scripts/deploy-aca.sh
@@ -182,6 +184,10 @@ cmd_build() {
   # ${ACR_RESOURCE_GROUP:+...} stays unquoted: it expands to nothing or to two words.
   az acr build --registry "$ACR_NAME" ${ACR_RESOURCE_GROUP:+--resource-group "$ACR_RESOURCE_GROUP"} \
     --image "${IMAGE_REPO}:${TAG}" --build-arg "NEXT_PUBLIC_SITE_URL=${SITE_URL}" \
+    --build-arg "NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}" \
+    --build-arg "NEXT_PUBLIC_CLARITY_PROJECT_ID=${NEXT_PUBLIC_CLARITY_PROJECT_ID:-}" \
+    --build-arg "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}" \
+    --build-arg "NEXT_PUBLIC_BING_SITE_VERIFICATION=${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}" \
     --file "$REPO_ROOT/Dockerfile" --platform linux/amd64 --timeout 3600 --output none \
     "$REPO_ROOT" 2>&1 | redact
   summary "Built \`${IMAGE_REPO}:${TAG}\`."

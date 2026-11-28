@@ -66,6 +66,11 @@ jobs:
         run: scripts/deploy-aca.sh build update wait
         env:
           NEXT_PUBLIC_SITE_URL: https://jatinmadan.com
+          # Inlined into the pages by next build (empty: left out). Repository or environment variables.
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
+          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          NEXT_PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
 
       - name: Roll back to an existing image
         if: ${{ inputs.rollback_to }}

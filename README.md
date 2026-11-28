@@ -160,6 +160,9 @@ Build time (inlined into the pages by `next build`; setting them on the running 
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for metadata, sitemap and feed; the Docker build argument defaults to `https://jatinmadan.com` |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 Measurement ID |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Microsoft Clarity project ID |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Search console verification tags (optional when the domains are verified by DNS) |
+
+The image build takes all five as build arguments (`Dockerfile`; empty ones are left out of the pages). `scripts/deploy-aca.sh` passes them from the environment, and the deploy workflow sets them from the repository variables `GA_MEASUREMENT_ID`, `CLARITY_PROJECT_ID`, `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`. `.dockerignore` keeps `.env*` out of the build context, so a local `.env` never reaches the image.
 
 ## IndexNow
 

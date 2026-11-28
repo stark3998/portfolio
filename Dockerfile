@@ -24,6 +24,16 @@ COPY . .
 # Inlined into the pages at build time (canonical URLs, sitemap, Open Graph).
 ARG NEXT_PUBLIC_SITE_URL=https://jatinmadan.com
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+# Analytics and search-console verification, also inlined at build time: setting them on the running
+# container changes nothing. Empty (the default) leaves them out of the pages.
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID=
+ARG NEXT_PUBLIC_CLARITY_PROJECT_ID=
+ARG NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=
+ARG NEXT_PUBLIC_BING_SITE_VERIFICATION=
+ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID} \
+    NEXT_PUBLIC_CLARITY_PROJECT_ID=${NEXT_PUBLIC_CLARITY_PROJECT_ID} \
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION} \
+    NEXT_PUBLIC_BING_SITE_VERIFICATION=${NEXT_PUBLIC_BING_SITE_VERIFICATION}
 # prebuild renders the OG images; `next build` needs no Azure access.
 RUN npm run build
 
