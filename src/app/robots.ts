@@ -1,17 +1,16 @@
 import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/profile";
 
 export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
-  const disallow = ["/admin", "/api/private"];
-
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow,
+      // /_bw/ and /studio belong to the owner-only Blog Writer behind the gateway.
+      disallow: ["/_bw/", "/studio"],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

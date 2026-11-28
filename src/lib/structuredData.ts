@@ -1,126 +1,126 @@
-export interface PersonSchema {
-  "@context": string;
-  "@type": string;
-  name: string;
-  url: string;
-  image: string;
-  jobTitle: string;
-  sameAs: string[];
-  description: string;
-  skills: string[];
+import {
+  CERTIFICATIONS,
+  EDUCATION,
+  EMPLOYER,
+  JOB_TITLES,
+  KNOWS_ABOUT,
+  LOCATION,
+  PERSON_NAME,
+  SITE_URL,
+  SOCIAL_PROFILES,
+} from "./profile.ts";
+
+/**
+ * schema.org JSON-LD for the site. One Person (`<site>/#person`) and one
+ * WebSite (`<site>/#website`) are emitted on every page by the root layout;
+ * pages reference them by @id (ProfilePage on the home page, author and
+ * publisher on articles and artifacts, isPartOf on collections).
+ */
+
+type JsonLdNode = Record<string, unknown>;
+
+export function personId(baseUrl: string = SITE_URL): string {
+  return `${baseUrl}/#person`;
 }
 
-export interface WebsiteSchema {
-  "@context": string;
-  "@type": string;
-  name: string;
-  url: string;
-  description: string;
-  potentialAction: {
-    "@type": string;
-    target: {
-      "@type": string;
-      urlTemplate: string;
-    };
-    query_input: string;
-  };
+export function websiteId(baseUrl: string = SITE_URL): string {
+  return `${baseUrl}/#website`;
+}
+
+/** A reference to the site's Person, with enough inline data to stand on its own. */
+function personRef(baseUrl: string) {
+  return { "@type": "Person", "@id": personId(baseUrl), name: PERSON_NAME, url: `${baseUrl}/` };
 }
 
 /**
  * Serializes JSON-LD for a native <script type="application/ld+json">. JSON.stringify alone is not
- * enough: a value containing "</script>" would end the element. Escaping every "<" as \u003c keeps
- * the JSON identical and the script element closed only by its own end tag.
+ * enough: a value containing "</script>" would end the element. Escaping every "<" (and ">", "&"
+ * and the JavaScript line separators, for good measure) keeps the JSON identical and the script
+ * element closed only by its own end tag.
  */
 export function serializeJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
-export interface ArticleSchema {
-  "@context": string;
-  "@type": string;
-  headline: string;
-  description: string;
-  image: string;
-  datePublished: string;
-  dateModified?: string;
-  keywords?: string;
-  wordCount?: number;
-  articleSection?: string;
-  url?: string;
-  citation?: Array<{ "@type": string; name: string; url: string }>;
-  author: {
-    "@type": string;
-    name: string;
-    url: string;
-  };
-  publisher: {
-    "@type": string;
-    name: string;
-    logo: {
-      "@type": string;
-      url: string;
-    };
-  };
-  mainEntityOfPage: {
-    "@type": string;
-    "@id": string;
-  };
-}
+const PERSON_DESCRIPTION =
+  `${JOB_TITLES.join(" and ")} at ${EMPLOYER}, working on enterprise AI security and governance, ` +
+  "Microsoft Entra identity modernization, cloud security architecture, and agentic systems.";
 
-export function getPersonSchema(
-  baseUrl: string,
-  ogImageUrl: string
-): PersonSchema {
+export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `${SITE_URL}/og-image.png`): JsonLdNode {
   return {
-    "@context": "https://schema.org/",
     "@type": "Person",
-    name: "Jatin Madan",
-    url: baseUrl,
-    image: ogImageUrl,
-    jobTitle: "Engineering Manager 2 | Enterprise AI Program Architect",
-    sameAs: [
-      "https://github.com/stark3998",
-      "https://www.linkedin.com/in/jatin39/",
-      "https://twitter.com/jatumadan",
-    ],
-    description:
-      "Engineering Manager 2 and Enterprise AI Program Architect specializing in Microsoft Entra, enterprise AI security governance, hybrid identity, Azure security architecture, and migration accelerators",
-    skills: [
-      "Azure",
-      "Cloud Security",
-      "Entra ID",
-      "Entra External ID",
-      "Identity Modernization",
-      "Okta Migration",
-      "Azure Policy",
-      "Copilot Studio",
-      "Microsoft Foundry",
-      "Purview",
-      "Agentic AI",
-      "Hybrid Identity",
-      "Power BI",
-      "DevSecOps",
-      "Compliance",
-    ],
+    "@id": personId(baseUrl),
+    name: PERSON_NAME,
+    givenName: "Jatin",
+    familyName: "Madan",
+    url: `${baseUrl}/`,
+    image: imageUrl,
+    description: PERSON_DESCRIPTION,
+    jobTitle: [...JOB_TITLES],
+    worksFor: { "@type": "Organization", name: EMPLOYER },
+    alumniOf: EDUCATION.map((item) => ({ "@type": "CollegeOrUniversity", name: item.institution })),
+    homeLocation: {
+      "@type": "Place",
+      name: LOCATION.label,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: LOCATION.locality,
+        addressRegion: LOCATION.region,
+        addressCountry: LOCATION.country,
+      },
+    },
+    knowsAbout: [...KNOWS_ABOUT],
+    hasCredential: CERTIFICATIONS.map((cert) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: cert.title,
+      credentialCategory: "certification",
+      url: cert.url,
+    })),
+    sameAs: SOCIAL_PROFILES.map((profile) => profile.href),
   };
 }
 
-export function getWebsiteSchema(baseUrl: string): WebsiteSchema {
+export function getWebsiteSchema(baseUrl: string = SITE_URL): JsonLdNode {
+  return {
+    "@type": "WebSite",
+    "@id": websiteId(baseUrl),
+    url: `${baseUrl}/`,
+    name: PERSON_NAME,
+    alternateName: new URL(baseUrl).hostname,
+    description: `Writing and work by ${PERSON_NAME} on enterprise AI security and governance, Microsoft Entra identity modernization, and cloud security architecture.`,
+    inLanguage: "en-US",
+    publisher: { "@id": personId(baseUrl) },
+    author: { "@id": personId(baseUrl) },
+  };
+}
+
+/** The WebSite and Person nodes as one graph, for the root layout. */
+export function getSiteGraph(baseUrl: string = SITE_URL, imageUrl?: string): JsonLdNode {
   return {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Jatin Madan - Cloud Security Portfolio",
-    url: baseUrl,
-    description:
-      "Portfolio of Jatin Madan, Engineering Manager 2 and Enterprise AI Program Architect focused on identity modernization, enterprise AI governance, and Azure security engineering",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${baseUrl}/blog?search={search_term_string}`,
-      },
-      query_input: "required name=search_term_string",
-    },
+    "@graph": [getWebsiteSchema(baseUrl), getPersonSchema(baseUrl, imageUrl)],
+  };
+}
+
+/** The home page is a profile page about the person. */
+export function getProfilePageSchema(input: { baseUrl?: string; name: string; description: string }): JsonLdNode {
+  const baseUrl = input.baseUrl ?? SITE_URL;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": `${baseUrl}/#profilepage`,
+    url: `${baseUrl}/`,
+    name: input.name,
+    description: input.description,
+    inLanguage: "en-US",
+    isPartOf: { "@id": websiteId(baseUrl) },
+    mainEntity: personRef(baseUrl),
+    about: { "@id": personId(baseUrl) },
   };
 }
 
@@ -142,7 +142,7 @@ export interface ArticleSchemaInput {
   citations?: Array<{ title: string; url: string }>;
 }
 
-export function getArticleSchema(input: ArticleSchemaInput): ArticleSchema {
+export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
   const { baseUrl, slug } = input;
   const pageUrl = `${baseUrl}/blog/${slug}`;
   const absolute = (url: string) => (url.startsWith("/") ? `${baseUrl}${url}` : url);
@@ -151,6 +151,8 @@ export function getArticleSchema(input: ArticleSchemaInput): ArticleSchema {
     name: citation.title,
     url: absolute(citation.url),
   }));
+  const author =
+    !input.author || input.author === PERSON_NAME ? personRef(baseUrl) : { "@type": "Person", name: input.author };
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -164,19 +166,10 @@ export function getArticleSchema(input: ArticleSchemaInput): ArticleSchema {
     ...(input.section ? { articleSection: input.section } : {}),
     ...(input.canonicalUrl && input.canonicalUrl !== pageUrl ? { url: input.canonicalUrl } : {}),
     ...(citations.length ? { citation: citations } : {}),
-    author: {
-      "@type": "Person",
-      name: input.author ?? "Jatin Madan",
-      url: baseUrl,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "Jatin Madan",
-      logo: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/og-image.png`,
-      },
-    },
+    inLanguage: "en-US",
+    author,
+    publisher: personRef(baseUrl),
+    isPartOf: { "@id": websiteId(baseUrl) },
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": pageUrl,
@@ -190,7 +183,7 @@ export interface BreadcrumbItem {
 }
 
 /** BreadcrumbList JSON-LD for rich-result breadcrumb trails. */
-export function getBreadcrumbSchema(items: BreadcrumbItem[]) {
+export function getBreadcrumbSchema(items: BreadcrumbItem[]): JsonLdNode {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -203,25 +196,23 @@ export function getBreadcrumbSchema(items: BreadcrumbItem[]) {
   };
 }
 
-/** CollectionPage + ItemList JSON-LD for listing pages (blog, AI). */
+/** CollectionPage + ItemList JSON-LD for listing pages (blog, AI, Frontier Threat Defense). */
 export function getCollectionPageSchema(
   baseUrl: string,
   path: string,
   name: string,
   description: string,
-  items: { title: string; url: string }[]
-) {
+  items: { title: string; url: string }[],
+): JsonLdNode {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name,
     description,
     url: `${baseUrl}${path}`,
-    isPartOf: {
-      "@type": "WebSite",
-      name: "Jatin Madan",
-      url: baseUrl,
-    },
+    inLanguage: "en-US",
+    isPartOf: { "@id": websiteId(baseUrl) },
+    author: { "@id": personId(baseUrl) },
     mainEntity: {
       "@type": "ItemList",
       itemListElement: items.map((item, index) => ({
@@ -242,8 +233,8 @@ export function getCreativeWorkSchema(
   description: string,
   date: string,
   keywords: string[] = [],
-  author: string = "Jatin Madan"
-) {
+  author: string = PERSON_NAME,
+): JsonLdNode {
   return {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
@@ -253,21 +244,12 @@ export function getCreativeWorkSchema(
     url: `${baseUrl}/ai/${slug}`,
     image: `${baseUrl}/og-image.png`,
     datePublished: new Date(date).toISOString(),
-    keywords: keywords.join(", "),
+    ...(keywords.length ? { keywords: keywords.join(", ") } : {}),
     genre: "Interactive AI artifact",
-    author: {
-      "@type": "Person",
-      name: author,
-      url: baseUrl,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "Jatin Madan",
-      logo: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/og-image.png`,
-      },
-    },
+    inLanguage: "en-US",
+    author: author === PERSON_NAME ? personRef(baseUrl) : { "@type": "Person", name: author },
+    publisher: personRef(baseUrl),
+    isPartOf: { "@id": websiteId(baseUrl) },
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": `${baseUrl}/ai/${slug}`,

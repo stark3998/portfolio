@@ -1,0 +1,77 @@
+/**
+ * The site-wide JSON-LD: one Person and one WebSite with stable @ids, the home page's ProfilePage
+ * pointing at that Person, and escaping that keeps every value inside its script element.
+ */
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  getBreadcrumbSchema,
+  getProfilePageSchema,
+  getSiteGraph,
+  personId,
+  serializeJsonLd,
+  websiteId,
+} from "../src/lib/structuredData.ts";
+import { CERTIFICATIONS, EDUCATION, SITE_URL, SOCIAL_PROFILES } from "../src/lib/profile.ts";
+
+type Node = Record<string, unknown>;
+
+describe("site graph", () => {
+  const graph = getSiteGraph() as { "@graph": Node[] };
+  const website = graph["@graph"].find((node) => node["@type"] === "WebSite") as Node;
+  const person = graph["@graph"].find((node) => node["@type"] === "Person") as Node;
+
+  test("has a Person and a WebSite with stable ids", () => {
+    assert.equal(person["@id"], `${SITE_URL}/#person`);
+    assert.equal(website["@id"], `${SITE_URL}/#website`);
+    assert.deepEqual(website.publisher, { "@id": personId() });
+  });
+
+  test("the Person carries the profile facts", () => {
+    assert.equal(person.name, "Jatin Madan");
+    assert.deepEqual(person.jobTitle, ["Engineering Manager 2", "Enterprise AI Program Architect"]);
+    assert.deepEqual(person.worksFor, { "@type": "Organization", name: "Deloitte" });
+    assert.deepEqual(
+      (person.alumniOf as Node[]).map((school) => school.name),
+      EDUCATION.map((item) => item.institution)
+    );
+    assert.equal((person.hasCredential as Node[]).length, CERTIFICATIONS.length);
+    assert.ok((person.knowsAbout as string[]).includes("Microsoft Entra ID"));
+  });
+
+  test("sameAs lists only the profiles the site links to", () => {
+    assert.deepEqual(
+      person.sameAs,
+      SOCIAL_PROFILES.map((profile) => profile.href)
+    );
+    assert.ok((person.sameAs as string[]).some((url) => url.includes("linkedin.com/in/")));
+    assert.ok((person.sameAs as string[]).some((url) => url.includes("github.com/")));
+  });
+});
+
+describe("page schemas", () => {
+  test("the home page is a ProfilePage about the Person", () => {
+    const page = getProfilePageSchema({ name: "Jatin Madan", description: "Profile" });
+    assert.equal(page["@type"], "ProfilePage");
+    assert.equal((page.mainEntity as Node)["@id"], personId());
+    assert.deepEqual(page.isPartOf, { "@id": websiteId() });
+  });
+
+  test("breadcrumbs are positioned from 1", () => {
+    const crumbs = getBreadcrumbSchema([
+      { name: "Home", url: `${SITE_URL}/` },
+      { name: "Contact", url: `${SITE_URL}/contact` },
+    ]);
+    assert.deepEqual(
+      (crumbs.itemListElement as Node[]).map((item) => item.position),
+      [1, 2]
+    );
+  });
+
+  test("serialized JSON-LD cannot close its script element", () => {
+    const value = { name: "</script><script>alert(1)</script> & <!-- \u2028" };
+    const text = serializeJsonLd(value);
+    assert.ok(!/[<>&\u2028]/.test(text));
+    assert.deepEqual(JSON.parse(text), value);
+  });
+});

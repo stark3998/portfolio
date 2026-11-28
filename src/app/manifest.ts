@@ -4,18 +4,18 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Jatin Madan — Portfolio",
+    name: "Jatin Madan",
     short_name: "Jatin Madan",
     description:
-      "Portfolio of Jatin Madan — Engineering Manager 2 and Enterprise AI Program Architect specializing in Microsoft Entra, enterprise AI security governance, and Azure.",
+      "Jatin Madan, Engineering Manager 2 and Enterprise AI Program Architect: enterprise AI security and governance, and Microsoft Entra identity modernization.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f9fbfd",
-    theme_color: "#0078D4",
+    background_color: "#f1f4f1",
+    theme_color: "#13233b",
     icons: [
       {
         src: "/icon.png",
-        sizes: "256x256",
+        sizes: "512x512",
         type: "image/png",
       },
       {
