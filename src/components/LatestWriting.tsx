@@ -7,8 +7,10 @@ import type { TopicId } from "@/lib/topics";
 import { RSS_PATH } from "@/lib/profile";
 
 /**
- * "Writing" on the home page: the newest post leads (with its hero image when it has a real one),
- * the next ones follow beside it, and the topic hubs sit under them.
+ * "Writing" on the home page: the newest post leads and the next ones follow, then the topic hubs.
+ * A lead with a hero image sits beside the others, its image taking up the height they add; a lead
+ * without one (text only, which would stretch into a tall empty card) runs across the top, with the
+ * others in a row under it.
  */
 export default function LatestWriting({
   posts,
@@ -45,13 +47,24 @@ export default function LatestWriting({
           </Link>
           .
         </p>
-      ) : (
+      ) : lead.heroImage ? (
         <div className="mt-10 grid gap-5 lg:grid-cols-12">
           <div className={rest.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
             <PostCard post={lead} variant="feature" />
           </div>
           {rest.length > 0 ? (
             <div className="grid content-start gap-5 lg:col-span-5">
+              {rest.map((post) => (
+                <PostCard key={post.slug} post={post} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-5">
+          <PostCard post={lead} variant="feature" />
+          {rest.length > 0 ? (
+            <div className="grid gap-5 md:grid-cols-3">
               {rest.map((post) => (
                 <PostCard key={post.slug} post={post} />
               ))}

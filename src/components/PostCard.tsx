@@ -57,9 +57,7 @@ export function PostCard({
   const feature = variant === "feature";
   const split = feature && hero && layout === "split";
   const heading = (
-    <Heading
-      className={`mt-2.5 ${feature ? "t-h2-card" : "t-h3"}`}
-    >
+    <Heading className={`mt-2.5 ${feature ? "t-h2-card max-w-[40ch]" : "t-h3"}`}>
       <MorphLink href={href} morph={morph} className="card-link card-title">
         {post.title}
       </MorphLink>
@@ -108,7 +106,7 @@ export function PostCard({
           </Morph>
         )}
         {post.excerpt ? (
-          <p className={`mt-3 text-ink-muted ${feature ? "" : "t-small line-clamp-3"}`}>{post.excerpt}</p>
+          <p className={`mt-3 text-ink-muted ${feature ? "max-w-[66ch]" : "t-small line-clamp-3"}`}>{post.excerpt}</p>
         ) : null}
         <div className="mt-auto pt-5">
           <TopicLink post={post} />
