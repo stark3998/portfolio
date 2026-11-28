@@ -23,6 +23,9 @@ scripts/deploy-aca.sh
 
 # Not part of the site (and not in the repository: .gitignore keeps local CV sources out).
 resume/
+# The résumé is built by hand and committed as public/resume.pdf: its generator stays out.
+scripts/build-resume.mjs
+scripts/resume/
 lighthouse-report.json
 __azurite*
 content/blog/

@@ -201,7 +201,8 @@ PORTFOLIO_BIND=127.0.0.1 PORT=3100 BLOG_SOURCE=fixtures node start.mjs   # or th
 ```bash
 npm run lint
 npm test              # node:test: sanitizer XSS corpus, document processing, loader and cache, media, revalidate, GitHub,
-                      # references, topic hubs and Ignite matching, IndexNow, work and community data, feeds, JSON-LD
+                      # references, topic hubs and Ignite matching, IndexNow, work and community data, feeds, JSON-LD,
+                      # and the résumé PDF against the facts
 npm run test:smoke    # after npm run build: starts the standalone server on the fixtures and checks the pages
                       # (one H1 each), hubs, references, the publish marker, media, IndexNow and /_bw
 ```
@@ -273,6 +274,27 @@ Interactive artifacts are self-contained HTML documents shown in the AI section.
 
 3. It automatically appears in `/ai` (and `/blog`), and opens at `/ai/my-demo` in the sandboxed viewer after the next deploy.
 
+## Résumé (`/resume.pdf`)
+
+`public/resume.pdf` is generated from the site's own facts and never edited by hand: `src/lib/profile.ts` and the three apps of `src/lib/work.ts`, nothing else (`scripts/resume/content.ts` says what goes in). Two US Letter pages in the site's light style:
+
+- **Header**: the name, the job titles and employer, city and state, the site, LinkedIn, GitHub and the public email. No phone number.
+- **Summary** (three lines): the years since the career began, the focus areas and the Okta-to-Entra migration.
+- **Experience**: every role exactly as `EXPERIENCE` has it (title, place and period, in its order); the current role with its first five highlights (the ones `/about` shows open), each earlier role with its one-line description.
+- **Selected work**: the three apps (address, tagline, stack, source).
+- **Certifications**: as `isActive` sees them on the day the PDF is made, the current ones first (newest first), then the expired ones, each marked "expired in <year>" (as `/about` labels them), each linked to its Credly badge.
+- **Education** and **Publications** (each paper linked to its DOI where it has one).
+
+```bash
+npx playwright-core install chromium-headless-shell   # once
+npm run build:resume                                   # the facts as of today (UTC); commit public/resume.pdf
+npm run build:resume -- --as-of 2026-11-28             # the PDF of another day, again (same bytes)
+```
+
+`scripts/build-resume.mjs` lays the content out as print HTML (`scripts/resume/template.ts`), prints it with Playwright's Chromium (`playwright-core`, pinned) with nothing to fetch, and finishes it with `scripts/resume/pdf.ts`, a small reader for the PDFs Chromium writes: Chromium's metadata (`Creator`, `Producer`, dates) is replaced by the title "Jatin Madan — Résumé", the author and the day the facts were read (`CreationDate`). The text is Inter 4.1 (SIL Open Font License, `scripts/resume/fonts`, checked against the SHA-256 in its manifest), embedded as subsets: the system fonts the site uses cannot be shipped in a document, as for the social images. The script refuses a PDF of more than two pages, one that embeds any other font, or one whose text layer has unreadable glyphs. The same facts, day and Chromium build give the same bytes.
+
+`npm test` (`test/resume.test.ts`) reads the committed PDF back (pages, metadata, fonts, the text in reading order, links) and works the facts out for the day in its `CreationDate`, so a change to `profile.ts` or `work.ts` without a rebuild fails, as would a phone number, "Cloud Security Senior Consultant (Current)" or a "Present" beside Advisory Solution Advisor.
+
 ## Project Structure
 
 ```
@@ -337,6 +359,8 @@ scripts/
   brand/                  # og-text.json: the images' text outlined from Inter (outline-text.mjs regenerates it)
   build-badge-images.mjs  # Certification badges from Credly -> 128 px WebP in public/badges (run by hand)
   build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
+  build-resume.mjs        # public/resume.pdf from profile.ts and work.ts (npm run build:resume, by hand)
+  resume/                 # Its content, print template, PDF reader and the Inter faces it embeds
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/
   *.test.ts               # node:test suites
@@ -345,6 +369,7 @@ test/
   fixtures/blog/          # Fixture documents and media (BLOG_SOURCE=fixtures)
 public/
   artifacts/              # Standalone HTML artifact files
+  resume.pdf              # The résumé (generated: see Résumé)
   ...                     # Other static assets (images, og-image)
 start.mjs                 # Starts the standalone server on PORTFOLIO_BIND:PORT
 Dockerfile, .dockerignore # The container image

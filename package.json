@@ -10,7 +10,8 @@
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.ts\"",
     "test:smoke": "node --test test/standalone.smoke.mjs",
-    "generate-images": "node scripts/generate-og-image.js"
+    "generate-images": "node scripts/generate-og-image.js",
+    "build:resume": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-resume.mjs"
   },
   "dependencies": {
     "@azure/cosmos": "^4.9.1",
@@ -35,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "parse5": "8.1.1",
+    "playwright-core": "1.65.1",
     "sharp": "^0.35.4",
     "tailwindcss": "^4",
     "typescript": "^5"
