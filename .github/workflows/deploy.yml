@@ -1,86 +1,72 @@
-name: Deploy to GitHub Pages
+name: Deploy
 
+# Builds the image in the shared Azure Container Registry and rolls the "portfolio" container of
+# the Blog Writer container app to it (scripts/deploy-aca.sh), after CI succeeds on a push to
+# master, or by hand from master (optionally rolling back to an existing tag).
+#
+# Azure sign-in is GitHub OIDC: the federated credential of the portfolio-deploy managed identity
+# trusts repo:<owner>/portfolio:environment:deploy, so the job runs in the "deploy" environment.
+# Its secrets AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID and its variables
+# ACR_NAME, RESOURCE_GROUP and CONTAINER_APP are set there (README.md, Deployment).
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master]
   workflow_dispatch:
     inputs:
-      allow_post_drop:
-        description: "Accept a sharp drop in the number of blog posts for this run (ALLOW_POST_DROP=1). Commit the updated content/blog-manifest.json afterwards."
-        type: boolean
-        default: false
+      rollback_to:
+        description: "Roll back to this existing image tag (portfolio:<tag>) instead of building"
+        type: string
+        default: ""
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  build:
-    # No `environment:` on this job. It signs in to Azure with GitHub OIDC, and the federated
-    # credential of the portfolio-build identity trusts the subject
-    # repo:<owner>/<repo>:ref:refs/heads/master. A job environment would turn the subject into
-    # environment:<name> and the sign-in would fail.
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  deploy:
+    name: Build and roll out
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: deploy
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+      ROLLBACK_TO: ${{ inputs.rollback_to }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
-          cache: npm
+          # The commit CI tested (a workflow_run event's github.sha is the branch head).
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Test
-        run: npm test
-
-      - name: Azure login (OIDC, portfolio-build identity)
+      - name: Azure login (OIDC, portfolio-deploy identity)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          # Optional. The build needs no subscription: the identity only has data-plane roles
-          # (Cosmos DB Built-in Data Reader, Storage Blob Data Reader). When set, azure/login runs
-          # `az account set` with it, which fails if the identity cannot see that subscription.
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          allow-no-subscriptions: true
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Build
-        run: npm run build
+      - name: Build the image in ACR and roll out
+        if: ${{ !inputs.rollback_to }}
+        run: scripts/deploy-aca.sh build update wait
         env:
-          BLOG_SOURCE: cosmos
-          COSMOS_ENDPOINT: ${{ vars.COSMOS_ENDPOINT }}
-          COSMOS_DATABASE: ${{ vars.COSMOS_DATABASE }}
-          COSMOS_CONTAINER: ${{ vars.COSMOS_CONTAINER || 'published-blogs' }}
-          BLOB_ENDPOINT: ${{ vars.BLOB_ENDPOINT }}
-          BLOB_CONTAINER: ${{ vars.BLOB_CONTAINER || 'published' }}
-          ALLOW_POST_DROP: ${{ inputs.allow_post_drop && '1' || '' }}
-          # DefaultAzureCredential: use the azure/login session only.
-          AZURE_TOKEN_CREDENTIALS: AzureCliCredential
           NEXT_PUBLIC_SITE_URL: https://jatinmadan.com
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: ./out
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Roll back to an existing image
+        if: ${{ inputs.rollback_to }}
+        run: scripts/deploy-aca.sh --skip-build --tag "$ROLLBACK_TO"

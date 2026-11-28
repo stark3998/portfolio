@@ -9,6 +9,7 @@
     "start": "node start.mjs",
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.ts\"",
+    "test:smoke": "node --test test/standalone.smoke.mjs",
     "generate-images": "node scripts/generate-og-image.js",
     "build-ftd": "node scripts/build-ftd-native.mjs"
   },
