@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { CommunityList } from "@/components/CommunityList";
+import { CommunityDirectory } from "@/components/CommunityList";
 import { CertificationList } from "@/components/Credentials";
 import Education from "@/components/Education";
 import Experience from "@/components/Experience";
@@ -240,9 +240,9 @@ export default function AboutPage() {
             <Part
               id="community"
               title="Learn from the community"
-              intro="People and projects I learn from in the Microsoft identity, security and AI space."
+              intro={`The ${COMMUNITY.length} newsletters, tools, blogs and write-ups I learn from in the Microsoft identity, security and AI space, credited to the people who make them. The topic pages pick a few of them each.`}
             >
-              <CommunityList resources={COMMUNITY} />
+              <CommunityDirectory />
             </Part>
 
             <Part id="contact" title="Contact">

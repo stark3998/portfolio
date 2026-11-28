@@ -24,13 +24,14 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 - **Open source**: the GitHub list (fetched at runtime and cached for 6 hours), without the showcased repositories
 
 ### About (`/about`)
-- Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, talks and speaking, education, tools, **Learn from the community** (`src/lib/community.ts`) and contact
+- Bio, facts at a glance, focus areas, the full experience with highlights, certifications (with Credly links), publications, talks and speaking, education, tools, **Learn from the community** and contact
+- **Learn from the community** (`src/lib/community.ts`): the 50 verified community sources of the community research (newsletters and podcasts, tools, and blogs and write-ups on identity, AI agents, security operations, Purview, Intune and Ignite 2026), grouped, each with its author and a line on what it covers. Names, links and authors are exactly as the research recorded them, except that an MVP status it could not confirm is not claimed and an unidentified author is left out. The links are plain, followed links that open here; clicks report `outbound_click` with the destination's host
 
 ### Blog (`/blog`), topic hubs and Ignite 2026
 - Posts published by **Blog Writer** into **Azure Cosmos DB** (`published-blogs`), read **at request time** with Entra ID and merged with repo-hosted content (see [Blog data](#blog-data))
 - `/blog` lists **everything** (posts and interactive AI artifacts); its topic filters are links to the hubs
-- **Topic hubs** `/topics/agents`, `/topics/identity`, `/topics/governance`: the posts whose pillar is the topic or whose tags put them in it (`src/lib/topics.ts`), the work built on the topic and community resources. Other topics are 404s.
-- **`/ignite-2026`**: every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic
+- **Topic hubs** `/topics/agents`, `/topics/identity`, `/topics/governance`: the posts whose pillar is the topic or whose tags put them in it (`src/lib/topics.ts`), the work built on the topic and **From the community**: two to five community sources offered on the topic (`communityFor`: the closest matches first, at most one newsletter or podcast). Other topics are 404s.
+- **`/ignite-2026`**: every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic, and the community recaps of the event
 - Article pages: a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when `updatedAt` falls on a later day than `publishedAt`, corrections, series navigation, share links, an author box with credentials and follow links, and related posts (by tags and pillar)
 - Renamed posts answer their old URL with a permanent redirect (308); RSS feed at `/blog/rss.xml`
 
@@ -292,7 +293,7 @@ src/
     profile.ts            # Every fact about Jatin (roles, certifications, papers, experience, tools)
     work.ts               # The work showcase
     topics.ts             # Topic hubs and the Ignite 2026 match
-    community.ts          # "Learn from the community" resources
+    community.ts          # Community credit: the sources, their groups and the picks for each hub
     references.ts         # Footnotes -> References on article pages
     transitions.ts        # Names and types of shared-element transitions
     indexnow.ts           # The IndexNow key

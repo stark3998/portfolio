@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { CommunityList } from "@/components/CommunityList";
 import { JsonLd } from "@/components/JsonLd";
 import { PageTransition } from "@/components/PageTransition";
 import { PostList, postEntries } from "@/components/PostList";
 import { TopicNav } from "@/components/TopicNav";
 import { getAllPosts } from "@/lib/blog";
+import { communityIn } from "@/lib/community";
 import { writingCounts } from "@/lib/content";
 import { toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL } from "@/lib/profile";
@@ -36,6 +38,7 @@ export default async function Ignite2026Page() {
   const posts = all.filter(isIgnite2026);
   const groups = groupByTopic(posts);
   const counts = writingCounts(all);
+  const community = communityIn("ignite");
 
   const collectionSchema = getCollectionPageSchema(
     SITE_URL,
@@ -111,6 +114,23 @@ export default async function Ignite2026Page() {
             })}
           </div>
         )}
+
+        {community.length > 0 ? (
+          <section aria-labelledby="community-title" className="mt-20">
+            <div className="flex max-w-5xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id="community-title" className="t-h2">
+                From the community
+              </h2>
+              <Link href="/about#community" className="link-seal t-ui">
+                Everyone I learn from
+              </Link>
+            </div>
+            <p className="mt-3 max-w-2xl text-ink-muted">Other recaps of Ignite 2026, from the people who made them.</p>
+            <div className="mt-6 max-w-5xl">
+              <CommunityList resources={community} />
+            </div>
+          </section>
+        ) : null}
       </div>
     </PageTransition>
   );

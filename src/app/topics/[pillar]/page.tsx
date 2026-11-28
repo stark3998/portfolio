@@ -136,11 +136,18 @@ export default async function TopicPage({ params }: { params: Promise<{ pillar: 
 
         {community.length > 0 ? (
           <section aria-labelledby="community-title" className="mt-20">
-            <h2 id="community-title" className="t-h2">
-              Learn from the community
-            </h2>
-            <p className="mt-3 max-w-2xl text-ink-muted">People and projects worth following on this topic.</p>
-            <div className="mt-8">
+            <div className="flex max-w-5xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id="community-title" className="t-h2">
+                From the community
+              </h2>
+              <Link href="/about#community" className="link-seal t-ui">
+                Everyone I learn from
+              </Link>
+            </div>
+            <p className="mt-3 max-w-2xl text-ink-muted">
+              Write-ups, tools and newsletters on {hub.noun}, from the people who make them.
+            </p>
+            <div className="mt-6 max-w-5xl">
               <CommunityList resources={community} />
             </div>
           </section>

@@ -148,9 +148,22 @@ describe("standalone server (fixtures)", () => {
     const agents = await get("/topics/agents");
     assert.ok(agents.text.includes(`/blog/${POST}`));
     assert.match(agents.text, /"@type":"CollectionPage"/u);
+    // Community credit: plain, followed links.
+    assert.match(agents.text, />From the community<\/h2>/u);
+    assert.match(agents.text, /<a href="https:\/\/jannikreinhard\.com\/" class="[^"]*"[^>]*data-track-name="outbound_click"/u);
+    assert.doesNotMatch(agents.text, /<a [^>]*href="https:\/\/jannikreinhard\.com\/"[^>]*rel=/u);
     // Cross-listed by its "identity" tag.
     assert.ok((await get("/topics/identity")).text.includes(`/blog/${POST}`));
     assert.equal((await get("/topics/platform")).response.status, 404);
+  });
+
+  test("/about credits the community, grouped", async () => {
+    const { text } = await get("/about");
+    assert.match(text, />Learn from the community<\/h2>/u);
+    assert.match(text, />Identity and Microsoft Entra<\/h3>/u);
+    assert.ok(text.includes('href="https://entra.news/"'));
+    assert.ok(text.includes('href="https://www.cloud-architekt.net/"'));
+    assert.doesNotMatch(text, /nofollow/u);
   });
 
   test("an article shows its references, update date, series and author", async () => {

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { COMMUNITY, communityFor } from "../src/lib/community.ts";
+import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communityIn } from "../src/lib/community.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
 import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
@@ -76,14 +76,45 @@ describe("work showcase", () => {
 });
 
 describe("community", () => {
-  test("every resource is an https link with a topic, and each hub has some", () => {
+  test("every resource is a distinct https link with a name, a description and a group", () => {
+    const groups = new Set(COMMUNITY_GROUPS.map((group) => group.id));
     for (const resource of COMMUNITY) {
       assert.equal(new URL(resource.url).protocol, "https:", resource.name);
-      assert.ok(resource.topics.length > 0, resource.name);
+      assert.ok(resource.name.trim().length > 0 && resource.description.trim().length > 0, resource.name);
+      assert.ok(groups.has(resource.group), resource.name);
+      assert.equal(new Set(resource.topics).size, resource.topics.length, resource.name);
     }
+    assert.equal(new Set(COMMUNITY.map((resource) => resource.url)).size, COMMUNITY.length);
     assert.ok(COMMUNITY.some((resource) => resource.url === "https://merill.net/"));
     assert.ok(COMMUNITY.some((resource) => resource.url === "https://entra.news/"));
-    for (const id of TOPIC_IDS) assert.ok(communityFor(id).length > 0, id);
+    for (const group of COMMUNITY_GROUPS) assert.ok(communityIn(group.id).length > 0, group.id);
+  });
+
+  test("an MVP status the research could not confirm is not claimed", () => {
+    const chronlund = COMMUNITY.find((resource) => resource.name === "Daniel Chronlund");
+    assert.equal(chronlund?.author, "Daniel Chronlund");
+    for (const resource of COMMUNITY) assert.doesNotMatch(resource.author ?? "", /confirm|not identified/iu, resource.name);
+  });
+
+  test("each hub offers 2 to 5 resources on its topic, closest matches first, at most one newsletter", () => {
+    for (const id of TOPIC_IDS) {
+      const picks = communityFor(id);
+      assert.ok(picks.length >= 2 && picks.length <= HUB_COMMUNITY_LIMIT, `${id}: ${picks.length}`);
+      assert.ok(picks.every((resource) => resource.topics.includes(id)), id);
+      assert.ok(picks.filter((resource) => resource.group === "news").length <= 1, id);
+      const ranks = picks.map((resource) => resource.topics.indexOf(id));
+      assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), id);
+    }
+    assert.deepEqual(
+      communityFor("identity").map((resource) => resource.name),
+      [
+        "Entra.News (weekly newsletter) and Entra.Chat (podcast)",
+        "Graph Permissions Explorer",
+        "Thomas Naunheim",
+        "Jan Bakker",
+        "Dirk-jan Mollema",
+      ],
+    );
   });
 });
 
