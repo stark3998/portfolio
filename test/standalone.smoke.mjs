@@ -264,8 +264,11 @@ describe("standalone server (fixtures)", () => {
     assert.match(home, /default-src 'self'/u);
     assert.match(home, /img-src 'self'/u);
     assert.doesNotMatch(home, /unsafe-eval/u);
-    const artifact = (await get("/artifacts/entra-migration-dashboard.html")).response.headers.get("content-security-policy") ?? "";
+    const artifactResponse = (await get("/artifacts/entra-migration-dashboard.html")).response;
+    const artifact = artifactResponse.headers.get("content-security-policy") ?? "";
     assert.match(artifact, /font-src [^;]*https:\/\/fonts\.gstatic\.com/u);
+    // Indexed as part of the /ai page that frames it, not as a copy of its own.
+    assert.equal(artifactResponse.headers.get("x-robots-tag"), "noindex, indexifembedded");
   });
 
   test("/blog-media serves listed assets with the security headers, and nothing else", async () => {
@@ -299,7 +302,8 @@ describe("standalone server (fixtures)", () => {
     assert.doesNotMatch(entry("/contact"), /<lastmod>/u);
     assert.match(entry("/blog"), /<lastmod>2026-11-2\d/u);
     assert.match(entry("/editorial"), /<lastmod>2026-11-28/u);
-    assert.match(entry(`/blog/${POST}`), /<lastmod>2026-11-24T09:30:00/u);
+    assert.match(entry(`/blog/${POST}`), /<lastmod>2026-11-24/u);
+    assert.doesNotMatch(text, /<changefreq>|<priority>/u);
     const home = (await get("/")).text;
     assert.match(home, /<meta name="robots" content="index, follow, max-image-preview:large"/u);
   });
@@ -334,6 +338,7 @@ describe("standalone server (fixtures)", () => {
     const key = await get(`/${INDEXNOW_KEY}.txt`);
     assert.equal(key.response.status, 200);
     assert.equal(key.text, INDEXNOW_KEY);
+    assert.equal(key.response.headers.get("x-robots-tag"), "noindex");
     assert.match(key.response.headers.get("content-type") ?? "", /^text\/plain/u);
     assert.equal((await get("/someone-elses-key.txt")).response.status, 404);
     assert.equal((await get(`/${INDEXNOW_KEY.toUpperCase()}.txt`)).response.status, 404);

@@ -28,6 +28,8 @@ export interface Topic {
   tags: readonly string[];
   /** Work from the showcase (src/lib/work.ts) that belongs with this topic. */
   work: readonly WorkId[];
+  /** What the hub is about, as an entity search engines know: CollectionPage.about. */
+  entity: { name: string; sameAs: string };
 }
 
 export const TOPICS: readonly Topic[] = [
@@ -42,6 +44,7 @@ export const TOPICS: readonly Topic[] = [
       "How to build, secure and run AI agents on Microsoft Foundry, Copilot Studio, Agent 365 and MCP. Most posts here are short AI-drafted summaries from the earlier pipeline; articles written to the editorial standards say so.",
     tags: ["agents", "ai-agents", "agentic-ai", "mcp", "copilot-studio", "agent-365", "hosted-agents"],
     work: ["roadtrip-copilot"],
+    entity: { name: "Microsoft Foundry", sameAs: "https://learn.microsoft.com/azure/foundry/" },
   },
   {
     id: "identity",
@@ -67,6 +70,7 @@ export const TOPICS: readonly Topic[] = [
       "pim",
     ],
     work: ["entra-permissions-analyzer", "external-id-lab"],
+    entity: { name: "Microsoft Entra", sameAs: "https://learn.microsoft.com/entra/" },
   },
   {
     id: "governance",
@@ -88,6 +92,7 @@ export const TOPICS: readonly Topic[] = [
       "digital-sovereignty",
     ],
     work: ["entra-permissions-analyzer"],
+    entity: { name: "Azure governance", sameAs: "https://learn.microsoft.com/azure/governance/" },
   },
 ];
 

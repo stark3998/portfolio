@@ -7,7 +7,8 @@ import { indexNowKeyFile } from "@/lib/indexnow";
  */
 export const dynamic = "force-dynamic";
 
-const NOT_FOUND_HEADERS = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" };
+// The key file is for search engines to fetch, not to list: noindex on every answer.
+const NOT_FOUND_HEADERS = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" };
 
 export async function GET(_request: Request, { params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
@@ -18,6 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
       "content-type": "text/plain; charset=utf-8",
       "cache-control": "public, max-age=3600",
       "x-content-type-options": "nosniff",
+      "x-robots-tag": "noindex",
     },
   });
 }

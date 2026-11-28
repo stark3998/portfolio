@@ -10,7 +10,7 @@ import { TopicNav } from "@/components/TopicNav";
 import { getAllPosts } from "@/lib/blog";
 import { communityIn } from "@/lib/community";
 import { writingCounts } from "@/lib/content";
-import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED } from "@/lib/ignite2026";
+import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED, announcementAnchor, igniteHubUpdated } from "@/lib/ignite2026";
 import { toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
@@ -54,8 +54,16 @@ export default async function Ignite2026Page() {
     IGNITE_PATH,
     TITLE,
     DESCRIPTION,
-    posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
+    // The tracker's rows first (each has its own anchor, the page's most citable part), then the posts.
+    [
+      ...IGNITE_2026_ANNOUNCEMENTS.map((row) => ({
+        title: `${row.product}: ${row.feature}`,
+        url: `${SITE_URL}${IGNITE_PATH}#${announcementAnchor(row)}`,
+      })),
+      ...posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
+    ],
     "Microsoft Ignite 2026",
+    igniteHubUpdated(all),
   );
 
   return (

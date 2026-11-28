@@ -25,7 +25,8 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: PERSON_NAME,
-  authors: [{ name: PERSON_NAME, url: SITE_URL }],
+  // <link rel="author">: the page about the author.
+  authors: [{ name: PERSON_NAME, url: `${SITE_URL}/about` }],
   creator: PERSON_NAME,
   publisher: PERSON_NAME,
   category: "technology",
@@ -46,8 +47,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
+    site: X_HANDLE,
     creator: X_HANDLE,
-    images: [OG_IMAGE.url],
+    images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }],
   },
   // Large image previews in search and Discover. Pages that set their own robots (noindex) replace this.
   robots: { index: true, follow: true, "max-image-preview": "large" },

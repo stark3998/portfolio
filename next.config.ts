@@ -106,13 +106,15 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Security-Policy", value: csp() }],
       },
       {
-        // The standalone artifact documents load Google Fonts and are framed by /ai/<slug>.
+        // The standalone artifact documents load Google Fonts and are framed by /ai/<slug>. They are
+        // indexed as part of the /ai/<slug> page that frames them, never as copies of their own.
         source: "/artifacts/:path*",
         headers: [
           {
             key: "Content-Security-Policy",
             value: csp({ "style-src": ["https://fonts.googleapis.com"], "font-src": ["https://fonts.gstatic.com"] }),
           },
+          { key: "X-Robots-Tag", value: "noindex, indexifembedded" },
         ],
       },
     ];

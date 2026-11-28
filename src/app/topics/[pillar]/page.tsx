@@ -29,8 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
   const { pillar } = await params;
   if (!isTopicId(pillar)) return { title: "Topic not found", robots: { index: false, follow: true } };
   const hub = topic(pillar);
+  // A hub with nothing in it is not worth indexing (a soft 404); the sitemap leaves it out too.
+  const empty = postsInTopic(await getAllPosts(), hub.id).length === 0;
   return pageMetadata({
     title: hub.metaTitle,
+    noindex: empty,
     description: `${hub.summary} Articles, apps and community picks.`,
     path: `/topics/${hub.id}`,
     keywords: [hub.name, ...hub.tags],
@@ -55,7 +58,7 @@ export default async function TopicPage({ params }: { params: Promise<{ pillar: 
     hub.title,
     hub.summary,
     posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
-    hub.name,
+    hub.entity,
   );
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: "Home", url: `${SITE_URL}/` },

@@ -296,7 +296,8 @@ export function getBreadcrumbSchema(items: BreadcrumbItem[]): JsonLdNode {
 
 /**
  * CollectionPage + ItemList JSON-LD for listing pages (blog, topic hubs, Ignite 2026, work, AI).
- * `about` names the subject of a hub.
+ * `about` names the subject of a hub, with the entity it is (sameAs) when known; `dateModified` is
+ * when the listing last changed.
  */
 export function getCollectionPageSchema(
   baseUrl: string,
@@ -304,8 +305,10 @@ export function getCollectionPageSchema(
   name: string,
   description: string,
   items: { title: string; url: string }[],
-  about?: string,
+  about?: string | { name: string; sameAs?: string },
+  dateModified?: Date,
 ): JsonLdNode {
+  const subject = typeof about === "string" ? { name: about } : about;
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -314,7 +317,8 @@ export function getCollectionPageSchema(
     description,
     url: `${baseUrl}${path}`,
     inLanguage: "en-US",
-    ...(about ? { about: { "@type": "Thing", name: about } } : {}),
+    ...(subject ? { about: { "@type": "Thing", name: subject.name, ...(subject.sameAs ? { sameAs: subject.sameAs } : {}) } } : {}),
+    ...(dateModified ? { dateModified: dateModified.toISOString() } : {}),
     isPartOf: { "@id": websiteId(baseUrl) },
     author: { "@id": personId(baseUrl) },
     mainEntity: {

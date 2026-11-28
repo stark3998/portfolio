@@ -45,7 +45,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 ### AI (`/ai`)
 - AI section surfacing **AI-tagged posts and interactive HTML artifacts**
 - Artifacts are self-contained HTML documents rendered in a full-screen sandboxed `<iframe>` viewer at `/ai/<slug>`
-- Artifacts are **repo-hosted** (`public/artifacts/*.html` registered in `content/artifacts.ts`) and prerendered at build time; posts from Cosmos DB always render at `/blog/<slug>`
+- Artifacts are **repo-hosted** (`public/artifacts/*.html` registered in `content/artifacts.ts`) and prerendered at build time; posts from Cosmos DB always render at `/blog/<slug>`. The standalone files under `/artifacts/` answer with `X-Robots-Tag: noindex, indexifembedded`: they are indexed as part of the `/ai/<slug>` page that frames them, not as duplicates of it
 
 ### Contact (`/contact`)
 - Social links (LinkedIn, GitHub, X/Twitter) and email contact card
@@ -161,7 +161,7 @@ Build time (inlined into the pages by `next build`; setting them on the running 
 
 ## IndexNow
 
-Search engines that support [IndexNow](https://www.indexnow.org/documentation) check that whoever pings them for a host holds the host's key, by fetching `https://<host>/<key>.txt`. Set `INDEXNOW_KEY` on the `portfolio` container to a key of 8 to 128 letters, digits and dashes (for example a random 32-character hex string). The site then answers `GET /<key>.txt` with the key as `text/plain` (`next.config.ts` rewrites `/<name>.txt` to `src/app/indexnow/[key]/route.ts`, which reads the variable at request time). Any other name, and every name while the variable is unset or not a valid key, is a 404; `robots.txt` is unaffected.
+Search engines that support [IndexNow](https://www.indexnow.org/documentation) check that whoever pings them for a host holds the host's key, by fetching `https://<host>/<key>.txt`. Set `INDEXNOW_KEY` on the `portfolio` container to a key of 8 to 128 letters, digits and dashes (for example a random 32-character hex string). The site then answers `GET /<key>.txt` with the key as `text/plain` (`next.config.ts` rewrites `/<name>.txt` to `src/app/indexnow/[key]/route.ts`, which reads the variable at request time). Any other name, and every name while the variable is unset or not a valid key, is a 404; `robots.txt` is unaffected. Every answer carries `X-Robots-Tag: noindex`. Two aliases answer like the key file: `/indexnow/<key>` (the rewrite's target can be requested directly) and `/<key>.TXT` (Next.js matches rewrites case-insensitively).
 
 The site never pings IndexNow itself: Blog Writer submits the URLs it publishes, with the same key. Give both containers the same value.
 
@@ -373,7 +373,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
   - `CollectionPage` (with `about` on the hubs) + `ItemList` on the blog, the topic hubs, Ignite 2026, the work and the AI section. `BreadcrumbList` only where the page shows its trail (articles, topic hubs, AI artifacts): the pages in the main navigation (`/work`, `/blog`, `/ignite-2026`, `/about`, `/contact`, `/ai`, `/editorial`) show no breadcrumbs, so they carry none, as Google asks
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
 - **Favicon + Apple touch icon**: `src/app/favicon.ico` (16, 32 and 48 px) and real PNGs (`public/icon.png`, `public/apple-icon.png`, full bleed for iOS) wired via metadata `icons`, all from the same pipeline; `public/feed-icon.png` (144 px) is the RSS channel image.
-- **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post, or the tracker's last change), blog posts (Cosmos) and AI artifacts, rendered on request. `lastmod` is only a date the site can vouch for: the home page, `/blog` and `/ai` by their newest entry, posts by their last update, `/editorial` by its own date; `/about` by `PROFILE_UPDATED`; the pages with none (`/work`, `/contact`) carry no `lastmod` rather than the time of the request.
+- **Sitemap** covering static pages, the topic hubs that have posts (an empty hub is `noindex`) and Ignite 2026 (dated by their newest post, or the tracker's last change), blog posts whose canonical URL is their own page, and AI artifacts, rendered on request; no `changefreq` or `priority` (search engines ignore both). `lastmod` is only a date the site can vouch for: the home page, `/blog` and `/ai` by their newest entry, posts by their last update, `/editorial` by its own date; `/about` by `PROFILE_UPDATED`; the pages with none (`/work`, `/contact`) carry no `lastmod` rather than the time of the request.
 - **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
 - **RSS feeds** with whole articles: all writing (posts + artifacts) and one per topic hub, with categories (see [Blog](#blog-blog-topic-hubs-and-ignite-2026)).
 - `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; no page links it).
