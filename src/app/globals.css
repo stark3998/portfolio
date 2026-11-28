@@ -310,3 +310,74 @@ body {
   border-top: 1px solid #e2e8f0;
   margin: 2em 0;
 }
+
+/* Blog Writer v2 article dialect: h4, callouts, citations (footnotes), task lists, diagrams.
+ * Code token colours live in src/app/blog/[slug]/pygments.css. */
+.blog-content h4 {
+  font-family: var(--font-heading), monospace;
+  color: #0f172a;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
+.blog-content h2[id],
+.blog-content h3[id],
+.blog-content li[id] {
+  scroll-margin-top: 6rem;
+}
+
+.blog-content aside.callout {
+  margin: 1.5em 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #0078D4;
+  border-radius: 0 8px 8px 0;
+  background: #E8F4FD;
+}
+
+.blog-content aside.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.blog-content aside.callout-tip {
+  border-left-color: #0f9d58;
+  background: #ecfdf5;
+}
+
+.blog-content aside.callout-warning {
+  border-left-color: #F59E0B;
+  background: #fffbeb;
+}
+
+.blog-content sup.footnote-ref a,
+.blog-content a.footnote-backref {
+  text-decoration: none;
+}
+
+.blog-content section.footnotes {
+  font-size: 0.9em;
+}
+
+.blog-content section.footnotes p {
+  margin-bottom: 0.5em;
+}
+
+.blog-content ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.25em;
+}
+
+.blog-content li.task-list-item input {
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+.blog-content figure.mermaid {
+  margin: 1.5em 0;
+  text-align: center;
+}
+
+.blog-content figure.mermaid img {
+  margin: 0 auto;
+}

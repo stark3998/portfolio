@@ -1,10 +1,10 @@
 import { Metadata } from "next";
-import Script from "next/script";
 import FtdNarrative from "@/components/FtdNarrative";
 import {
   getBreadcrumbSchema,
   getCollectionPageSchema,
 } from "@/lib/structuredData";
+import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
@@ -76,16 +76,8 @@ export default function FrontierThreatDefensePage() {
 
   return (
     <div className="min-h-screen pt-24 pb-20">
-      <Script
-        type="application/ld+json"
-        id="ftd-collection-schema"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
-      />
-      <Script
-        type="application/ld+json"
-        id="ftd-breadcrumb-schema"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
+      <JsonLd data={collectionSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <FtdNarrative />
     </div>
   );

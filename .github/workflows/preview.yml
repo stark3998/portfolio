@@ -1,0 +1,71 @@
+name: Preview blog build (staging)
+
+# Builds the site from the Cosmos DB container published-blogs-staging and uploads the static site
+# as a workflow artifact. It never deploys anything.
+#
+# Run it from master: the Azure federated credential trusts repo:<owner>/<repo>:ref:refs/heads/master
+# only. This repository is public, so any signed-in GitHub user can download the artifact while it
+# exists: it is kept for one day.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: blog-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # No `environment:` on this job (see deploy.yml): it would change the OIDC subject.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Run this workflow from master: the Azure federated credential only trusts refs/heads/master."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Azure login (OIDC, portfolio-build identity)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true
+
+      - name: Build from staging
+        run: npm run build
+        env:
+          BLOG_SOURCE: cosmos
+          COSMOS_ENDPOINT: ${{ vars.COSMOS_ENDPOINT }}
+          COSMOS_DATABASE: ${{ vars.COSMOS_DATABASE }}
+          COSMOS_CONTAINER: published-blogs-staging
+          BLOB_ENDPOINT: ${{ vars.BLOB_ENDPOINT }}
+          BLOB_CONTAINER: ${{ vars.BLOB_CONTAINER || 'published' }}
+          AZURE_TOKEN_CREDENTIALS: AzureCliCredential
+          NEXT_PUBLIC_SITE_URL: https://jatinmadan.com
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload preview artifact (not deployed)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blog-preview-${{ github.run_number }}
+          path: out
+          if-no-files-found: error
+          retention-days: 1

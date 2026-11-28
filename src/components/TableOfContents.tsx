@@ -2,42 +2,21 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import type { TocEntry } from "@/lib/blog-types";
 
-interface Heading {
-  id: string;
-  text: string;
-  level: number;
-}
-
-export function TableOfContents() {
-  const [headings, setHeadings] = useState<Heading[]>([]);
+/**
+ * "On This Page" sidebar. The entries come from the post's `toc` (v2 documents) or from the
+ * sanitized headings (legacy documents), both computed at build time; ids equal the heading ids.
+ */
+export function TableOfContents({ items }: { items: TocEntry[] }) {
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
-    // Extract headings from article
-    const article = document.querySelector("article");
-    if (!article) return;
+    const headingElements = items
+      .map((item) => document.getElementById(item.id))
+      .filter((element): element is HTMLElement => element !== null);
 
-    const headingElements = Array.from(
-      article.querySelectorAll("h2, h3")
-    ) as HTMLElement[];
-
-    const extractedHeadings = headingElements.map((el, index) => {
-      // Add ID if not present
-      if (!el.id) {
-        el.id = `heading-${index}`;
-      }
-
-      return {
-        id: el.id,
-        text: el.textContent || "",
-        level: parseInt(el.tagName[1]),
-      };
-    });
-
-    setHeadings(extractedHeadings);
-
-    // Setup intersection observer for scroll-spy
+    // Scroll-spy: highlight the heading currently in view.
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -51,12 +30,10 @@ export function TableOfContents() {
 
     headingElements.forEach((el) => observer.observe(el));
 
-    return () => {
-      headingElements.forEach((el) => observer.unobserve(el));
-    };
-  }, []);
+    return () => observer.disconnect();
+  }, [items]);
 
-  if (headings.length === 0) return null;
+  if (items.length === 0) return null;
 
   const handleClick = (id: string) => {
     const element = document.getElementById(id);
@@ -78,7 +55,7 @@ export function TableOfContents() {
       </h4>
 
       <nav className="space-y-2">
-        {headings.map((heading) => (
+        {items.map((heading) => (
           <motion.button
             key={heading.id}
             onClick={() => handleClick(heading.id)}

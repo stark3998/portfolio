@@ -2,11 +2,11 @@ import { getAIItems } from "@/lib/content";
 import { ContentGrid } from "@/components/ContentGrid";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import { Metadata } from "next";
-import Script from "next/script";
 import {
   getCollectionPageSchema,
   getBreadcrumbSchema,
 } from "@/lib/structuredData";
+import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
@@ -58,16 +58,8 @@ export default async function AIPage() {
 
   return (
     <div className="min-h-screen pt-24 pb-16">
-      <Script
-        type="application/ld+json"
-        id="ai-collection-schema"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
-      />
-      <Script
-        type="application/ld+json"
-        id="ai-breadcrumb-schema"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
+      <JsonLd data={collectionSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <div className="max-w-4xl mx-auto px-6 md:px-12 lg:px-20">
         <div>
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal/15 text-teal-700 text-sm font-medium">

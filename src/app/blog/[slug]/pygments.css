@@ -1,0 +1,161 @@
+/*
+ * Code highlighting for blog posts. Generated from Pygments 2.21.0, the version the Blog Writer
+ * server renderer pins: HtmlFormatter(nowrap=True) token classes (k, nf, s2, ...) inside
+ * <pre class="highlight"><code class="language-x">, the shape docs/v2/article-dialect.md specifies.
+ * Light: Pygments style "default". Dark (prefers-color-scheme: dark): style "github-dark", with explicit
+ * resets so no light-only weight or color leaks through. Only classes the sanitizer profile allows
+ * on <span> (^[a-z]{1,3}[0-9]?$) are listed. Regenerate from
+ * HtmlFormatter(style=...).class2style when the server's Pygments version changes.
+ * Legacy posts' codehilite blocks are rewritten to <pre class="highlight"> at build time.
+ */
+.blog-content pre.highlight { background: #f8f8f8; color: #1f2328; border: 1px solid #e2e8f0; }
+.blog-content pre.highlight .bp { color: #008000 }
+.blog-content pre.highlight .c { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .c1 { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .ch { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .cm { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .cp { color: #9C6500 }
+.blog-content pre.highlight .cpf { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .cs { color: #3D7B7B; font-style: italic }
+.blog-content pre.highlight .dl { color: #BA2121 }
+.blog-content pre.highlight .err { border: 1px solid #F00 }
+.blog-content pre.highlight .fm { color: #00F }
+.blog-content pre.highlight .gd { color: #A00000 }
+.blog-content pre.highlight .ge { font-style: italic }
+.blog-content pre.highlight .ges { font-weight: bold; font-style: italic }
+.blog-content pre.highlight .gh { color: #000080; font-weight: bold }
+.blog-content pre.highlight .gi { color: #008400 }
+.blog-content pre.highlight .go { color: #717171 }
+.blog-content pre.highlight .gp { color: #000080; font-weight: bold }
+.blog-content pre.highlight .gr { color: #E40000 }
+.blog-content pre.highlight .gs { font-weight: bold }
+.blog-content pre.highlight .gt { color: #04D }
+.blog-content pre.highlight .gu { color: #800080; font-weight: bold }
+.blog-content pre.highlight .il { color: #666 }
+.blog-content pre.highlight .k { color: #008000; font-weight: bold }
+.blog-content pre.highlight .kc { color: #008000; font-weight: bold }
+.blog-content pre.highlight .kd { color: #008000; font-weight: bold }
+.blog-content pre.highlight .kn { color: #008000; font-weight: bold }
+.blog-content pre.highlight .kp { color: #008000 }
+.blog-content pre.highlight .kr { color: #008000; font-weight: bold }
+.blog-content pre.highlight .kt { color: #B00040 }
+.blog-content pre.highlight .m { color: #666 }
+.blog-content pre.highlight .mb { color: #666 }
+.blog-content pre.highlight .mf { color: #666 }
+.blog-content pre.highlight .mh { color: #666 }
+.blog-content pre.highlight .mi { color: #666 }
+.blog-content pre.highlight .mo { color: #666 }
+.blog-content pre.highlight .na { color: #687822 }
+.blog-content pre.highlight .nb { color: #008000 }
+.blog-content pre.highlight .nc { color: #00F; font-weight: bold }
+.blog-content pre.highlight .nd { color: #A2F }
+.blog-content pre.highlight .ne { color: #CB3F38; font-weight: bold }
+.blog-content pre.highlight .nf { color: #00F }
+.blog-content pre.highlight .ni { color: #717171; font-weight: bold }
+.blog-content pre.highlight .nl { color: #767600 }
+.blog-content pre.highlight .nn { color: #00F; font-weight: bold }
+.blog-content pre.highlight .no { color: #800 }
+.blog-content pre.highlight .nt { color: #008000; font-weight: bold }
+.blog-content pre.highlight .nv { color: #19177C }
+.blog-content pre.highlight .o { color: #666 }
+.blog-content pre.highlight .ow { color: #A2F; font-weight: bold }
+.blog-content pre.highlight .s { color: #BA2121 }
+.blog-content pre.highlight .s1 { color: #BA2121 }
+.blog-content pre.highlight .s2 { color: #BA2121 }
+.blog-content pre.highlight .sa { color: #BA2121 }
+.blog-content pre.highlight .sb { color: #BA2121 }
+.blog-content pre.highlight .sc { color: #BA2121 }
+.blog-content pre.highlight .sd { color: #BA2121; font-style: italic }
+.blog-content pre.highlight .se { color: #AA5D1F; font-weight: bold }
+.blog-content pre.highlight .sh { color: #BA2121 }
+.blog-content pre.highlight .si { color: #A45A77; font-weight: bold }
+.blog-content pre.highlight .sr { color: #A45A77 }
+.blog-content pre.highlight .ss { color: #19177C }
+.blog-content pre.highlight .sx { color: #008000 }
+.blog-content pre.highlight .vc { color: #19177C }
+.blog-content pre.highlight .vg { color: #19177C }
+.blog-content pre.highlight .vi { color: #19177C }
+.blog-content pre.highlight .vm { color: #19177C }
+.blog-content pre.highlight .w { color: #BBB }
+
+@media (prefers-color-scheme: dark) {
+  .blog-content pre.highlight { background: #0d1117; color: #e6edf3; border-color: #30363d; }
+  .blog-content pre.highlight .bp { color: #E6EDF3 }
+  .blog-content pre.highlight .c { color: #8B949E; font-style: italic }
+  .blog-content pre.highlight .c1 { color: #8B949E; font-style: italic }
+  .blog-content pre.highlight .ch { color: #8B949E; font-style: italic }
+  .blog-content pre.highlight .cm { color: #8B949E; font-style: italic }
+  .blog-content pre.highlight .cp { color: #8B949E; font-weight: bold; font-style: italic }
+  .blog-content pre.highlight .cpf { color: #8B949E; font-style: italic }
+  .blog-content pre.highlight .cs { color: #8B949E; font-weight: bold; font-style: italic }
+  .blog-content pre.highlight .dl { color: #79C0FF }
+  .blog-content pre.highlight .err { color: #F85149; border: none }
+  .blog-content pre.highlight .esc { color: #E6EDF3 }
+  .blog-content pre.highlight .fm { color: #D2A8FF; font-weight: bold }
+  .blog-content pre.highlight .g { color: #E6EDF3 }
+  .blog-content pre.highlight .gd { color: #FFA198; background-color: #490202 }
+  .blog-content pre.highlight .ge { color: #E6EDF3; font-style: italic }
+  .blog-content pre.highlight .ges { color: #E6EDF3; font-weight: bold; font-style: italic }
+  .blog-content pre.highlight .gh { color: #79C0FF; font-weight: bold }
+  .blog-content pre.highlight .gi { color: #56D364; background-color: #0F5323 }
+  .blog-content pre.highlight .go { color: #8B949E }
+  .blog-content pre.highlight .gp { color: #8B949E; font-weight: normal }
+  .blog-content pre.highlight .gr { color: #FFA198 }
+  .blog-content pre.highlight .gs { color: #E6EDF3; font-weight: bold }
+  .blog-content pre.highlight .gt { color: #FF7B72 }
+  .blog-content pre.highlight .gu { color: #79C0FF; font-weight: normal }
+  .blog-content pre.highlight .il { color: #A5D6FF }
+  .blog-content pre.highlight .k { color: #FF7B72; font-weight: normal }
+  .blog-content pre.highlight .kc { color: #79C0FF; font-weight: normal }
+  .blog-content pre.highlight .kd { color: #FF7B72; font-weight: normal }
+  .blog-content pre.highlight .kn { color: #FF7B72; font-weight: normal }
+  .blog-content pre.highlight .kp { color: #79C0FF }
+  .blog-content pre.highlight .kr { color: #FF7B72; font-weight: normal }
+  .blog-content pre.highlight .kt { color: #FF7B72 }
+  .blog-content pre.highlight .l { color: #A5D6FF }
+  .blog-content pre.highlight .ld { color: #79C0FF }
+  .blog-content pre.highlight .m { color: #A5D6FF }
+  .blog-content pre.highlight .mb { color: #A5D6FF }
+  .blog-content pre.highlight .mf { color: #A5D6FF }
+  .blog-content pre.highlight .mh { color: #A5D6FF }
+  .blog-content pre.highlight .mi { color: #A5D6FF }
+  .blog-content pre.highlight .mo { color: #A5D6FF }
+  .blog-content pre.highlight .n { color: #E6EDF3 }
+  .blog-content pre.highlight .na { color: #E6EDF3 }
+  .blog-content pre.highlight .nb { color: #E6EDF3 }
+  .blog-content pre.highlight .nc { color: #F0883E; font-weight: bold }
+  .blog-content pre.highlight .nd { color: #D2A8FF; font-weight: bold }
+  .blog-content pre.highlight .ne { color: #F0883E; font-weight: bold }
+  .blog-content pre.highlight .nf { color: #D2A8FF; font-weight: bold }
+  .blog-content pre.highlight .ni { color: #FFA657; font-weight: normal }
+  .blog-content pre.highlight .nl { color: #79C0FF; font-weight: bold }
+  .blog-content pre.highlight .nn { color: #FF7B72; font-weight: normal }
+  .blog-content pre.highlight .no { color: #79C0FF; font-weight: bold }
+  .blog-content pre.highlight .nt { color: #7EE787; font-weight: normal }
+  .blog-content pre.highlight .nv { color: #79C0FF }
+  .blog-content pre.highlight .nx { color: #E6EDF3 }
+  .blog-content pre.highlight .o { color: #FF7B72; font-weight: bold }
+  .blog-content pre.highlight .ow { color: #FF7B72; font-weight: bold }
+  .blog-content pre.highlight .p { color: #E6EDF3 }
+  .blog-content pre.highlight .pm { color: #E6EDF3 }
+  .blog-content pre.highlight .py { color: #79C0FF }
+  .blog-content pre.highlight .s { color: #A5D6FF }
+  .blog-content pre.highlight .s1 { color: #A5D6FF }
+  .blog-content pre.highlight .s2 { color: #A5D6FF }
+  .blog-content pre.highlight .sa { color: #79C0FF }
+  .blog-content pre.highlight .sb { color: #A5D6FF }
+  .blog-content pre.highlight .sc { color: #A5D6FF }
+  .blog-content pre.highlight .sd { color: #A5D6FF; font-style: normal }
+  .blog-content pre.highlight .se { color: #79C0FF; font-weight: normal }
+  .blog-content pre.highlight .sh { color: #79C0FF }
+  .blog-content pre.highlight .si { color: #A5D6FF; font-weight: normal }
+  .blog-content pre.highlight .sr { color: #79C0FF }
+  .blog-content pre.highlight .ss { color: #A5D6FF }
+  .blog-content pre.highlight .sx { color: #A5D6FF }
+  .blog-content pre.highlight .vc { color: #79C0FF }
+  .blog-content pre.highlight .vg { color: #79C0FF }
+  .blog-content pre.highlight .vi { color: #79C0FF }
+  .blog-content pre.highlight .vm { color: #79C0FF }
+  .blog-content pre.highlight .w { color: #6E7681 }
+  .blog-content pre.highlight .x { color: #E6EDF3 }
+}

@@ -1,96 +1,72 @@
-import { getContainer, hasCosmosConfig } from "./cosmos";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  DEFAULT_COSMOS_CONTAINER,
+  SNAPSHOT_RELATIVE_PATH,
+  SNAPSHOT_VERSION,
+  type BlogPost,
+  type BlogPostMeta,
+  type BlogRedirect,
+  type BlogSnapshot,
+} from "./blog-types";
 
-export interface BlogPostMeta {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  sourceUrl?: string;
-  publishedAt: string;
-  updatedAt?: string;
-  /** Optional taxonomy (Cosmos is schemaless — older posts may omit these). */
-  category?: string;
-  tags?: string[];
-  /** "article" (default) or "artifact" for interactive HTML pieces. */
-  type?: "article" | "artifact";
-}
-
-export interface BlogPost extends BlogPostMeta {
-  htmlContent: string;
-}
+export type { BlogPost, BlogPostMeta, BlogRedirect } from "./blog-types";
 
 /**
- * Strip the full HTML document wrapper (doctype, html, head, style, body tags)
- * from Cosmos DB htmlContent, returning only the inner body content.
+ * Blog data for the pages, read from the snapshot that `npm run blog:sync` (run by `prebuild`)
+ * writes after reading Cosmos DB, validating every document against the published-blogs contract
+ * and sanitizing its HTML. Pages never talk to Cosmos DB themselves.
  */
-function extractBodyContent(html: string): string {
-  // Extract content between <body> and </body>
-  const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  if (bodyMatch) {
-    return bodyMatch[1].trim();
+let cached: BlogSnapshot | null = null;
+
+function snapshotPath(): string {
+  return path.join(process.cwd(), SNAPSHOT_RELATIVE_PATH);
+}
+
+function loadSnapshot(): BlogSnapshot {
+  // `next dev` keeps modules alive across requests: re-read so a new sync shows up.
+  if (cached && process.env.NODE_ENV === "production") return cached;
+
+  const file = snapshotPath();
+  if (!fs.existsSync(file)) {
+    throw new Error(
+      `Blog snapshot ${SNAPSHOT_RELATIVE_PATH} is missing. \`npm run build\` creates it (prebuild); for ` +
+        "`next dev` run `npm run blog:sync` first, or `BLOG_SOURCE=fixtures npm run blog:sync` offline."
+    );
   }
-  // If no <body> tag, strip any leading doctype/html/head/style blocks
-  return html
-    .replace(/<!DOCTYPE[^>]*>/i, "")
-    .replace(/<html[^>]*>/i, "")
-    .replace(/<\/html>/i, "")
-    .replace(/<head>[\s\S]*?<\/head>/i, "")
-    .replace(/<body[^>]*>/i, "")
-    .replace(/<\/body>/i, "")
-    .trim();
+  const snapshot = JSON.parse(fs.readFileSync(file, "utf8")) as BlogSnapshot;
+  if (snapshot.snapshotVersion !== SNAPSHOT_VERSION) {
+    throw new Error(`Blog snapshot version ${snapshot.snapshotVersion} is not ${SNAPSHOT_VERSION}: run \`npm run blog:sync\``);
+  }
+
+  // Never ship a snapshot from another source than the one this build was asked for (for example
+  // a fixture snapshot left over from an offline build).
+  const source = (process.env.BLOG_SOURCE ?? "").trim().toLowerCase() || "cosmos";
+  const container = source === "fixtures" ? "fixtures" : process.env.COSMOS_CONTAINER?.trim() || DEFAULT_COSMOS_CONTAINER;
+  if (snapshot.source !== source || snapshot.container !== container) {
+    throw new Error(
+      `Blog snapshot is from ${snapshot.source}/${snapshot.container}, but this build expects ` +
+        `${source}/${container}: run \`npm run blog:sync\` with the same environment as the build`
+    );
+  }
+  cached = snapshot;
+  return snapshot;
 }
 
-function isNotFoundError(err: unknown): boolean {
-  if (typeof err !== "object" || err === null) return false;
-  const code = (err as { code?: number | string }).code;
-  return code === 404 || code === "NotFound";
-}
-
-function isMissingCosmosConfigError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  return err.message.includes("COSMOS_ENDPOINT") || err.message.includes("COSMOS_KEY");
-}
-
+/** Renderable posts (published, publishedAt passed), newest first. */
 export async function getAllPosts(): Promise<BlogPostMeta[]> {
-  if (!hasCosmosConfig()) {
-    return [];
-  }
-
-  try {
-    const container = getContainer();
-    const { resources } = await container.items
-      .query<BlogPostMeta>({
-        query:
-          "SELECT c.id, c.slug, c.title, c.excerpt, c.sourceUrl, c.publishedAt, c.updatedAt, c.category, c.tags, c.type FROM c ORDER BY c.publishedAt DESC OFFSET 0 LIMIT 50",
-      })
-      .fetchAll();
-
-    return resources;
-  } catch (err: unknown) {
-    if (isNotFoundError(err) || isMissingCosmosConfigError(err)) {
-      return [];
-    }
-    throw err;
-  }
+  return loadSnapshot().posts;
 }
 
-export async function getPostBySlug(
-  slug: string
-): Promise<BlogPost | null> {
-  if (!hasCosmosConfig()) {
-    return null;
-  }
+export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
+  return loadSnapshot().posts.find((post) => post.slug === slug) ?? null;
+}
 
-  try {
-    const container = getContainer();
-    const { resource } = await container.item(slug, slug).read<BlogPost>();
-    if (!resource) return null;
-    resource.htmlContent = extractBodyContent(resource.htmlContent);
-    return resource;
-  } catch (err: unknown) {
-    if (isNotFoundError(err) || isMissingCosmosConfigError(err)) {
-      return null;
-    }
-    throw err;
-  }
+/** Redirect stubs whose target is a rendered post (renamed slugs). */
+export async function getRedirects(): Promise<BlogRedirect[]> {
+  return loadSnapshot().redirects;
+}
+
+export async function getRedirect(slug: string): Promise<BlogRedirect | null> {
+  return loadSnapshot().redirects.find((redirect) => redirect.slug === slug) ?? null;
 }

@@ -2,13 +2,13 @@ import { getAllItems, getItemBySlug } from "@/lib/content";
 import { getFtdAsset, isNativeFtd } from "@/lib/ftd";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import Script from "next/script";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { NativeArtifact } from "@/components/NativeArtifact";
 import {
   getCreativeWorkSchema,
   getBreadcrumbSchema,
 } from "@/lib/structuredData";
+import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 
@@ -87,16 +87,8 @@ export default async function ArtifactPage({
 
   return (
     <>
-      <Script
-        type="application/ld+json"
-        id={`artifact-schema-${slug}`}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkSchema) }}
-      />
-      <Script
-        type="application/ld+json"
-        id={`artifact-breadcrumb-${slug}`}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
+      <JsonLd data={creativeWorkSchema} />
+      <JsonLd data={breadcrumbSchema} />
       {ftdAsset ? (
         <NativeArtifact
           title={item.title}

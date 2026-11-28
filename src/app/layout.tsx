@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { getPersonSchema, getWebsiteSchema } from "@/lib/structuredData";
 import Script from "next/script";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
+import { JsonLd } from "@/components/JsonLd";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com";
 const ogImageUrl = `${baseUrl}/og-image.png`;
@@ -105,14 +106,8 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="Jatin Madan - Blog RSS Feed" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-        />
+        <JsonLd data={personSchema} />
+        <JsonLd data={websiteSchema} />
       </head>
       <body
         className="antialiased blueprint-grid"

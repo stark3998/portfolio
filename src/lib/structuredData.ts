@@ -26,6 +26,15 @@ export interface WebsiteSchema {
   };
 }
 
+/**
+ * Serializes JSON-LD for a native <script type="application/ld+json">. JSON.stringify alone is not
+ * enough: a value containing "</script>" would end the element. Escaping every "<" as \u003c keeps
+ * the JSON identical and the script element closed only by its own end tag.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 export interface ArticleSchema {
   "@context": string;
   "@type": string;
@@ -34,6 +43,11 @@ export interface ArticleSchema {
   image: string;
   datePublished: string;
   dateModified?: string;
+  keywords?: string;
+  wordCount?: number;
+  articleSection?: string;
+  url?: string;
+  citation?: Array<{ "@type": string; name: string; url: string }>;
   author: {
     "@type": string;
     name: string;
@@ -110,25 +124,49 @@ export function getWebsiteSchema(baseUrl: string): WebsiteSchema {
   };
 }
 
-export function getArticleSchema(
-  baseUrl: string,
-  slug: string,
-  title: string,
-  description: string,
-  date: string,
-  author: string = "Jatin Madan",
-  ogImageUrl?: string
-): ArticleSchema {
+export interface ArticleSchemaInput {
+  baseUrl: string;
+  slug: string;
+  title: string;
+  description: string;
+  datePublished: string;
+  dateModified?: string;
+  author?: string;
+  /** Absolute URL of the post's Open Graph image. */
+  imageUrl?: string;
+  keywords?: string[];
+  wordCount?: number;
+  section?: string;
+  /** The post's canonical URL when it is not its own page. */
+  canonicalUrl?: string;
+  citations?: Array<{ title: string; url: string }>;
+}
+
+export function getArticleSchema(input: ArticleSchemaInput): ArticleSchema {
+  const { baseUrl, slug } = input;
+  const pageUrl = `${baseUrl}/blog/${slug}`;
+  const absolute = (url: string) => (url.startsWith("/") ? `${baseUrl}${url}` : url);
+  const citations = (input.citations ?? []).map((citation) => ({
+    "@type": "CreativeWork",
+    name: citation.title,
+    url: absolute(citation.url),
+  }));
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    headline: title,
-    description: description,
-    image: ogImageUrl || `${baseUrl}/og-image.png`,
-    datePublished: new Date(date).toISOString(),
+    headline: input.title,
+    description: input.description,
+    image: input.imageUrl || `${baseUrl}/og-image.png`,
+    datePublished: new Date(input.datePublished).toISOString(),
+    ...(input.dateModified ? { dateModified: new Date(input.dateModified).toISOString() } : {}),
+    ...(input.keywords?.length ? { keywords: input.keywords.join(", ") } : {}),
+    ...(input.wordCount ? { wordCount: input.wordCount } : {}),
+    ...(input.section ? { articleSection: input.section } : {}),
+    ...(input.canonicalUrl && input.canonicalUrl !== pageUrl ? { url: input.canonicalUrl } : {}),
+    ...(citations.length ? { citation: citations } : {}),
     author: {
       "@type": "Person",
-      name: author,
+      name: input.author ?? "Jatin Madan",
       url: baseUrl,
     },
     publisher: {
@@ -141,7 +179,7 @@ export function getArticleSchema(
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `${baseUrl}/blog/${slug}`,
+      "@id": pageUrl,
     },
   };
 }
