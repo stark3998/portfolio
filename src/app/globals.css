@@ -809,6 +809,22 @@
     }
   }
 
+  /* On phones /work crops the phone as the card does (a whole phone inside the reader's phone was a
+   * 550 px stage, half of it the blank end of a sign-in screen): the morph is then a scale-up. */
+  @media (max-width: 39.99rem) {
+    .work-stage-page {
+      --phone-w: 46cqi;
+      aspect-ratio: 4 / 3;
+      padding-block: 0;
+    }
+
+    .work-stage-page .device-crop {
+      position: absolute;
+      inset: 7% 0 0;
+      padding-bottom: 0;
+    }
+  }
+
   .device-crop {
     box-sizing: content-box;
     width: var(--phone-w);
