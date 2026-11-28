@@ -37,19 +37,20 @@ export function ReferencesList({ references }: { references: Reference[] }) {
                 {ref.publisher && !ref.learn ? <span>{ref.publisher}</span> : null}
                 {ref.detail ? <span>{ref.detail}</span> : null}
                 {ref.backrefs.length > 0 ? (
-                  <span className="inline-flex gap-1.5">
+                  <span className="inline-flex flex-wrap items-center gap-0.5">
+                    <span aria-hidden="true">{BACK}</span>
                     {ref.backrefs.map((backref, index) => (
                       <a
                         key={backref}
                         href={`#${backref}`}
-                        className="font-semibold text-seal hover:underline"
-                        aria-label={
-                          ref.backrefs.length === 1
-                            ? `Back to where reference ${ref.number} is cited`
-                            : `Back to citation ${index + 1} of ${ref.backrefs.length} of reference ${ref.number}`
-                        }
+                        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-[var(--radius-sm)] font-semibold text-seal hover:bg-seal-wash"
                       >
-                        {ref.backrefs.length === 1 ? BACK : index === 0 ? `${BACK} a` : String.fromCharCode(97 + index)}
+                        {ref.backrefs.length === 1 ? "back" : String.fromCharCode(97 + index)}
+                        <span className="sr-only">
+                          {ref.backrefs.length === 1
+                            ? ` to where reference ${ref.number} is cited`
+                            : `: back to citation ${index + 1} of ${ref.backrefs.length} of reference ${ref.number}`}
+                        </span>
                       </a>
                     ))}
                   </span>

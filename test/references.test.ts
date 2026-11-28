@@ -1,6 +1,6 @@
 /**
- * References (src/lib/references.ts): the article page lifts Blog Writer's footnotes out of the
- * sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
+ * References (src/lib/references.ts, src/lib/article-html.ts): the article page lifts Blog Writer's
+ * footnotes out of the sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
  * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone.
  */
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { prepareArticleHtml } from "../src/lib/article-html.ts";
 import { splitReferences } from "../src/lib/references.ts";
 import { sanitizeArticleHtml } from "../src/lib/sanitize.ts";
 
@@ -99,5 +100,30 @@ describe("splitReferences", () => {
     assert.equal(ref.title, "Local");
     assert.equal(ref.url, undefined);
     assert.equal(ref.learn, false);
+  });
+});
+
+describe("prepareArticleHtml", () => {
+  test("turns a first column of row labels into row headers when the corner cell is empty", () => {
+    const html =
+      "<table>\n<thead>\n<tr>\n<th></th>\n<th>Single</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Credentials</td>\n<td>Held</td>\n</tr>\n</tbody>\n</table>";
+    const { body } = prepareArticleHtml(html);
+    assert.match(body, /<th scope="row">Credentials<\/th>/u);
+    assert.match(body, /<td>Held<\/td>/u);
+  });
+
+  test("leaves tables with a labelled corner cell alone", () => {
+    const html = "<table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table>";
+    assert.equal(prepareArticleHtml(html).body, html);
+  });
+
+  test("body images load lazily; the references come out as with splitReferences", () => {
+    const { body, references } = prepareArticleHtml(`<p><img src="/blog-media/a/b.webp" alt="x"></p>${FOOTNOTES}`);
+    assert.match(body, /<img src="\/blog-media\/a\/b.webp" alt="x" loading="lazy" decoding="async">/u);
+    assert.equal(references.length, 2);
+  });
+
+  test("passes plain HTML through untouched", () => {
+    assert.deepEqual(prepareArticleHtml("<p>Plain.</p>"), { body: "<p>Plain.</p>", references: [] });
   });
 });

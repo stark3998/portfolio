@@ -15,7 +15,8 @@ import {
   wasUpdated,
   wrapTables,
 } from "@/lib/post-display";
-import { splitReferences, type ArticleParts } from "@/lib/references";
+import { prepareArticleHtml } from "@/lib/article-html";
+import type { ArticleParts } from "@/lib/references";
 import { primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 import { JsonLd } from "@/components/JsonLd";
@@ -52,15 +53,16 @@ function openGraphImage(post: BlogPost) {
 }
 
 /**
- * The article HTML without its footnotes, and the footnotes as references. Parsed once per loaded
- * version of a post: the blog cache keeps a post's object until the document changes.
+ * The article HTML without its footnotes (with row headers and lazy images, src/lib/article-html.ts)
+ * and the footnotes as references. Parsed once per loaded version of a post: the blog cache keeps
+ * a post's object until the document changes.
  */
 const articleParts = new WeakMap<BlogPost, ArticleParts>();
 function partsOf(post: BlogPost): ArticleParts {
   let parts = articleParts.get(post);
   if (!parts) {
     try {
-      parts = splitReferences(post.htmlContent);
+      parts = prepareArticleHtml(post.htmlContent);
     } catch (error) {
       console.error(`[blog] references of ${post.slug}: ${error instanceof Error ? error.message : String(error)}`);
       parts = { body: post.htmlContent, references: [] };

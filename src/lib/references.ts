@@ -145,21 +145,20 @@ function readItem(item: Element, index: number): Reference | undefined {
 }
 
 /**
- * Splits sanitized article HTML into the body and its references. Only a footnotes section at the
- * top level of the fragment is taken (Blog Writer puts it last), with the separator before it.
+ * Takes the references out of a parsed fragment: the footnotes section at its top level (Blog
+ * Writer puts it last) and the separator before it are removed, and their entries returned. A
+ * fragment without footnotes, or with footnotes in another shape, is left as it is.
  */
-export function splitReferences(html: string): ArticleParts {
-  if (!html.includes("footnotes")) return { body: html, references: [] };
-  const tree: Root = parser.parse(html);
+export function extractReferences(tree: Root): Reference[] {
   const index = tree.children.findIndex((node) => isElement(node, "section") && hasClass(node, "footnotes"));
-  if (index < 0) return { body: html, references: [] };
+  if (index < 0) return [];
   const section = tree.children[index] as Element;
   const list = section.children.find((child) => isElement(child, "ol"));
   const items = list ? list.children.filter((child): child is Element => isElement(child, "li")) : [];
   const references = items
     .map((item, i) => readItem(item, i))
     .filter((reference): reference is Reference => reference !== undefined);
-  if (references.length === 0 || references.length !== items.length) return { body: html, references: [] };
+  if (references.length === 0 || references.length !== items.length) return [];
 
   // Remove the section and the <hr class="footnotes-sep"> before it (with the whitespace between).
   let start = index;
@@ -169,6 +168,24 @@ export function splitReferences(html: string): ArticleParts {
   else start = index;
   tree.children.splice(start, index - start + 1);
   while (tree.children.length > 0 && isWhitespace(tree.children[tree.children.length - 1])) tree.children.pop();
+  return references;
+}
 
-  return { body: String(serializer.stringify(tree)), references };
+/** Parses sanitized article HTML (a fragment), as src/lib/sanitize.ts produced it. */
+export function parseArticleHtml(html: string): Root {
+  return parser.parse(html);
+}
+
+/** Serializes a fragment exactly as src/lib/sanitize.ts does. */
+export function serializeArticleHtml(tree: Root): string {
+  return String(serializer.stringify(tree));
+}
+
+/** Splits sanitized article HTML into the body and its references (see extractReferences). */
+export function splitReferences(html: string): ArticleParts {
+  if (!html.includes("footnotes")) return { body: html, references: [] };
+  const tree = parseArticleHtml(html);
+  const references = extractReferences(tree);
+  if (references.length === 0) return { body: html, references: [] };
+  return { body: serializeArticleHtml(tree), references };
 }
