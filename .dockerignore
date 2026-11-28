@@ -1,0 +1,35 @@
+# The image builds from the sources: no local dependencies or build output.
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Repository metadata, tooling and local files
+.git
+.github
+.claude
+.vscode
+.DS_Store
+*.log
+.env*
+*.pem
+Dockerfile
+.dockerignore
+README.md
+scripts/deploy-aca.sh
+
+# Not part of the site. /resume.pdf is served from public/, not from resume/.
+resume/
+lighthouse-report.json
+__azurite*
+content/blog/
+
+# Tests and their corpora (XSS and Mermaid samples, blog fixtures)
+test/
+
+# Outputs of the old static-export build
+.blog-build/
+public/blog-media/
