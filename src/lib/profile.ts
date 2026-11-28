@@ -362,13 +362,16 @@ export interface Paper {
   venue: string;
   status: string;
   abstract: string;
+  /** The published version (a DOI link), so the paper can be checked like a badge on Credly. */
+  url?: string;
 }
 
 export const PAPERS: readonly Paper[] = [
   {
     title: "HCS: A Hybrid Data Security Enhancing Model Based on Cryptography Algorithms",
-    venue: "Springer LNSS — 4th AICT&C 2022",
-    status: "Accepted",
+    venue: "Springer LNNS — 4th AICT&C 2022",
+    status: "Published 2023",
+    url: "https://doi.org/10.1007/978-981-19-9888-1_39",
     abstract:
       "Enhances data security at scale using cryptographic algorithms, Pan-Tompkins for QRS detection, and MLP for cardiac arrhythmia classification.",
   },
@@ -382,21 +385,24 @@ export const PAPERS: readonly Paper[] = [
   {
     title: "Intelligent and Personalized Factoid Question & Answer System",
     venue: "IEEE ICRITO 2022",
-    status: "Presented",
+    status: "Published 2022",
+    url: "https://doi.org/10.1109/ICRITO56286.2022.9964818",
     abstract:
       "Proposes a face-recognition-based chatbot using NLP and ML (Local Binary Patterns, HAAR) for personalized question-answering with biometric identification.",
   },
   {
     title: "Integrating Big Data and Cloud Computing",
-    venue: "Taylor & Francis (CRC Press)",
-    status: "Chapter Accepted",
+    venue: "Taylor & Francis (CRC Press), Integration of Cloud Computing with Emerging Technologies",
+    status: "Chapter, published 2023",
+    url: "https://doi.org/10.1201/9781003341437-13",
     abstract:
       "Surveys big data implementation in cloud computing, covering analytics, integration technologies, security considerations, and Hadoop.",
   },
   {
-    title: "Analyzing and Evaluating IoT Platforms for Smart Cities",
-    venue: "Taylor & Francis (CRC Press)",
-    status: "Chapter Accepted",
+    title: "Analyzing and Evaluating IoT and Cloud Platforms for Smart Cities",
+    venue: "Taylor & Francis (CRC Press), Integration of Cloud Computing with Emerging Technologies",
+    status: "Chapter, published 2023",
+    url: "https://doi.org/10.1201/9781003341437-11",
     abstract:
       "Evaluates IoT applications in smart city contexts including transportation, healthcare, waste management, and defense.",
   },

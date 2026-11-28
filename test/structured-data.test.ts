@@ -142,6 +142,31 @@ describe("page schemas", () => {
     assert.equal(article.publishingPrinciples, `${SITE_URL}/editorial`);
   });
 
+  test("citation names drop the site suffix and a trailing ellipsis, never stop at the host, and gain a publisher from the host", () => {
+    const article = getArticleSchema({
+      baseUrl: SITE_URL,
+      slug: "c",
+      title: "C",
+      description: "D",
+      datePublished: "2026-11-20T15:00:00Z",
+      citations: [
+        { title: "What's new in Microsoft Agent 365 | Microsoft Community Hub", url: "https://techcommunity.microsoft.com/blog/x" },
+        { title: "Secure an MCP server with Microsoft Entra ID - Microsoft Entra Agent ID ...", url: "https://learn.microsoft.com/a" },
+        { title: "news.microsoft.com", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
+        { title: "Register apps with a CIMD - Okta Developer", url: "https://developer.okta.com/docs/cimd" },
+      ],
+    });
+    assert.deepEqual(
+      (article.citation as Node[]).map((citation) => [citation.name, (citation.publisher as Node | undefined)?.name]),
+      [
+        ["What's new in Microsoft Agent 365", "Microsoft"],
+        ["Secure an MCP server with Microsoft Entra ID - Microsoft Entra Agent ID", "Microsoft"],
+        ["Microsoft Ignite 2026 Book of News", "Microsoft"],
+        ["Register apps with a CIMD - Okta Developer", "Okta"],
+      ]
+    );
+  });
+
   test("a post without a hero, hub or corrections keeps the social card and the site alone", () => {
     const article = getArticleSchema({ baseUrl: SITE_URL, slug: "b", title: "B", description: "D", datePublished: "2026-11-20T15:00:00Z" });
     assert.equal(article.image, `${SITE_URL}/og-image.png`);

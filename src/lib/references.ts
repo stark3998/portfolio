@@ -17,6 +17,7 @@ import type { Element, ElementContent, Root, RootContent } from "hast";
 import rehypeParse from "rehype-parse";
 import rehypeStringify from "rehype-stringify";
 import { unified } from "unified";
+import { sourceTitle } from "./sources.ts";
 
 export interface Reference {
   /** The footnote's id, which the citation markers link to: "fn4". */
@@ -51,8 +52,6 @@ const serializer = unified()
   .freeze();
 
 const LEARN_HOST = "learn.microsoft.com";
-/** Site names Microsoft appends to page titles; the domain and the badge already say it. */
-const SITE_SUFFIX = /\s*\|\s*Microsoft (?:Learn|Community Hub)\s*$/iu;
 
 function hasClass(node: Element, name: string): boolean {
   const value = node.properties?.className;
@@ -130,7 +129,7 @@ function readItem(item: Element, index: number): Reference | undefined {
   const publisher = title === tidy(before) ? undefined : tidy(before);
   const domain = url?.hostname.replace(/^www\./u, "");
   const learn = url?.hostname === LEARN_HOST;
-  title = title.replace(SITE_SUFFIX, "").trim() || title;
+  title = sourceTitle(title, url?.href);
 
   return {
     id,

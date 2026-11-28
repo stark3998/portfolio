@@ -93,6 +93,19 @@ describe("splitReferences", () => {
     assert.deepEqual(splitReferences(html), { body: html, references: [] });
   });
 
+  test("a title that is only the host becomes the page's title; a trailing ellipsis goes", () => {
+    const html =
+      '<p>x</p><section class="footnotes"><ol>' +
+      '<li id="fn1"><p><em>news.microsoft.com</em>. <a href="https://news.microsoft.com/events/ignite/2026/book-of-news/">news.microsoft.com</a> <a href="#fnref1" class="footnote-backref">↩︎</a></p></li>' +
+      '<li id="fn2"><p><em>Secure an MCP server - Microsoft Entra Agent ID ...</em>. <a href="https://learn.microsoft.com/a">learn.microsoft.com</a> <a href="#fnref2" class="footnote-backref">↩︎</a></p></li>' +
+      '<li id="fn3"><p><em>example.com</em>. <a href="https://www.example.com/docs/page/">example.com</a> <a href="#fnref3" class="footnote-backref">↩︎</a></p></li>' +
+      "</ol></section>";
+    assert.deepEqual(
+      splitReferences(html).references.map((ref) => ref.title),
+      ["Microsoft Ignite 2026 Book of News", "Secure an MCP server - Microsoft Entra Agent ID", "example.com/docs/page"],
+    );
+  });
+
   test("only http and https sources become links", () => {
     const html =
       '<p>x</p><section class="footnotes"><ol><li id="fn1"><p><em>Local</em>. <a href="javascript:alert(1)">x</a> <a href="#fnref1" class="footnote-backref">↩︎</a></p></li></ol></section>';

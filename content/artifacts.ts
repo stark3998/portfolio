@@ -27,8 +27,9 @@ export const artifacts: ArtifactManifestEntry[] = [
     title: "Okta → Entra Migration Dashboard",
     excerpt:
       "An interactive dashboard concept visualizing an Okta-to-Entra application migration wave — status, risk, and cutover readiness across app instances.",
-    publishedAt: "2026-02-01",
-    tags: ["AI", "Identity", "Entra", "Dashboard"],
+    // The day the file first appeared in the repository (commit 703a880).
+    publishedAt: "2026-09-15",
+    tags: ["Identity", "Entra", "Dashboard"],
     file: "entra-migration-dashboard.html",
   },
 ];

@@ -30,7 +30,7 @@ const POINTS = [
   },
   {
     value: String(PAPERS.length),
-    label: "publications",
+    label: "papers and chapters",
     detail: "Springer, IEEE, CRC Press",
     href: "/about#publications",
   },

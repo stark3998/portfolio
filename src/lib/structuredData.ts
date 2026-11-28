@@ -10,6 +10,7 @@ import {
   SOCIAL_PROFILES,
   isActive,
 } from "./profile.ts";
+import { publisherFromUrl, sourceTitle } from "./sources.ts";
 
 /**
  * schema.org JSON-LD for the site. One Person (`<site>/#person`) and one
@@ -214,13 +215,17 @@ export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
   const { baseUrl, slug } = input;
   const pageUrl = `${baseUrl}/blog/${slug}`;
   const absolute = (url: string) => (url.startsWith("/") ? `${baseUrl}${url}` : url);
-  const citations = (input.citations ?? []).map((citation) => ({
-    "@type": "CreativeWork",
-    name: citation.title,
-    url: absolute(citation.url),
-    ...(citation.publisher ? { publisher: { "@type": "Organization", name: citation.publisher } } : {}),
-    ...(citation.date ? { datePublished: citation.date } : {}),
-  }));
+  const citations = (input.citations ?? []).map((citation) => {
+    const url = absolute(citation.url);
+    const publisher = citation.publisher ?? publisherFromUrl(url);
+    return {
+      "@type": "CreativeWork",
+      name: sourceTitle(citation.title, url),
+      url,
+      ...(publisher ? { publisher: { "@type": "Organization", name: publisher } } : {}),
+      ...(citation.date ? { datePublished: citation.date } : {}),
+    };
+  });
   const corrections = (input.corrections ?? []).map((correction) => ({
     "@type": "CorrectionComment",
     text: correction.note,

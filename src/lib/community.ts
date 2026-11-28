@@ -74,7 +74,7 @@ export const COMMUNITY: readonly CommunityResource[] = [
   {
     name: "Defender Weekly (Defender News)",
     url: "https://defender.admin.news",
-    author: "Fabian Bader (editor, per merill.net)",
+    author: "Fabian Bader, editor",
     description:
       "Defender XDR, Endpoint, Office 365, Identity, Cloud Apps and Defender for Cloud, with Sentinel, Exposure Management and Security Copilot.",
     group: "news",
@@ -83,7 +83,7 @@ export const COMMUNITY: readonly CommunityResource[] = [
   {
     name: "Intune News",
     url: "https://intune.admin.news",
-    author: "Andrew Taylor (editor, per merill.net)",
+    author: "Andrew Taylor, editor",
     description: "A weekly Microsoft Intune digest.",
     group: "news",
     topics: [],
@@ -91,7 +91,7 @@ export const COMMUNITY: readonly CommunityResource[] = [
   {
     name: "Purview News",
     url: "https://purview.admin.news",
-    author: "Ewelina Paczkowska (editor, per merill.net)",
+    author: "Ewelina Paczkowska, editor",
     description: "A weekly Microsoft Purview digest: data loss prevention, eDiscovery and information protection.",
     group: "news",
     topics: ["governance"],
@@ -371,7 +371,8 @@ export const COMMUNITY: readonly CommunityResource[] = [
   {
     name: "FalconForce MDE Internals",
     url: "https://falconforce.nl/microsoft-defender-for-endpoint-internal-0x06-custom-collection/",
-    author: "Olaf Hartong (Microsoft MVP per his Medium profile)",
+    // His MVP status is self-described (Medium profile), not confirmed in the MVP directory: none is claimed.
+    author: "Olaf Hartong",
     description: "Defender for Endpoint telemetry internals, custom collection and detection engineering.",
     group: "secops",
     topics: [],
