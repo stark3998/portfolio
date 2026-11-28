@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { EMAIL, LOCATION, PERSON_NAME, RESUME_PATH, SOCIAL_PROFILES } from "@/lib/profile";
+import { EMAIL, LOCATION, PERSON_NAME, RESUME_PATH, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
+import { IGNITE_PATH } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
 
 const SITE_LINKS = [
+  { href: "/work", label: "Work" },
   { href: "/blog", label: "Writing" },
+  { href: IGNITE_PATH, label: "Ignite 2026" },
   { href: "/frontier-threat-defense", label: "Frontier Threat Defense" },
   { href: "/ai", label: "AI artifacts" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
@@ -13,7 +17,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-rule">
+    <footer className="border-t border-rule bg-mist">
       <div className="page-container grid gap-10 py-14 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
         <div>
           <p className="t-h3">{PERSON_NAME}</p>
@@ -42,17 +46,12 @@ export default function Footer() {
                 Résumé (PDF)
               </a>
             </li>
-            <li>
-              <a href="/blog/rss.xml" className="link-quiet text-ink">
-                RSS feed
-              </a>
-            </li>
           </ul>
         </nav>
 
-        <nav aria-labelledby="footer-elsewhere">
-          <h2 id="footer-elsewhere" className="t-label">
-            Elsewhere
+        <nav aria-labelledby="footer-follow">
+          <h2 id="footer-follow" className="t-label">
+            Follow
           </h2>
           <ul className="t-ui mt-3 grid gap-2">
             {SOCIAL_PROFILES.map((profile) => (
@@ -71,6 +70,11 @@ export default function Footer() {
                 </a>
               </li>
             ))}
+            <li>
+              <a href={RSS_PATH} className="link-quiet text-ink">
+                RSS feed
+              </a>
+            </li>
           </ul>
         </nav>
       </div>

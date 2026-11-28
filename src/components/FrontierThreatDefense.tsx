@@ -17,30 +17,34 @@ const deepDives = [
 ] as const;
 
 /**
- * Featured work on the home page: the Frontier Threat Defense story, on an
- * inverted ink band so it reads as the one piece to start with.
+ * Frontier Threat Defense on the home page: the long-form piece on defending against attackers
+ * that use AI, on a quiet mist panel. The ten stages are a real sequence, so they are numbered.
  */
 export default function FrontierThreatDefense() {
   return (
     <section
-      id="featured-work"
-      aria-labelledby="featured-work-title"
-      data-track-section="Featured work: Frontier Threat Defense"
-      className="theme-ink scroll-mt-16"
+      id="frontier-threat-defense"
+      aria-labelledby="ftd-title"
+      data-track-section="Frontier Threat Defense"
+      className="page-container section"
     >
-      <div className="page-container section section-grid">
-        <div className="section-head">
-          <p className="t-label">Featured work</p>
-          <h2 id="featured-work-title" className="t-h2 mt-3">
+      <div className="inset grid gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
+        <div className="lg:col-span-5">
+          <h2 id="ftd-title" className="t-h2">
             Frontier Threat Defense
           </h2>
-          <p className="t-lede mt-5 max-w-[24ch]">Defending against adversaries that attack with AI.</p>
+          <p className="t-lede mt-4 max-w-[26ch] text-ink-muted">Defending against adversaries that attack with AI.</p>
+          <p className="t-small mt-6 max-w-[48ch]">
+            A new class of attacker runs as a fleet of autonomous AI agents and moves at machine speed. I wrote the
+            whole story as one piece: the problem, the strategy, the defences, a real intrusion walked stage by stage,
+            and the plan to close the gap. Two cited, interactive documents sit underneath it.
+          </p>
           <div className="mt-8">
             <Link
               href="/frontier-threat-defense"
               className="btn btn-primary"
               data-track="cta"
-              data-track-location="featured-work"
+              data-track-location="ftd"
               data-track-action="ftd"
             >
               Read the full story
@@ -48,44 +52,39 @@ export default function FrontierThreatDefense() {
           </div>
         </div>
 
-        <div className="min-w-0">
-          <p className="measure">
-            A new class of attacker runs as a fleet of autonomous AI agents and moves at machine speed. I wrote the
-            whole story as one piece: the problem, the strategy, the defences, a real intrusion walked stage by stage,
-            the pattern that connects it to a wave of other attacks, and the plan to close the gap. Two cited, fully
-            interactive documents sit underneath it.
-          </p>
-
-          <h3 id="featured-work-stages" className="t-h4 mt-10">
+        <div className="min-w-0 lg:col-span-7">
+          <h3 id="ftd-stages" className="t-h4">
             Ten stages, ten places to stop it
           </h3>
-          <ol className="mt-4 border-t border-rule sm:columns-2 sm:gap-x-10" aria-labelledby="featured-work-stages">
+          <ol className="mt-4 sm:columns-2 sm:gap-x-8" aria-labelledby="ftd-stages">
             {KILL_CHAIN_STAGES.map((stage) => (
-              <li key={stage.n} className="t-ui flex break-inside-avoid gap-3 border-b border-rule py-2.5 text-ink">
+              <li
+                key={stage.n}
+                className="t-small flex break-inside-avoid gap-3 border-t border-rule py-2.5 text-ink first:border-t-0 sm:[&:nth-child(6)]:border-t-0"
+              >
                 <span className="w-6 shrink-0 font-semibold tabular-nums text-seal" aria-hidden="true">
-                  {stage.n}
+                  {Number(stage.n)}
                 </span>
                 <span>{stage.title}</span>
               </li>
             ))}
           </ol>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2">
             {deepDives.map((doc) => (
-              <article
-                key={doc.slug}
-                className="relative rounded-[var(--radius-lg)] border border-rule p-5 transition-colors hover:border-rule-strong"
-              >
-                <h3 className="t-h4">
-                  <Link href={`/ai/${doc.slug}`} className="link-quiet after:absolute after:inset-0 after:content-['']">
-                    {doc.title}
-                  </Link>
-                </h3>
-                <p className="t-small mt-2 text-ink-muted">{doc.blurb}</p>
-                <p className="t-meta mt-4">Interactive, cited document</p>
-              </article>
+              <li key={doc.slug}>
+                <article className="post-card h-full p-5">
+                  <h4 className="t-h4">
+                    <Link href={`/ai/${doc.slug}`} className="card-link card-title">
+                      {doc.title}
+                    </Link>
+                  </h4>
+                  <p className="t-small mt-2 text-ink-muted">{doc.blurb}</p>
+                  <p className="t-meta mt-3">Interactive, cited document</p>
+                </article>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
     </section>

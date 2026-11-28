@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import FtdNarrative from "@/components/FtdNarrative";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { PageTransition } from "@/components/PageTransition";
 import { getBreadcrumbSchema, getCollectionPageSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/profile";
@@ -45,6 +46,7 @@ export default function FrontierThreatDefensePage() {
   ]);
 
   return (
+    <PageTransition>
     <div className="pb-24 pt-8 sm:pt-10">
       <JsonLd data={collectionSchema} />
       <JsonLd data={breadcrumbSchema} />
@@ -55,5 +57,6 @@ export default function FrontierThreatDefensePage() {
         <FtdNarrative />
       </div>
     </div>
+    </PageTransition>
   );
 }

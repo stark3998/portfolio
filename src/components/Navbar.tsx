@@ -4,19 +4,19 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RESUME_PATH } from "@/lib/profile";
+import { IGNITE_PATH } from "@/lib/topics";
 
 const NAV_LINKS = [
-  { href: "/#experience", label: "Experience" },
-  { href: "/#projects", label: "Projects" },
-  { href: "/frontier-threat-defense", label: "Threat defense" },
-  { href: "/ai", label: "AI" },
-  { href: "/blog", label: "Writing" },
+  { href: "/work", label: "Work" },
+  { href: "/blog", label: "Writing", also: ["/topics"] },
+  { href: IGNITE_PATH, label: "Ignite 2026" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
-function isCurrent(pathname: string, href: string): boolean {
-  if (href.startsWith("/#")) return false;
-  return pathname === href || pathname.startsWith(`${href}/`);
+function isCurrent(pathname: string, link: (typeof NAV_LINKS)[number]): boolean {
+  const prefixes = [link.href, ...("also" in link ? link.also : [])];
+  return prefixes.some((href) => pathname === href || pathname.startsWith(`${href}/`));
 }
 
 /**
@@ -47,12 +47,16 @@ export default function Navbar() {
   const close = () => setOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-rule bg-paper/95 supports-[backdrop-filter]:bg-paper/90 supports-[backdrop-filter]:backdrop-blur-sm">
+    // Named for view transitions: the header stays put while the page under it changes (globals.css).
+    <header
+      className="sticky top-0 z-50 border-b border-rule bg-paper/95 supports-[backdrop-filter]:bg-paper/85 supports-[backdrop-filter]:backdrop-blur-md"
+      style={{ viewTransitionName: "site-header" }}
+    >
       <div className="page-container flex h-16 items-center justify-between gap-6">
         <Link
           href="/"
           onClick={close}
-          className="font-display text-[1.0625rem] font-semibold tracking-[-0.01em] text-ink [font-variation-settings:'wdth'_112]"
+          className="font-display text-[1.0625rem] font-bold tracking-[-0.025em] text-ink"
           aria-current={pathname === "/" ? "page" : undefined}
         >
           Jatin Madan
@@ -61,16 +65,14 @@ export default function Navbar() {
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((link) => {
-              const current = isCurrent(pathname, link.href);
+              const current = isCurrent(pathname, link);
               return (
                 <li key={link.href}>
                   <Link
                     href={link.href}
                     aria-current={current ? "page" : undefined}
-                    className={`t-ui rounded-[var(--radius)] px-3 py-2 transition-colors hover:text-ink ${
-                      current
-                        ? "text-ink underline decoration-seal decoration-2 underline-offset-[0.55em]"
-                        : "text-ink-muted"
+                    className={`t-ui rounded-full px-3 py-2 font-medium transition-colors hover:text-ink ${
+                      current ? "bg-mist text-ink" : "text-ink-muted"
                     }`}
                   >
                     {link.label}
@@ -83,7 +85,7 @@ export default function Navbar() {
                 href={RESUME_PATH}
                 target="_blank"
                 rel="noopener"
-                className="btn btn-secondary min-h-9 px-3.5 py-1.5 text-sm"
+                className="btn btn-secondary btn-sm"
                 data-track="cta"
                 data-track-location="header"
                 data-track-action="resume"
@@ -96,7 +98,7 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="t-ui -mr-2 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] px-3 font-semibold text-ink lg:hidden"
+          className="t-ui -mr-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-ink lg:hidden"
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
@@ -116,16 +118,14 @@ export default function Navbar() {
       <nav id={menuId} aria-label="Primary" hidden={!open} className="border-t border-rule bg-paper lg:hidden">
         <ul className="page-container ruled-list py-2">
           {NAV_LINKS.map((link) => {
-            const current = isCurrent(pathname, link.href);
+            const current = isCurrent(pathname, link);
             return (
               <li key={link.href}>
                 <Link
                   href={link.href}
                   onClick={close}
                   aria-current={current ? "page" : undefined}
-                  className={`flex min-h-12 items-center font-display text-lg font-medium ${
-                    current ? "text-seal" : "text-ink"
-                  }`}
+                  className={`flex min-h-12 items-center text-lg font-medium ${current ? "text-seal" : "text-ink"}`}
                 >
                   {link.label}
                 </Link>
@@ -138,7 +138,7 @@ export default function Navbar() {
               target="_blank"
               rel="noopener"
               onClick={close}
-              className="flex min-h-12 items-center font-display text-lg font-medium text-ink"
+              className="flex min-h-12 items-center text-lg font-medium text-ink"
               data-track="cta"
               data-track-location="menu"
               data-track-action="resume"

@@ -1,4 +1,3 @@
-import Section from "./Section";
 import { ExternalMark } from "./ExternalMark";
 import { GITHUB_PROFILE_URL, type GitHubRepo } from "@/lib/github";
 
@@ -8,9 +7,6 @@ const HIGHLIGHTED_REPOS = [
   "Entra-Security-Analytics",
   "Agents-Log-Monitor",
   "Personal-Outlook-Agent",
-  "Enterprise-AI-SecurityBoard",
-  "client-dossier",
-  "Entra-Privilege-Analyzer",
   "agent-skills-sync",
   "Postman-API-Collections",
 ];
@@ -33,7 +29,7 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
         {repo.name}
         <ExternalMark />
       </a>
-      <p className="t-small text-ink-muted">{repo.description || "No description."}</p>
+      <p className="t-small text-ink-muted">{repo.description}</p>
       <p className="t-meta flex gap-3 sm:justify-end">
         {repo.language ? <span>{repo.language}</span> : null}
         {repo.stars > 0 ? (
@@ -46,6 +42,7 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
   );
 }
 
+/** The open-source repositories from GitHub (fetched at runtime, src/lib/github.ts): the highlighted ones first. */
 export default function GitHubProjects({ repos }: { repos: GitHubRepo[] }) {
   if (repos.length === 0) return null;
 
@@ -64,25 +61,7 @@ export default function GitHubProjects({ repos }: { repos: GitHubRepo[] }) {
   const others = summaries.filter((repo) => !featuredNames.has(repo.name));
 
   return (
-    <Section
-      id="github"
-      title="Open source"
-      intro="Personal projects, experiments and open-source work across security, AI agents, ML and the web."
-      headExtra={
-        <a
-          href={GITHUB_PROFILE_URL}
-          target="_blank"
-          rel="me noopener noreferrer"
-          className="link-seal t-ui inline-flex items-center"
-          data-track="social"
-          data-track-platform="github"
-          data-track-location="open-source"
-        >
-          All repositories on GitHub
-          <ExternalMark />
-        </a>
-      }
-    >
+    <div>
       <ul className="ruled-list border-y border-rule">
         {featured.map((repo) => (
           <RepoRow key={repo.name} repo={repo} />
@@ -102,6 +81,21 @@ export default function GitHubProjects({ repos }: { repos: GitHubRepo[] }) {
           </ul>
         </details>
       ) : null}
-    </Section>
+
+      <p className="t-ui mt-6">
+        <a
+          href={GITHUB_PROFILE_URL}
+          target="_blank"
+          rel="me noopener noreferrer"
+          className="link-seal inline-flex items-center"
+          data-track="social"
+          data-track-platform="github"
+          data-track-location="open-source"
+        >
+          All repositories on GitHub
+          <ExternalMark />
+        </a>
+      </p>
+    </div>
   );
 }

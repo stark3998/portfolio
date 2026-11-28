@@ -9,13 +9,15 @@ export const metadata: Metadata = {
 
 const destinations = [
   { href: "/", label: "Home", description: "Who I am and what I work on" },
+  { href: "/work", label: "Work", description: "Apps I built for Entra identity and AI agents" },
   { href: "/blog", label: "Writing", description: "Articles on AI security, identity and cloud" },
+  { href: "/ignite-2026", label: "Ignite 2026", description: "What shipped at Microsoft Ignite 2026" },
   {
     href: "/frontier-threat-defense",
     label: "Frontier Threat Defense",
     description: "Defending against adversaries that attack with AI",
   },
-  { href: "/ai", label: "AI artifacts", description: "Interactive dashboards, prototypes and research" },
+  { href: "/about", label: "About", description: "Experience, certifications and publications" },
   { href: "/contact", label: "Contact", description: "Email, LinkedIn and GitHub" },
 ] as const;
 
@@ -23,7 +25,7 @@ export default function NotFound() {
   return (
     <div className="page-container pb-24 pt-14 sm:pt-20">
       <div className="max-w-2xl">
-        <p className="t-label">Error 404</p>
+        <p className="t-meta">Error 404</p>
         <h1 className="t-h1 mt-3">This page does not exist</h1>
         <p className="t-lede mt-6 text-ink-muted">
           The address may be mistyped, or the page has moved. One of these should get you where you were going.

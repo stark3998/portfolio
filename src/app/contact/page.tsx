@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalMark } from "@/components/ExternalMark";
 import { JsonLd } from "@/components/JsonLd";
+import { PageTransition } from "@/components/PageTransition";
 import { getBreadcrumbSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
 import {
@@ -38,6 +39,7 @@ export default function ContactPage() {
   ]);
 
   return (
+    <PageTransition>
     <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
       <JsonLd data={breadcrumbSchema} />
 
@@ -45,7 +47,7 @@ export default function ContactPage() {
         <div>
           <h1 className="t-h1">Contact</h1>
           <p className="t-lede mt-6 max-w-[34ch]">
-            Interested in AI security, identity modernization, or Azure platform engineering? Let&apos;s talk.
+            Working on AI security, identity modernization or Azure platform engineering? Let&apos;s talk.
           </p>
           <p className="mt-5 measure text-ink-muted">
             Email is best for professional inquiries, consulting opportunities and speaking engagements.
@@ -112,18 +114,23 @@ export default function ContactPage() {
             </ul>
             <p className="t-small mt-6 border-t border-rule pt-5 text-ink-muted">
               Before you write: my{" "}
+              <Link href="/work" className="link text-ink">
+                work
+              </Link>{" "}
+              shows what I build, my{" "}
               <Link href="/blog" className="link text-ink">
                 articles
               </Link>{" "}
-              cover AI security and identity, and{" "}
-              <Link href="/frontier-threat-defense" className="link text-ink">
-                Frontier Threat Defense
+              cover AI security and identity, and the{" "}
+              <Link href="/about" className="link text-ink">
+                about page
               </Link>{" "}
-              is a long-form example of my work.
+              has the full background.
             </p>
           </div>
         </aside>
       </div>
     </div>
+    </PageTransition>
   );
 }
