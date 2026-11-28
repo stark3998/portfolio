@@ -24,7 +24,7 @@ COPY . .
 # Inlined into the pages at build time (canonical URLs, sitemap, Open Graph).
 ARG NEXT_PUBLIC_SITE_URL=https://jatinmadan.com
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
-# prebuild renders the OG images and the native FTD assets; `next build` needs no Azure access.
+# prebuild renders the OG images; `next build` needs no Azure access.
 RUN npm run build
 
 FROM ${NODE_IMAGE} AS runtime

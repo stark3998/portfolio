@@ -106,7 +106,6 @@ describe("standalone server (fixtures)", () => {
       "/ai",
       "/contact",
       "/editorial",
-      "/frontier-threat-defense",
       "/ai/entra-migration-dashboard",
     ]) {
       const { response, text } = await get(pathname);
@@ -215,6 +214,23 @@ describe("standalone server (fixtures)", () => {
     assert.doesNotMatch(text, /How this article was made/u);
   });
 
+  test("the pages taken down for good answer 410 Gone, and nothing links them", async () => {
+    for (const pathname of [
+      "/frontier-threat-defense",
+      "/ai/frontier-threat-defense-kill-chain",
+      "/ai/frontier-threat-defense-program-strategy",
+      "/artifacts/frontier-threat-defense-kill-chain.html",
+      "/artifacts/frontier-threat-defense-program-strategy.html",
+    ]) {
+      const { response } = await get(pathname);
+      assert.equal(response.status, 410, pathname);
+      assert.equal(response.headers.get("x-robots-tag"), "noindex", pathname);
+    }
+    for (const pathname of ["/", "/ai", "/blog", "/sitemap.xml", "/blog/rss.xml"]) {
+      assert.doesNotMatch((await get(pathname)).text, /frontier-threat-defense/u, pathname);
+    }
+  });
+
   test("unknown, unpublished and future posts are real 404s", async () => {
     for (const slug of ["not-a-post", "withdrawn-post", "scheduled-for-next-year"]) {
       assert.equal((await get(`/blog/${slug}`)).response.status, 404, slug);
@@ -232,8 +248,6 @@ describe("standalone server (fixtures)", () => {
     assert.match(home, /default-src 'self'/u);
     assert.match(home, /img-src 'self'/u);
     assert.doesNotMatch(home, /unsafe-eval/u);
-    const ftd = (await get("/ai/frontier-threat-defense-kill-chain")).response.headers.get("content-security-policy") ?? "";
-    assert.match(ftd, /script-src [^;]*'unsafe-eval'/u);
     const artifact = (await get("/artifacts/entra-migration-dashboard.html")).response.headers.get("content-security-policy") ?? "";
     assert.match(artifact, /font-src [^;]*https:\/\/fonts\.gstatic\.com/u);
   });

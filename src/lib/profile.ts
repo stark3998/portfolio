@@ -123,7 +123,6 @@ export const KNOWS_ABOUT = [
   "Microsoft Purview",
   "Microsoft Sentinel",
   "Cloud security",
-  "Frontier Threat Defense",
 ] as const;
 
 /* ------------------------------------------------------------------ */

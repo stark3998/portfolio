@@ -13,7 +13,7 @@ import { writingCounts } from "@/lib/content";
 
 const TITLE = "Jatin Madan — Enterprise AI Security & Microsoft Entra Identity";
 const DESCRIPTION =
-  "Jatin Madan, Engineering Manager 2 and Enterprise AI Program Architect at Deloitte: enterprise AI security and governance, Microsoft Entra identity modernization, and Frontier Threat Defense.";
+  "Jatin Madan, Enterprise AI Program Architect at Deloitte: enterprise AI security and governance, and Microsoft Entra identity for people, apps and AI agents.";
 
 /** How many posts "Writing" shows: the newest leads, three follow. */
 const LATEST_POSTS = 4;

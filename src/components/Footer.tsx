@@ -7,7 +7,6 @@ import { ExternalMark } from "./ExternalMark";
 const SITE_LINKS = [
   { href: "/work", label: "Work" },
   { href: "/blog", label: "Writing" },
-  { href: "/frontier-threat-defense", label: "Frontier Threat Defense" },
   { href: "/ai", label: "AI artifacts" },
   { href: "/about", label: "About" },
   { href: EDITORIAL_PATH, label: "Editorial standards" },

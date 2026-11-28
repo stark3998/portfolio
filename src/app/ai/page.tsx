@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getAIItems } from "@/lib/content";
 import { PageTransition } from "@/components/PageTransition";
 import { PostList, type ListEntry } from "@/components/PostList";
@@ -11,7 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/profile";
 
 const DESCRIPTION =
-  "Interactive AI artifacts by Jatin Madan (dashboards, prototypes and cited threat research) alongside writing on agentic systems, enterprise AI security and Microsoft AI platforms.";
+  "Writing by Jatin Madan on agentic AI security and Microsoft AI platforms, and an interactive Okta-to-Entra migration dashboard.";
 
 /** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
 export const dynamic = "force-dynamic";
@@ -55,15 +54,8 @@ export default async function AIPage() {
       <header className="max-w-3xl">
         <h1 className="t-h1">AI artifacts and writing</h1>
         <p className="t-lede mt-6 max-w-[40ch] text-ink-muted">
-          Interactive artifacts I build for clients (dashboards, prototypes and tools) alongside writing on agentic
-          systems, enterprise AI security and Microsoft AI platforms.
-        </p>
-        <p className="t-small mt-5 text-ink-muted">
-          Start with{" "}
-          <Link href="/frontier-threat-defense" className="link text-ink">
-            Frontier Threat Defense
-          </Link>
-          , the narrative that ties the two threat-defense documents below together.
+          Writing on agentic systems, enterprise AI security and Microsoft AI platforms, and an interactive dashboard
+          I built.
         </p>
       </header>
 

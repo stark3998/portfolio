@@ -9,8 +9,7 @@ import type { NextConfig } from "next";
  *   scripts (self.__next_f.push). A nonce would make every page dynamic, so it is not used.
  * - GA4 (googletagmanager.com, google-analytics.com) and Clarity (clarity.ms, c.bing.com): only
  *   loaded when NEXT_PUBLIC_GA_MEASUREMENT_ID / NEXT_PUBLIC_CLARITY_PROJECT_ID are set.
- * - style-src 'unsafe-inline': React style attributes and the native Frontier Threat Defense
- *   documents' scoped <style>.
+ * - style-src 'unsafe-inline': React style attributes.
  * - img-src: post media is same-origin (/blog-media); certification badges come from
  *   images.credly.com.
  * - 'unsafe-eval' in development only (React Refresh).
@@ -102,11 +101,6 @@ const nextConfig: NextConfig = {
       {
         source: "/:path((?!blog-media/|_bw/|_next/static/).*)",
         headers: [{ key: "Content-Security-Policy", value: csp() }],
-      },
-      {
-        // The native FTD documents run their own scripts with new Function (NativeArtifact).
-        source: "/ai/:slug(frontier-threat-defense-.*)",
-        headers: [{ key: "Content-Security-Policy", value: csp({ "script-src": ["'unsafe-eval'"] }) }],
       },
       {
         // The standalone artifact documents load Google Fonts and are framed by /ai/<slug>.

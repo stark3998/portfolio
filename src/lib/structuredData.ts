@@ -281,8 +281,8 @@ export function getBreadcrumbSchema(items: BreadcrumbItem[]): JsonLdNode {
 }
 
 /**
- * CollectionPage + ItemList JSON-LD for listing pages (blog, topic hubs, Ignite 2026, work, AI,
- * Frontier Threat Defense). `about` names the subject of a hub.
+ * CollectionPage + ItemList JSON-LD for listing pages (blog, topic hubs, Ignite 2026, work, AI).
+ * `about` names the subject of a hub.
  */
 export function getCollectionPageSchema(
   baseUrl: string,

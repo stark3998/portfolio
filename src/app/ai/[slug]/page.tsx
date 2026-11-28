@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getRepoArtifact, getRepoArtifacts } from "@/lib/content";
-import { getFtdAsset, isNativeFtd } from "@/lib/ftd";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
-import { NativeArtifact } from "@/components/NativeArtifact";
 import { JsonLd } from "@/components/JsonLd";
 import { getBreadcrumbSchema, getCreativeWorkSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
@@ -55,25 +53,11 @@ export default async function ArtifactPage({ params }: { params: Promise<{ slug:
     { name: item.title, url: `${SITE_URL}/ai/${slug}` },
   ]);
 
-  const ftdAsset = isNativeFtd(slug) ? getFtdAsset(slug) : null;
-
   return (
     <>
       <JsonLd data={creativeWorkSchema} />
       <JsonLd data={breadcrumbSchema} />
-      {ftdAsset ? (
-        <NativeArtifact
-          title={item.title}
-          description={item.excerpt}
-          css={ftdAsset.css}
-          html={ftdAsset.html}
-          js={ftdAsset.js}
-          cite={ftdAsset.cite}
-          src={item.artifactUrl}
-        />
-      ) : (
-        <ArtifactViewer title={item.title} description={item.excerpt} src={item.artifactUrl} html={item.htmlContent} />
-      )}
+      <ArtifactViewer title={item.title} description={item.excerpt} src={item.artifactUrl} html={item.htmlContent} />
     </>
   );
 }

@@ -19,7 +19,7 @@ function newest(posts: { publishedAt: string; updatedAt?: string }[]): Date | un
 /**
  * Every page, dated only when the date is true: a listing by its newest entry, a hub by its newest
  * post (or tracker change), a post by its last update, the editorial standards by their own date.
- * Pages with no date to vouch for (the work, about, contact, Frontier Threat Defense) carry no
+ * Pages with no date to vouch for (the work, about, contact) carry no
  * lastmod rather than the time of the request, which search engines learn to ignore.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -34,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: "/blog", changeFrequency: "weekly", priority: 0.9, lastModified: latest },
       { url: "/about", changeFrequency: "monthly", priority: 0.8 },
       { url: "/editorial", changeFrequency: "yearly", priority: 0.4, lastModified: new Date(`${EDITORIAL_UPDATED}T00:00:00Z`) },
-      { url: "/frontier-threat-defense", changeFrequency: "monthly", priority: 0.8 },
       { url: "/ai", changeFrequency: "weekly", priority: 0.7, lastModified: newest(items.filter(isAIItem)) },
       { url: "/contact", changeFrequency: "monthly", priority: 0.6 },
     ] satisfies (Omit<Entry, "lastModified"> & { lastModified?: Date })[]

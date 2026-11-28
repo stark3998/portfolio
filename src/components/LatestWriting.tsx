@@ -40,8 +40,8 @@ export default function LatestWriting({
       {!lead ? (
         <p className="mt-10 text-ink-muted">
           New articles are on the way. Until then, start with{" "}
-          <Link href="/frontier-threat-defense" className="link text-ink">
-            Frontier Threat Defense
+          <Link href="/work" className="link text-ink">
+            the work
           </Link>
           .
         </p>

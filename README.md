@@ -19,7 +19,7 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 - **Proof points**: certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
 - **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
 - **Writing**: the newest posts (a hero image only when it is not the post's title card) and the topic hubs with their article counts
-- **Frontier Threat Defense**, **Background** (experience, certifications, publications and talks, compact) and a contact call to action
+- **Background** (experience, certifications, publications and talks, compact) and a contact call to action
 
 ### Work (`/work`)
 - Each app in full: screenshot, tagline, a story built from the same facts, stack, links and the writing on its topic
@@ -81,8 +81,8 @@ Every page ends with the footer: the pages of the site, the topic hubs and Ignit
 
 - **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
 - **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
-- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/editorial`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
-- **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off.
+- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/editorial`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
+- **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off. Pages taken down for good (Frontier Threat Defense: `/frontier-threat-defense`, its two `/ai/` documents and their `/artifacts/` files) answer **410 Gone** with `X-Robots-Tag: noindex` (`src/lib/gone.ts`), so search engines drop them sooner than a 404.
 
 ### Internal routes (`/_bw/*`)
 
@@ -204,7 +204,7 @@ npm run test:smoke    # after npm run build: starts the standalone server on the
 ## Build & Deploy
 
 ```bash
-npm run build    # prebuild renders the OG images and the native FTD assets, then next build (no Azure access)
+npm run build    # prebuild renders the OG images, then next build (no Azure access)
 docker build -t portfolio .    # or az acr build, below
 ```
 
@@ -331,7 +331,6 @@ scripts/
   generate-og-image.js    # Social image, icons, feed icon and favicon.ico (prebuild)
   brand/                  # og-text.json: the images' text outlined from Inter (outline-text.mjs regenerates it)
   build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
-  build-ftd-native.mjs    # Native FTD assets (prebuild)
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
 test/
   *.test.ts               # node:test suites
@@ -370,10 +369,10 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
   - `BlogPosting` + `BreadcrumbList` (Home, Writing, the post's topic hub) on blog posts, and a second trail (Home, Ignite 2026) for Ignite 2026 posts. The `BlogPosting` has an `@id`, its hero illustration as the first `image` and the page's `primaryImageOfPage` (the social card, which is text, second), its sources as `citation` with their publishers and dates, a `CorrectionComment` for each dated correction, `isPartOf` the site and its topic hub, `author.url` `/about`, and `publishingPrinciples`. `TechArticle` was considered: schema.org accepts it, but Google's Article rich results only name `Article`, `NewsArticle` and `BlogPosting`, so posts stay `BlogPosting`
   - `AboutPage` on `/about`
   - `CreativeWork` + `BreadcrumbList` on AI artifacts
-  - `CollectionPage` (with `about` on the hubs) + `ItemList` + `BreadcrumbList` on the blog, the topic hubs, Ignite 2026, the work, the AI section and Frontier Threat Defense
+  - `CollectionPage` (with `about` on the hubs) + `ItemList` + `BreadcrumbList` on the blog, the topic hubs, Ignite 2026, the work and the AI section
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
 - **Favicon + Apple touch icon**: `src/app/favicon.ico` (16, 32 and 48 px) and real PNGs (`public/icon.png`, `public/apple-icon.png`, full bleed for iOS) wired via metadata `icons`, all from the same pipeline; `public/feed-icon.png` (144 px) is the RSS channel image.
-- **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post, or the tracker's last change), blog posts (Cosmos) and AI artifacts, rendered on request. `lastmod` is only a date the site can vouch for: the home page, `/blog` and `/ai` by their newest entry, posts by their last update, `/editorial` by its own date; the pages with none (`/work`, `/about`, `/contact`, Frontier Threat Defense) carry no `lastmod` rather than the time of the request.
+- **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post, or the tracker's last change), blog posts (Cosmos) and AI artifacts, rendered on request. `lastmod` is only a date the site can vouch for: the home page, `/blog` and `/ai` by their newest entry, posts by their last update, `/editorial` by its own date; the pages with none (`/work`, `/about`, `/contact`) carry no `lastmod` rather than the time of the request.
 - **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
 - **RSS feeds** with whole articles: all writing (posts + artifacts) and one per topic hub, with categories (see [Blog](#blog-blog-topic-hubs-and-ignite-2026)).
 - `robots.txt` allows everything but `/_bw/` and `/studio` (the owner-only Blog Writer behind the gateway; no page links it).
