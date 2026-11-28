@@ -1,0 +1,98 @@
+/**
+ * Display decisions for posts (src/lib/post-display.ts): which heroes are only title cards, which
+ * posts are related, and the table wrapper.
+ */
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { displayHero, isTitleCard, relatedPosts, toLatestWritingPost, wrapTables } from "../src/lib/post-display.ts";
+
+const og = { url: "/blog-media/a-post/og-9cf75274ace89cc4.png", width: 1200, height: 630 };
+
+describe("title cards", () => {
+  test("a hero that is the post's Open Graph PNG is a title card", () => {
+    assert.equal(isTitleCard({ heroImage: { ...og, alt: "Title card" }, ogImage: og }), true);
+  });
+
+  test("an og-<sha>.png hero is a title card even without an ogImage", () => {
+    assert.equal(
+      isTitleCard({ heroImage: { url: "/blog-media/b/og-4be9073a2cb61d7a.png", alt: "", width: 1200, height: 630 } }),
+      true,
+    );
+  });
+
+  test("a generated hero image is shown", () => {
+    const hero = { url: "/blog-media/a-post/hero-af7f7505ae3bcb05.webp", alt: "A gate", width: 1536, height: 1024 };
+    assert.equal(isTitleCard({ heroImage: hero, ogImage: og }), false);
+    assert.deepEqual(displayHero({ heroImage: hero, ogImage: og }), hero);
+    assert.equal(displayHero({ heroImage: { ...og, alt: "" }, ogImage: og }), undefined);
+  });
+
+  test("the home page gets no hero for a title-card post", () => {
+    const post = {
+      id: "x",
+      slug: "x",
+      title: "X",
+      excerpt: "E",
+      publishedAt: "2026-11-01T00:00:00Z",
+      schemaVersion: 2 as const,
+      type: "article" as const,
+      tags: ["a"],
+      heroImage: { ...og, alt: "Title card" },
+      ogImage: og,
+    };
+    assert.equal(toLatestWritingPost(post).heroImage, undefined);
+  });
+});
+
+describe("related posts", () => {
+  const post = { slug: "current", tags: ["entra-agent-id", "mcp"], pillar: "identity", category: "Identity" };
+  const candidates = [
+    { slug: "current", tags: ["mcp"], pillar: "identity", category: "Identity", publishedAt: "2026-11-20T00:00:00Z" },
+    {
+      slug: "same-pillar-new",
+      tags: ["azure"],
+      pillar: "identity",
+      category: "Identity",
+      publishedAt: "2026-11-25T00:00:00Z",
+    },
+    {
+      slug: "shared-tag-old",
+      tags: ["mcp", "agents"],
+      pillar: "agents",
+      category: "Agents",
+      publishedAt: "2026-09-01T00:00:00Z",
+    },
+    {
+      slug: "nothing-shared",
+      tags: ["surface"],
+      pillar: "agents",
+      category: "Agents",
+      publishedAt: "2026-11-26T00:00:00Z",
+    },
+    {
+      slug: "both",
+      tags: ["entra-agent-id"],
+      pillar: "identity",
+      category: "Identity",
+      publishedAt: "2026-08-01T00:00:00Z",
+    },
+  ];
+
+  test("ranks shared tags over a shared pillar, excludes the post itself and unrelated posts", () => {
+    assert.deepEqual(
+      relatedPosts(post, candidates).map((p) => p.slug),
+      ["both", "shared-tag-old", "same-pillar-new"],
+    );
+  });
+
+  test("respects the limit", () => {
+    assert.equal(relatedPosts(post, candidates, 1).length, 1);
+  });
+});
+
+test("tables get a keyboard-scrollable wrapper", () => {
+  assert.equal(
+    wrapTables("<p>a</p><table><tr><td>1</td></tr></table>"),
+    '<p>a</p><div class="table-scroll" tabindex="0"><table><tr><td>1</td></tr></table></div>',
+  );
+});

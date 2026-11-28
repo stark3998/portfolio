@@ -85,7 +85,7 @@ export default function LatestWriting({
       ) : (
         <div>
           <article
-            className={`grid gap-6 ${lead.heroImage ? "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start" : ""}`}
+            className={`grid gap-6 ${lead.heroImage ? "md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start" : ""}`}
           >
             {lead.heroImage ? (
               <Link href={`/blog/${lead.slug}`} tabIndex={-1} aria-hidden="true" className="block md:order-2">

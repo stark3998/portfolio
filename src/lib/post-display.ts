@@ -1,0 +1,78 @@
+import type { BlogPostMeta, HeroImage } from "./blog-types.ts";
+
+/**
+ * Display decisions for posts in lists and on article pages. Pure functions, so they are unit
+ * tested (test/post-display.test.ts).
+ */
+
+/** The Open Graph PNG Blog Writer renders for every post is named og-<sha>.png. */
+const OG_FILE = /\/og-[^/]+\.png$/iu;
+
+/**
+ * Whether a post's hero is only its title card: the rendered Open Graph PNG (the post title on a
+ * blue gradient) reused as the hero, as migrated v1 posts have it. Those duplicate the headline
+ * and clash with the site, so lists and article pages show real hero images only.
+ */
+export function isTitleCard(post: Pick<BlogPostMeta, "heroImage" | "ogImage">): boolean {
+  const hero = post.heroImage;
+  if (!hero) return false;
+  if (post.ogImage && hero.url === post.ogImage.url) return true;
+  return OG_FILE.test(hero.url);
+}
+
+/** The hero image worth showing, or undefined for none and for title cards. */
+export function displayHero(post: Pick<BlogPostMeta, "heroImage" | "ogImage">): HeroImage | undefined {
+  return post.heroImage && !isTitleCard(post) ? post.heroImage : undefined;
+}
+
+/** "Nov 28, 2026" (short) or "November 28, 2026" (long), in UTC like the stored timestamps. */
+export function formatPostDate(iso: string, month: "short" | "long" = "short"): string {
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "UTC" });
+}
+
+/** The fields the home page's "Latest writing" needs, with the hero only when it is a real image. */
+export function toLatestWritingPost(post: BlogPostMeta) {
+  return {
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    publishedAt: post.publishedAt,
+    readingTimeMinutes: post.readingTimeMinutes,
+    heroImage: displayHero(post),
+    tags: post.tags,
+  };
+}
+
+/**
+ * Up to `limit` other posts related to `post`: shared tags count twice as much as a shared pillar
+ * (or category); ties go to the newer post. Posts with nothing in common are left out.
+ */
+export function relatedPosts<T extends Pick<BlogPostMeta, "slug" | "tags" | "pillar" | "category" | "publishedAt">>(
+  post: Pick<BlogPostMeta, "slug" | "tags" | "pillar" | "category">,
+  candidates: readonly T[],
+  limit = 3,
+): T[] {
+  const tags = new Set(post.tags.map((tag) => tag.toLowerCase()));
+  const group = (post.pillar ?? post.category ?? "").toLowerCase();
+  return candidates
+    .filter((candidate) => candidate.slug !== post.slug)
+    .map((candidate) => {
+      const shared = candidate.tags.filter((tag) => tags.has(tag.toLowerCase())).length;
+      const sameGroup = group !== "" && (candidate.pillar ?? candidate.category ?? "").toLowerCase() === group;
+      return { candidate, score: shared * 2 + (sameGroup ? 1 : 0) };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || Date.parse(b.candidate.publishedAt) - Date.parse(a.candidate.publishedAt))
+    .slice(0, limit)
+    .map(({ candidate }) => candidate);
+}
+
+/**
+ * Wraps each <table> of sanitized article HTML in a scroll container, so wide tables scroll on
+ * small screens without giving up table semantics (display: block on the table would).
+ */
+export function wrapTables(html: string): string {
+  return html
+    .replace(/<table\b/giu, '<div class="table-scroll" tabindex="0"><table')
+    .replace(/<\/table>/giu, "</table></div>");
+}
