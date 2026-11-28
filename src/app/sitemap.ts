@@ -1,7 +1,8 @@
 import { MetadataRoute } from "next";
 import { getAllItems } from "@/lib/content";
 import { getAllPosts } from "@/lib/blog";
-import { IGNITE_PATH, TOPIC_IDS, isIgnite2026, postsInTopic } from "@/lib/topics";
+import { igniteHubUpdated } from "@/lib/ignite2026";
+import { IGNITE_PATH, TOPIC_IDS, postsInTopic } from "@/lib/topics";
 
 /** Lists posts from Cosmos DB: rendered on request (the blog cache keeps it cheap). */
 export const dynamic = "force-dynamic";
@@ -31,15 +32,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ] as const
   ).map((page) => ({ ...page, url: `${baseUrl}${page.url}`, lastModified: now }));
 
-  // The topic hubs and the Ignite 2026 hub change when a post in them does.
+  // The topic hubs change when a post in them does; the Ignite 2026 hub also when its tracker does.
   const hubs: Entry[] = [
-    ...TOPIC_IDS.map((id) => ({ path: `/topics/${id}`, posts: postsInTopic(posts, id) })),
-    { path: IGNITE_PATH, posts: posts.filter(isIgnite2026) },
+    ...TOPIC_IDS.map((id) => ({ path: `/topics/${id}`, updated: newest(postsInTopic(posts, id)) })),
+    { path: IGNITE_PATH, updated: igniteHubUpdated(posts) },
   ].map((hub) => ({
     url: `${baseUrl}${hub.path}`,
     changeFrequency: "weekly" as const,
     priority: 0.8,
-    lastModified: newest(hub.posts) ?? now,
+    lastModified: hub.updated ?? now,
   }));
 
   // Posts (Cosmos DB) and repo artifacts.

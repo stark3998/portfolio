@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { CommunityList } from "@/components/CommunityList";
+import { IgniteTracker } from "@/components/IgniteTracker";
 import { JsonLd } from "@/components/JsonLd";
 import { PageTransition } from "@/components/PageTransition";
 import { PostList, postEntries } from "@/components/PostList";
@@ -9,6 +10,7 @@ import { TopicNav } from "@/components/TopicNav";
 import { getAllPosts } from "@/lib/blog";
 import { communityIn } from "@/lib/community";
 import { writingCounts } from "@/lib/content";
+import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED } from "@/lib/ignite2026";
 import { toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
@@ -21,8 +23,9 @@ const DESCRIPTION =
 const BOOK_OF_NEWS = "https://news.microsoft.com/events/ignite/2026/book-of-news/";
 
 /**
- * The Microsoft Ignite 2026 hub: every rendered post whose title says "Ignite 2026" or whose tags
- * mark Ignite (src/lib/topics.ts isIgnite2026), grouped by topic. Rendered on request.
+ * The Microsoft Ignite 2026 hub: the announcement tracker (src/lib/ignite2026.ts) once it has rows,
+ * every rendered post whose title says "Ignite 2026" or whose tags mark Ignite (src/lib/topics.ts
+ * isIgnite2026), grouped by topic, and the community's recaps. Rendered on request.
  */
 export const dynamic = "force-dynamic";
 
@@ -39,6 +42,7 @@ export default async function Ignite2026Page() {
   const groups = groupByTopic(posts);
   const counts = writingCounts(all);
   const community = communityIn("ignite");
+  const tracked = IGNITE_2026_ANNOUNCEMENTS.length > 0;
 
   const collectionSchema = getCollectionPageSchema(
     SITE_URL,
@@ -64,8 +68,10 @@ export default async function Ignite2026Page() {
           <h1 className="t-h1">Microsoft Ignite 2026</h1>
           <p className="t-lede mt-5 text-ink-muted">
             What Microsoft announced at Ignite 2026 and how to put it to work: identity for AI agents, Microsoft
-            Foundry and Agent 365, and sovereign cloud and governance. Every article on the event is here, grouped by
-            topic.
+            Foundry and Agent 365, and sovereign cloud and governance.{" "}
+            {tracked
+              ? "The tracker lists each announcement with its status and Microsoft's sources, and every article on the event follows, grouped by topic."
+              : "Every article on the event is here, grouped by topic."}
           </p>
           <p className="t-meta mt-4">
             {posts.length} {posts.length === 1 ? "article" : "articles"} so far. Microsoft&apos;s own summary is the{" "}
@@ -82,6 +88,8 @@ export default async function Ignite2026Page() {
 
         <TopicNav current="ignite-2026" counts={counts} className="mt-10" />
 
+        <IgniteTracker announcements={IGNITE_2026_ANNOUNCEMENTS} updated={IGNITE_2026_UPDATED} posts={all} />
+
         {groups.length === 0 ? (
           <p className="mt-10 max-w-2xl text-ink-muted">
             No Ignite 2026 articles yet. Start with{" "}
@@ -91,7 +99,7 @@ export default async function Ignite2026Page() {
             .
           </p>
         ) : (
-          <div className="mt-12 grid gap-16">
+          <div className={`grid gap-16 ${tracked ? "mt-20" : "mt-12"}`}>
             {groups.map((group) => {
               const id = group.topic ? `ignite-${group.topic.id}` : "ignite-more";
               return (
