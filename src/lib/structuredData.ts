@@ -124,6 +124,23 @@ export function getProfilePageSchema(input: { baseUrl?: string; name: string; de
   };
 }
 
+/** /about: an AboutPage whose subject is the site's Person. */
+export function getAboutPageSchema(input: { baseUrl?: string; name: string; description: string }): JsonLdNode {
+  const baseUrl = input.baseUrl ?? SITE_URL;
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": `${baseUrl}/about#aboutpage`,
+    url: `${baseUrl}/about`,
+    name: input.name,
+    description: input.description,
+    inLanguage: "en-US",
+    isPartOf: { "@id": websiteId(baseUrl) },
+    mainEntity: personRef(baseUrl),
+    about: { "@id": personId(baseUrl) },
+  };
+}
+
 export interface ArticleSchemaInput {
   baseUrl: string;
   slug: string;
@@ -196,21 +213,27 @@ export function getBreadcrumbSchema(items: BreadcrumbItem[]): JsonLdNode {
   };
 }
 
-/** CollectionPage + ItemList JSON-LD for listing pages (blog, AI, Frontier Threat Defense). */
+/**
+ * CollectionPage + ItemList JSON-LD for listing pages (blog, topic hubs, Ignite 2026, work, AI,
+ * Frontier Threat Defense). `about` names the subject of a hub.
+ */
 export function getCollectionPageSchema(
   baseUrl: string,
   path: string,
   name: string,
   description: string,
   items: { title: string; url: string }[],
+  about?: string,
 ): JsonLdNode {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
+    "@id": `${baseUrl}${path}#collection`,
     name,
     description,
     url: `${baseUrl}${path}`,
     inLanguage: "en-US",
+    ...(about ? { about: { "@type": "Thing", name: about } } : {}),
     isPartOf: { "@id": websiteId(baseUrl) },
     author: { "@id": personId(baseUrl) },
     mainEntity: {

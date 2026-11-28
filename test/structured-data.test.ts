@@ -5,7 +5,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  getAboutPageSchema,
+  getArticleSchema,
   getBreadcrumbSchema,
+  getCollectionPageSchema,
   getProfilePageSchema,
   getSiteGraph,
   personId,
@@ -55,6 +58,42 @@ describe("page schemas", () => {
     assert.equal(page["@type"], "ProfilePage");
     assert.equal((page.mainEntity as Node)["@id"], personId());
     assert.deepEqual(page.isPartOf, { "@id": websiteId() });
+  });
+
+  test("/about is an AboutPage about the same Person", () => {
+    const page = getAboutPageSchema({ name: "About Jatin Madan", description: "About" });
+    assert.equal(page["@type"], "AboutPage");
+    assert.equal(page.url, `${SITE_URL}/about`);
+    assert.equal((page.mainEntity as Node)["@id"], personId());
+  });
+
+  test("hubs are CollectionPages with their items and their subject", () => {
+    const hub = getCollectionPageSchema(
+      SITE_URL,
+      "/topics/identity",
+      "Identity",
+      "Entra",
+      [{ title: "A post", url: `${SITE_URL}/blog/a-post` }],
+      "Identity",
+    );
+    assert.equal(hub["@type"], "CollectionPage");
+    assert.equal(hub.url, `${SITE_URL}/topics/identity`);
+    assert.deepEqual(hub.about, { "@type": "Thing", name: "Identity" });
+    const list = hub.mainEntity as Node;
+    assert.equal((list.itemListElement as Node[])[0].url, `${SITE_URL}/blog/a-post`);
+  });
+
+  test("posts stay BlogPosting (the type Google's Article rich results name)", () => {
+    const article = getArticleSchema({
+      baseUrl: SITE_URL,
+      slug: "a-post",
+      title: "A post",
+      description: "D",
+      datePublished: "2026-11-20T15:00:00Z",
+      dateModified: "2026-11-24T09:30:00Z",
+    });
+    assert.equal(article["@type"], "BlogPosting");
+    assert.equal(article.dateModified, "2026-11-24T09:30:00.000Z");
   });
 
   test("breadcrumbs are positioned from 1", () => {
