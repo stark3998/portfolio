@@ -339,7 +339,7 @@ export const EDUCATION: readonly EducationItem[] = [
   {
     institution: "University of California, Irvine",
     degree: "Master of Computer Science",
-    period: "Sept 2023 — Dec 2024",
+    period: "Sep 2023 — Dec 2024",
     location: "Irvine, CA, USA",
     gpa: "4.0",
     courses: [
@@ -356,7 +356,7 @@ export const EDUCATION: readonly EducationItem[] = [
   {
     institution: "Vellore Institute of Technology",
     degree: "B.Tech Computer Science and Engineering",
-    period: "July 2016 — June 2020",
+    period: "Jul 2016 — Jun 2020",
     location: "Vellore, India",
     gpa: "3.58",
   },

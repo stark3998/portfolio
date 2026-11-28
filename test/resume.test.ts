@@ -94,6 +94,14 @@ describe("résumé PDF (public/resume.pdf)", () => {
     for (const line of lines.slice(Math.max(0, at[0] - 1), at[0] + 2)) assert.doesNotMatch(line, /Present/u, line);
   });
 
+  test("names each certification's issuer: Anthropic for the Claude ones", { skip: !doc }, () => {
+    const claude = resumeContent(new Date()).certifications.filter((cert) => cert.title.startsWith("Claude Certified"));
+    assert.ok(claude.length > 0, "profile.ts lists the Claude certifications");
+    assert.ok(claude.every((cert) => cert.issuer === "Anthropic"), JSON.stringify(claude));
+    assert.ok(compact(text).includes(compact("Anthropic · 2026")), "the PDF names Anthropic as the issuer");
+    assert.ok(!compact(text).includes(compact("Claude · 2026")), "the PDF names the program instead of the issuer");
+  });
+
   test("says what profile.ts and work.ts say on the day it was made, in order", { skip: !doc }, () => {
     const day = /^D:(\d{4})(\d{2})(\d{2})/u.exec(doc!.info().CreationDate ?? "");
     assert.ok(day, "no CreationDate");
@@ -136,9 +144,9 @@ describe("résumé PDF (public/resume.pdf)", () => {
     const expired = resume.certifications.filter((cert) => cert.expired);
     walk("Certifications", [
       ...(current.length > 0 ? ["Current"] : []),
-      ...current.flatMap((cert) => [cert.title, cert.program, String(cert.earned)]),
+      ...current.flatMap((cert) => [cert.title, cert.issuer, String(cert.earned)]),
       ...(expired.length > 0 ? ["Expired"] : []),
-      ...expired.flatMap((cert) => [cert.title, cert.program, `${cert.earned}, ${cert.expired?.toLowerCase()}`]),
+      ...expired.flatMap((cert) => [cert.title, cert.issuer, `${cert.earned}, ${cert.expired?.toLowerCase()}`]),
     ]);
     walk(
       "Education",

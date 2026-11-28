@@ -72,7 +72,8 @@ export interface ResumeWork {
 
 export interface ResumeCertification {
   title: string;
-  program: string;
+  /** Who issued it: the program's owner ("Anthropic" for the Claude certifications). */
+  issuer: string;
   earned: number;
   /** "Expired in 2024", as /about labels a certification that lapsed; unset for a current one. */
   expired?: string;
@@ -150,6 +151,9 @@ function role(item: Role): ResumeRole {
   };
 }
 
+/** The issuer of each certification program, where the program is not named after it. */
+const ISSUERS: Readonly<Record<string, string>> = { Claude: "Anthropic" };
+
 /** The résumé's content on `on` (the day it is made). */
 export function resumeContent(on: Date): Resume {
   const linkedin = socialProfile("linkedin");
@@ -158,7 +162,7 @@ export function resumeContent(on: Date): Resume {
   const expired = CERTIFICATIONS.filter((cert) => !isActive(cert, on));
   const certification = (cert: Certification): ResumeCertification => ({
     title: cert.title,
-    program: cert.program,
+    issuer: ISSUERS[cert.program] ?? cert.program,
     earned: cert.earned,
     ...(expiredLabel(cert, on) ? { expired: expiredLabel(cert, on) } : {}),
     href: cert.url,

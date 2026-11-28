@@ -162,7 +162,7 @@ export function resumeHtml(resume: Resume, title: string, fontFaces: string): st
         const when = cert.expired ? `${cert.earned}, ${cert.expired.toLowerCase()}` : String(cert.earned);
         return (
           `<div class="item"><p><a class="strong" href="${escape(cert.href)}">${escape(cert.title)}</a></p>` +
-          `<p class="muted">${escape(cert.program)} · ${escape(when)}</p></div>`
+          `<p class="muted">${escape(cert.issuer)} · ${escape(when)}</p></div>`
         );
       });
       return `<p class="label">${group.label}</p><div class="items-2">${items.join("")}</div>`;
