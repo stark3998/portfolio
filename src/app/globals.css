@@ -98,6 +98,8 @@
     background-color: var(--paper);
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
+    /* The one offset for in-page jumps and focus: targets land just under the sticky header. Targets
+       carry no scroll-margin of their own (it would add to this). */
     scroll-padding-top: calc(var(--header-h) + 1.25rem);
   }
 
@@ -272,7 +274,6 @@
 
   .section {
     padding-block: clamp(3.5rem, 2.4rem + 4vw, 6rem);
-    scroll-margin-top: var(--header-h);
   }
 
   /* A section heading row: the title and its short intro on the left, a "see all" link on the right. */
@@ -913,10 +914,6 @@
     color: var(--ink);
   }
 
-  .data-table tr {
-    scroll-margin-top: calc(var(--header-h) + 2rem);
-  }
-
   .data-table tr:target > * {
     background-color: var(--seal-wash);
   }
@@ -1187,13 +1184,6 @@
 
 .blog-content h2 + h3 {
   margin-top: 1em;
-}
-
-.blog-content h2[id],
-.blog-content h3[id],
-.blog-content li[id],
-.blog-content sup a[id] {
-  scroll-margin-top: calc(var(--header-h) + 2rem);
 }
 
 .blog-content a {

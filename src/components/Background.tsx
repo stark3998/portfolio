@@ -30,14 +30,14 @@ export default function Background() {
         }
       />
       <div className="mt-12 grid gap-14 lg:grid-cols-12 lg:gap-16">
-        <div id="experience" className="scroll-mt-24 lg:col-span-7">
+        <div id="experience" className="lg:col-span-7">
           <h3 className="t-h3">Experience</h3>
           <div className="mt-6">
             <ExperienceSummary />
           </div>
         </div>
         <div className="grid content-start gap-14 lg:col-span-5">
-          <div id="certifications" className="scroll-mt-24">
+          <div id="certifications">
             <h3 className="t-h3">Certifications</h3>
             <p className="t-small mt-2 text-ink-muted">
               {CERTIFICATION_COUNTS.active} current ({CERTIFICATION_COUNTS.activeMicrosoft} Microsoft,{" "}
@@ -58,7 +58,7 @@ export default function Background() {
               <CertificationBadges />
             </div>
           </div>
-          <div id="publications" className="scroll-mt-24">
+          <div id="publications">
             <h3 className="t-h3">Publications</h3>
             <div className="mt-5">
               <PublicationList />

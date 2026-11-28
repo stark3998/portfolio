@@ -21,7 +21,7 @@ export function SeriesNav({
   const next = byPart.get(series.part + 1);
 
   return (
-    <nav id="series" aria-labelledby="series-title" className="mt-12 max-w-[42rem] scroll-mt-24 rounded-[var(--radius-xl)] bg-mist p-6 sm:p-7">
+    <nav id="series" aria-labelledby="series-title" className="mt-12 max-w-[42rem] rounded-[var(--radius-xl)] bg-mist p-6 sm:p-7">
       <p className="t-label">
         Series, part {series.part} of {total}
       </p>

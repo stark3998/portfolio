@@ -22,7 +22,7 @@ export function IgniteTracker({
   if (announcements.length === 0) return null;
   const titles = new Map(posts.map((post) => [post.slug, post.title]));
   return (
-    <section id="announcements" aria-labelledby="announcements-title" className="mt-12 scroll-mt-24">
+    <section id="announcements" aria-labelledby="announcements-title" className="mt-12">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 id="announcements-title" className="t-h2">
           Announcements

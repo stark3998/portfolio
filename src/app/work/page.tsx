@@ -28,7 +28,7 @@ function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
     <section
       id={item.id}
       aria-labelledby={titleId}
-      className="grid scroll-mt-24 gap-8 border-t border-rule pt-12 first:border-t-0 first:pt-0 sm:pt-16 lg:grid-cols-12 lg:gap-12"
+      className="grid gap-8 border-t border-rule pt-12 first:border-t-0 first:pt-0 sm:pt-16 lg:grid-cols-12 lg:gap-12"
     >
       <div className="lg:col-span-7">
         <div className="lg:sticky lg:top-[calc(var(--header-h)_+_2rem)]">

@@ -10,13 +10,13 @@ const BACK = "↩︎"; // ↩ as text, not emoji
 export function ReferencesList({ references }: { references: Reference[] }) {
   if (references.length === 0) return null;
   return (
-    <section id="references" aria-labelledby="references-title" className="references mt-16 max-w-[42rem] scroll-mt-24 border-t border-rule pt-10">
+    <section id="references" aria-labelledby="references-title" className="references mt-16 max-w-[42rem] border-t border-rule pt-10">
       <h2 id="references-title" className="t-h3">
         References
       </h2>
       <ol className="mt-6 grid gap-5">
         {references.map((ref) => (
-          <li key={ref.id} id={ref.id} className="grid scroll-mt-28 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
+          <li key={ref.id} id={ref.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
             <span className="t-meta pt-px tabular-nums" aria-hidden="true">
               {ref.number}.
             </span>

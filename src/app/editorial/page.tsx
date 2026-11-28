@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESC
 
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-t border-rule pt-8 sm:pt-10">
+    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-rule pt-8 sm:pt-10">
       <h2 id={`${id}-title`} className="t-h3">
         {title}
       </h2>

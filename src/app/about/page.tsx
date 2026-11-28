@@ -51,7 +51,7 @@ const SECTIONS = [
 
 function Part({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-t border-rule pt-10 sm:pt-12">
+    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-rule pt-10 sm:pt-12">
       <h2 id={`${id}-title`} className="t-h2">
         {title}
       </h2>
