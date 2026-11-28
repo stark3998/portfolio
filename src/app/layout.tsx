@@ -74,9 +74,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // data-scroll-behavior: Next.js turns the CSS smooth scrolling off while it scrolls a new page
-    // into place, so navigations jump to the top at once (and shared elements land in view).
-    <html lang="en-US" data-scroll-behavior="smooth">
+    // No smooth scrolling on the page: a keyboard user who opens a link while a focus scroll is still
+    // running would land the new page part-way down. Only the table of contents scrolls smoothly.
+    <html lang="en-US">
       <head>
         <link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="Jatin Madan: writing (RSS)" />
         <JsonLd data={getSiteGraph(SITE_URL, `${SITE_URL}${OG_IMAGE.url}`)} />

@@ -111,12 +111,6 @@
     scroll-padding-top: calc(var(--header-h) + 1.25rem);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
-  }
-
   body {
     font-family: var(--ff-sans);
     font-size: 1.0625rem;
