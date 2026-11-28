@@ -255,7 +255,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
           {hero ? (
             <Morph kind="post" part="hero" id={post.slug}>
-              <figure className="mt-10 max-w-[64rem] overflow-hidden rounded-[var(--radius-xl)] border border-rule bg-mist">
+              <figure className="mt-10 overflow-hidden rounded-[var(--radius-xl)] border border-rule bg-mist">
                 <Image
                   src={hero.url}
                   alt={hero.alt}
@@ -264,7 +264,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   preload
                   loading="eager"
                   fetchPriority="high"
-                  sizes="(min-width: 1100px) 64rem, 100vw"
+                  sizes="(min-width: 1200px) 68rem, 100vw"
                   className="aspect-[3/2] h-auto w-full object-cover"
                 />
               </figure>

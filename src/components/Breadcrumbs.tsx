@@ -6,7 +6,10 @@ export interface Crumb {
   href?: string;
 }
 
-/** Visible breadcrumb trail; pages pair it with BreadcrumbList JSON-LD. */
+/**
+ * Visible breadcrumb trail; pages pair it with BreadcrumbList JSON-LD. The last crumb (the current
+ * page, whose full title is the H1 right below) is cut to 28 characters.
+ */
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Breadcrumb" className="t-meta">
@@ -20,7 +23,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
                   {item.name}
                 </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className="truncate text-ink">
+                <span aria-current={last ? "page" : undefined} className="max-w-[28ch] truncate text-ink">
                   {item.name}
                 </span>
               )}
