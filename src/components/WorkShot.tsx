@@ -10,12 +10,18 @@ export function WorkShot({
   item,
   sizes,
   eager = false,
+  priority = false,
   reveal = true,
 }: {
   item: WorkItem;
   sizes: string;
-  /** Above the fold on /work: load it first. */
+  /**
+   * Load at once (/work). Not lazy also lets React wait for the image before a page transition
+   * captures it, so the screenshot a card morphs into is never blank.
+   */
   eager?: boolean;
+  /** The page's largest paint: fetch it first. */
+  priority?: boolean;
   reveal?: boolean;
 }) {
   return (
@@ -30,7 +36,7 @@ export function WorkShot({
             height={WORK_IMAGE_SIZE.height}
             alt={item.image.alt}
             loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : undefined}
+            fetchPriority={priority ? "high" : undefined}
             decoding={eager ? undefined : "async"}
           />
         </div>

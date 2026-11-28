@@ -702,7 +702,10 @@
   animation: 340ms var(--ease-out) 90ms both vt-rise-in;
 }
 
+/* A travelling element stays above both pages, whatever its position in them (a sticky column
+   would otherwise put the arriving page on top of it). */
 ::view-transition-group(.vt-morph) {
+  z-index: 1;
   animation-duration: 460ms;
   animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1);
 }
