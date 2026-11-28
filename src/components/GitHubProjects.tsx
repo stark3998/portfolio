@@ -29,7 +29,7 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
         {repo.name}
         <ExternalMark />
       </a>
-      <p className="t-small text-ink-muted">{repo.description}</p>
+      <p className="t-small text-ink-muted">{repo.description && repo.description !== repo.name ? repo.description : null}</p>
       <p className="t-meta flex gap-3 sm:justify-end">
         {repo.language ? <span>{repo.language}</span> : null}
         {repo.stars > 0 ? (

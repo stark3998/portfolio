@@ -14,7 +14,7 @@ export default function IdentityStrip({ className = "" }: { className?: string }
       <div className="flex min-w-0 items-center gap-4">
         <Monogram />
         <div className="min-w-0">
-          <p className="text-[0.9375rem] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          <p className="text-[0.9375rem] font-semibold leading-snug tracking-[-0.01em] text-ink [text-wrap:balance]">
             {JOB_TITLES.join(" and ")}
           </p>
           <p className="t-meta mt-0.5">

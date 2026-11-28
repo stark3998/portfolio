@@ -26,87 +26,94 @@ export const dynamic = "force-dynamic";
 function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
   const titleId = `${item.id}-title`;
   return (
-    <section id={item.id} aria-labelledby={titleId} className="scroll-mt-24 border-t border-rule pt-12 first:border-t-0 first:pt-0 sm:pt-16">
-      <WorkShot item={item} sizes="(min-width: 1200px) 1100px, calc(100vw - 2.5rem)" eager={first} reveal={!first} />
+    <section
+      id={item.id}
+      aria-labelledby={titleId}
+      className="grid scroll-mt-24 gap-8 border-t border-rule pt-12 first:border-t-0 first:pt-0 sm:pt-16 lg:grid-cols-12 lg:gap-12"
+    >
+      <div className="lg:col-span-7">
+        <div className="lg:sticky lg:top-[calc(var(--header-h)_+_2rem)]">
+          <WorkShot item={item} sizes="(min-width: 1200px) 640px, (min-width: 1024px) 56vw, calc(100vw - 2.5rem)" eager={first} reveal={!first} />
+        </div>
+      </div>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Morph kind="work" part="title" id={item.id}>
-              <h2 id={titleId} className="t-h2">
-                {item.name}
-              </h2>
-            </Morph>
-            {item.status ? <span className="tag tag-seal">{item.status}</span> : null}
-          </div>
-          <p className="t-lede mt-4 text-ink-muted">{item.tagline}</p>
-          <div className="mt-6 grid gap-4">
-            {item.story.map((paragraph) => (
-              <p key={paragraph} className="measure">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-          <p className="t-ui mt-8 flex flex-wrap gap-3">
+      <div className="lg:col-span-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Morph kind="work" part="title" id={item.id}>
+            <h2 id={titleId} className="t-h2">
+              {item.name}
+            </h2>
+          </Morph>
+          {item.status ? <span className="tag tag-seal">{item.status}</span> : null}
+        </div>
+        <p className="mt-4 text-[1.1875rem] leading-[1.45] tracking-[-0.012em] text-ink-muted">{item.tagline}</p>
+        <div className="mt-6 grid gap-4">
+          {item.story.map((paragraph) => (
+            <p key={paragraph} className="t-small">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+        <p className="t-ui mt-7 flex flex-wrap gap-3">
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener"
+            className="btn btn-primary"
+            data-track="event"
+            data-track-name="work_visit"
+            data-track-label={item.id}
+          >
+            {item.status ? "Open the app" : "Visit the site"}
+            <ExternalMark />
+          </a>
+          {item.source ? (
             <a
-              href={item.url}
+              href={item.source}
               target="_blank"
               rel="noopener"
-              className="btn btn-primary"
+              className="btn btn-secondary"
               data-track="event"
-              data-track-name="work_visit"
+              data-track-name="work_source"
               data-track-label={item.id}
             >
-              {item.status ? "Open the app" : "Visit the site"}
+              Source on GitHub
               <ExternalMark />
             </a>
-            {item.source ? (
-              <a
-                href={item.source}
-                target="_blank"
-                rel="noopener"
-                className="btn btn-secondary"
-                data-track="event"
-                data-track-name="work_source"
-                data-track-label={item.id}
-              >
-                Source on GitHub
-                <ExternalMark />
-              </a>
-            ) : null}
-          </p>
-        </div>
-
-        <div className="grid content-start gap-8 lg:col-span-5">
-          {item.status ? (
-            <div>
-              <h3 className="t-h4">Access</h3>
-              <p className="t-small mt-2 text-ink-muted">{item.status}, by invitation. The source is private.</p>
-            </div>
           ) : null}
+        </p>
+        {item.status ? (
+          <p className="t-meta mt-3">{item.status}, by invitation. The source is private.</p>
+        ) : null}
+
+        <dl className="mt-9 grid gap-6 border-t border-rule pt-6">
           <div>
-            <h3 className="t-h4">Built with</h3>
-            <ul className="mt-3 flex flex-wrap gap-1.5">
-              {item.stack.map((tech) => (
-                <li key={tech} className="tag">
-                  {tech}
-                </li>
-              ))}
-            </ul>
+            <dt className="t-h4">Built with</dt>
+            <dd className="mt-3">
+              <ul className="flex flex-wrap gap-1.5">
+                {item.stack.map((tech) => (
+                  <li key={tech} className="tag">
+                    {tech}
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
           <div>
-            <h3 className="t-h4">Writing on the topic</h3>
-            <ul className="t-ui mt-2 flex flex-wrap gap-x-5 gap-y-1">
-              {item.topics.map((id) => (
-                <li key={id}>
-                  <Link href={`/topics/${id}`} className="link-seal inline-flex min-h-11 items-center">
-                    {topic(id).name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <dt className="t-h4">Writing on the topic</dt>
+            <dd>
+              <ul className="t-ui mt-1 flex flex-wrap gap-x-5">
+                {item.topics.map((id) => (
+                  <li key={id}>
+                    <Link href={`/topics/${id}`} className="link-seal inline-flex min-h-11 items-center">
+                      {topic(id).name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
     </section>
   );
@@ -142,7 +149,7 @@ export default async function WorkPage() {
           </p>
         </header>
 
-        <div className="mt-14 grid gap-16 sm:mt-16 sm:gap-24">
+        <div className="mt-14 grid gap-16 sm:mt-16 sm:gap-20">
           {WORK.map((item, index) => (
             <WorkSection key={item.id} item={item} first={index === 0} />
           ))}
