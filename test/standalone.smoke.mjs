@@ -191,7 +191,8 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /learn\.microsoft\.com/u);
     assert.doesNotMatch(text, /<section class="footnotes"/u);
     assert.doesNotMatch(text, /nofollow[^>]*>[^<]*(?:Workload identity|Top 10 for LLM)/u);
-    assert.match(text, /Updated <time dateTime="2026-11-24T09:30:00Z"/u);
+    // Updated on the day of its correction: the content change the document records.
+    assert.match(text, /Updated <time dateTime="2026-11-24T00:00:00Z"/u);
     assert.match(text, /Part 2 of 4 in Agent identity in practice/u);
     assert.match(text, /Follow on LinkedIn/u);
     assert.match(text, /href="\/about"/u);

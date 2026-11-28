@@ -54,6 +54,12 @@ interface V2Document {
   sourceUrl?: string;
   publishedAt?: string;
   updatedAt: string;
+  /**
+   * When the content last changed. Not in the pinned contract yet (Blog Writer is to add it, set only
+   * when the HTML, citations, corrections or structured fields change): a document carrying it fails
+   * validation until the contract is copied again, so this is read only from then on.
+   */
+  contentModifiedAt?: string;
   tags?: string[];
   pillar?: string;
   format?: string;
@@ -147,6 +153,25 @@ function sameHeadings(toc: TocEntry[], headings: TocEntry[]): boolean {
   );
 }
 
+/**
+ * When a post's content last changed, as far as the document can tell: its contentModifiedAt once
+ * the contract has it; until then the newest of publishedAt and its dated corrections (a correction
+ * is the one content change the document records). Never the document's updatedAt, which moves on
+ * every write (a re-render, a redirect, a pillar fix): a bulk write would stamp every post
+ * "Updated" and move every lastmod with no change a reader could see.
+ */
+export function contentModified(
+  doc: Pick<V2Document, "contentModifiedAt" | "corrections"> & { publishedAt: string },
+): string {
+  if (doc.contentModifiedAt && doc.contentModifiedAt >= doc.publishedAt) return doc.contentModifiedAt;
+  let latest = doc.publishedAt;
+  for (const correction of doc.corrections ?? []) {
+    const stamp = `${correction.date}T00:00:00Z`;
+    if (stamp > latest) latest = stamp;
+  }
+  return latest;
+}
+
 function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
   const slug = doc.slug;
   const where = `document ${JSON.stringify(slug)}`;
@@ -218,7 +243,9 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
     title: doc.title as string,
     excerpt: doc.excerpt as string,
     publishedAt,
-    updatedAt: doc.updatedAt,
+    // Dates readers and search engines see (Updated, dateModified, lastmod): content changes only.
+    updatedAt: contentModified({ ...doc, publishedAt }),
+    // The marker Blog Writer polls for: the write it just made, exactly as stored.
     documentUpdatedAt: doc.updatedAt,
     schemaVersion: 2,
     type: "article",

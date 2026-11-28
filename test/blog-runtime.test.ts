@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { processDocuments } from "../src/lib/blog-normalize.ts";
+import { contentModified, processDocuments } from "../src/lib/blog-normalize.ts";
 import { BlogDataError, fixtureDocumentSource, loadBlogData } from "../src/lib/blog-sync.ts";
 import type { BlogData, LoadOptions } from "../src/lib/blog-sync.ts";
 import type { DocumentSource } from "../src/lib/blog-types.ts";
@@ -210,6 +210,33 @@ describe("bw-updated-at marker", () => {
     const post = second.data.postsBySlug.get("least-privilege-tool-calls-for-ai-agents");
     assert.ok(post);
     assert.deepEqual(publishedMarker(post), { "bw-updated-at": "2026-11-26T19:59:59Z" });
+    // A write that changes no content (a re-render) moves the marker, not the date readers see.
+    assert.equal(post.updatedAt, "2026-11-24T00:00:00Z");
+  });
+});
+
+describe("the content date", () => {
+  test("is the newest of publishedAt and the corrections, never the document's last write", () => {
+    assert.equal(contentModified({ publishedAt: "2026-11-20T15:00:00Z" }), "2026-11-20T15:00:00Z");
+    assert.equal(
+      contentModified({ publishedAt: "2026-11-20T15:00:00Z", corrections: [{ date: "2026-11-20", note: "same day" }] }),
+      "2026-11-20T15:00:00Z",
+    );
+    assert.equal(
+      contentModified({
+        publishedAt: "2026-11-20T15:00:00Z",
+        corrections: [
+          { date: "2026-11-22", note: "a" },
+          { date: "2026-11-24", note: "b" },
+        ],
+      }),
+      "2026-11-24T00:00:00Z",
+    );
+    // Once the contract carries contentModifiedAt, it wins.
+    assert.equal(
+      contentModified({ publishedAt: "2026-11-20T15:00:00Z", contentModifiedAt: "2026-11-27T10:00:00Z", corrections: [] }),
+      "2026-11-27T10:00:00Z",
+    );
   });
 });
 

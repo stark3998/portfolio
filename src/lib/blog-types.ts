@@ -61,6 +61,10 @@ export interface BlogPostMeta {
   excerpt: string;
   /** UTC, YYYY-MM-DDTHH:MM:SSZ (legacy timestamps are normalized to this form). */
   publishedAt: string;
+  /**
+   * When the content last changed (blog-normalize.ts contentModified): what "Updated", dateModified,
+   * the sitemap's lastmod and the feeds show. Not the document's last write (documentUpdatedAt).
+   */
   updatedAt?: string;
   /** 2 for contract documents, 1 for legacy documents without schemaVersion. */
   schemaVersion: 1 | 2;
