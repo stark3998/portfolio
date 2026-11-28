@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import HomeSections from "@/components/HomeSections";
 import { JsonLd } from "@/components/JsonLd";
 import { PageTransition } from "@/components/PageTransition";
-import { getAllPosts } from "@/lib/blog";
-import type { BlogPostMeta } from "@/lib/blog";
+import { getBlogData } from "@/lib/blog";
+import type { BlogPost } from "@/lib/blog";
+import { nowTracking, startHere } from "@/lib/entry-points";
 import { toPostSummary } from "@/lib/post-display";
 import { pageMetadata } from "@/lib/seo";
 import { getProfilePageSchema } from "@/lib/structuredData";
@@ -28,9 +29,9 @@ export const metadata: Metadata = pageMetadata({
 export const dynamic = "force-dynamic";
 
 /** The posts, or none when the blog cannot be read yet: the home page never fails for it. */
-async function posts(): Promise<BlogPostMeta[] | null> {
+async function posts(): Promise<BlogPost[] | null> {
   try {
-    return await getAllPosts();
+    return (await getBlogData()).posts;
   } catch (error) {
     console.error(`[home] latest writing unavailable: ${error instanceof Error ? error.message : String(error)}`);
     return null;
@@ -45,6 +46,8 @@ export default async function Home() {
       <HomeSections
         latestPosts={(all ?? []).slice(0, LATEST_POSTS).map(toPostSummary)}
         topicCounts={all ? writingCounts(all) : null}
+        start={startHere(all ?? [])}
+        tracking={nowTracking(all)}
       />
     </PageTransition>
   );

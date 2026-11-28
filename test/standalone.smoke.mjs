@@ -138,6 +138,10 @@ describe("standalone server (fixtures)", () => {
       assert.ok(text.includes(`/work/${id}-${width}.webp`), id);
       assert.ok(text.includes(`href="/work#${id}"`), id);
     }
+    // The ways in: the best-sourced current article, and the Ignite 2026 hub.
+    const entry = text.replaceAll("<!-- -->", "").match(/<dl class="entry-points[^"]*">([\s\S]*?)<\/dl>/u)?.[1] ?? "";
+    assert.match(entry, /<dt>Start here<\/dt>\s*<dd><a class="entry-link" [^>]*href="\/blog\/least-privilege-tool-calls-for-ai-agents"/u);
+    assert.match(entry, /Now tracking<\/dt>\s*<dd><a class="entry-link" [^>]*href="\/ignite-2026"/u);
     // The apps with a narrow sign-in page stand in a phone drawn in CSS.
     assert.equal((text.match(/class="device"/gu) ?? []).length, 2);
     assert.equal((await get("/work/roadtrip-copilot-780.webp")).response.status, 200);

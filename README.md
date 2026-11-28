@@ -12,7 +12,7 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 **Motion** (`globals.css`, `src/components/PageTransition.tsx`, `Morph.tsx`, `MorphLink.tsx`): pages crossfade with React's `<ViewTransition>` (`experimental.viewTransition`); a post card's title and image morph into the article header, and a work card's screenshot into its section on `/work` (a phone shot lifts out of the card and stands whole). `MorphLink` tags the navigation with the item's transition type (`addTransitionType`), so only the clicked item morphs. Work screenshots rise into place with a CSS scroll-driven animation (`animation-timeline: view()`), and work and post cards answer hover. Without the View Transitions API or scroll timelines, pages simply change and content sits in place; `prefers-reduced-motion` turns every animation off. Full page loads between pages of the site (links inside article HTML) use the browser's cross-document crossfade.
 
 ### Homepage (`/`)
-- **Hero**: the name (the page's only H1) and one line on what Jatin does
+- **Hero**: the name (the page's only H1) and one line on what Jatin does, then two ways in (`src/lib/entry-points.ts`): **Start here**, the current-standard (v2) article that cites the most sources (at least five; otherwise the Ignite 2026 hub), and **Now tracking**, the Ignite 2026 hub with its article count and the day it last changed (its newest post, or the tracker's `IGNITE_2026_UPDATED`)
 - **Identity strip**: monogram, role, employer and place, and the follow links (LinkedIn, GitHub, X `@jatumadan`, RSS)
 - **Proof points**: certifications, years of experience, the Okta-to-Entra migration, publications (each linked to `/about`)
 - **Work**: the three apps of `src/lib/work.ts` as cards (screenshot, tagline, three highlights, stack, links). RoadTrip Copilot and the Entra Permissions Analyzer open on a narrow sign-in page, so their screenshots are phone captures (390×844 at 3x, public pages, signed out) in a phone drawn in CSS (`WorkShot.tsx`, `.device` in `globals.css`); the External ID lab keeps its desktop shot of its documentation homepage
@@ -297,6 +297,7 @@ src/
     work.ts               # The work showcase
     topics.ts             # Topic hubs and the Ignite 2026 match
     ignite2026.ts         # The Ignite 2026 announcement tracker (rows, anchors, checks)
+    entry-points.ts       # The home hero's Start here and Now tracking
     community.ts          # Community credit: the sources, their groups and the picks for each hub
     references.ts         # Footnotes -> References on article pages
     feed.ts               # RSS: whole articles, the channel image, the site and topic feeds

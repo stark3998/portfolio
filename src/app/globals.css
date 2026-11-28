@@ -538,6 +538,84 @@
   }
 
   /* ---------------------------------------------------------------- *
+   * The home hero's ways in: "Start here" and "Now tracking", as two
+   * ruled rows with a label column.
+   * ---------------------------------------------------------------- */
+  .entry-points {
+    display: grid;
+    max-width: 52rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .entry-points > div {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  @media (min-width: 40rem) {
+    .entry-points > div {
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .entry-points dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 560;
+    color: var(--ink-muted);
+  }
+
+  .entry-link {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  .entry-link:hover {
+    text-decoration-color: var(--seal);
+  }
+
+  .entry-arrow {
+    display: inline-block;
+    margin-left: 0.35em;
+    color: var(--seal);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .entry-link:hover .entry-arrow {
+    transform: translateX(3px);
+  }
+
+  /* A live signal: the seal dot with a soft halo. */
+  .live-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 999px;
+    background-color: var(--seal);
+    box-shadow: 0 0 0 3px var(--seal-wash);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .entry-arrow {
+      transition: none;
+    }
+
+    .entry-link:hover .entry-arrow {
+      transform: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
    * Identity strip: the monogram inside a guilloche microprint ring.
    * ---------------------------------------------------------------- */
   .monogram {
