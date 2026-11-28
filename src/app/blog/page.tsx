@@ -61,7 +61,11 @@ export default async function BlogPage() {
             what shipped at Ignite 2026.
           </p>
           <p className="t-meta mt-4">
-            {posts.length} {posts.length === 1 ? "article" : "articles"}. Follow along with the{" "}
+            {posts.length} {posts.length === 1 ? "article" : "articles"}
+            {counts.all > posts.length
+              ? ` and ${counts.all - posts.length} interactive ${counts.all - posts.length === 1 ? "artifact" : "artifacts"}`
+              : ""}
+            . Follow along with the{" "}
             <a href={RSS_PATH} className="link text-ink">
               RSS feed
             </a>{" "}
