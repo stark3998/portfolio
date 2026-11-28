@@ -315,7 +315,8 @@ src/
 content/
   artifacts.ts            # Repo-hosted AI artifact manifest
 scripts/
-  generate-og-image.js    # OG image and icons (prebuild)
+  generate-og-image.js    # Social image, icons, feed icon and favicon.ico (prebuild)
+  brand/                  # og-text.json: the images' text outlined from Inter (outline-text.mjs regenerates it)
   build-work-images.mjs   # Work screenshots (desktop and phone) -> responsive WebP in public/work (run by hand; the capture commands are in its header)
   build-ftd-native.mjs    # Native FTD assets (prebuild)
   deploy-aca.sh           # Build in ACR and roll out the portfolio container
@@ -349,7 +350,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 
 ## SEO
 
-- **Open Graph + Twitter Card** metadata on all pages, with a real **PNG social image** (`public/og-image.png`, 1200×630) generated at build time via `scripts/generate-og-image.js` (uses `sharp`). Blog posts use their own 1200×630 PNG `ogImage` from Blog Writer when they have one. PNG is used instead of SVG because most social platforms don't render SVG previews.
+- **Open Graph + Twitter Card** metadata on all pages, with a real **PNG social image** (`public/og-image.png`, 1200×630) generated at build time via `scripts/generate-og-image.js` (uses `sharp`): in the site's light style, a white card on mist with the name, one line on the work, the address and the guilloche monogram, and no more text than that. Its text is pre-outlined from Inter (SIL Open Font License; the system fonts the site uses cannot be shipped in an image) into `scripts/brand/og-text.json`, so the image is the same on any build machine. Blog posts use their own 1200×630 PNG `ogImage` from Blog Writer when they have one. PNG is used instead of SVG because most social platforms don't render SVG previews.
 - **Titles and canonicals**: the root title template is `%s · Jatin Madan`; every page sets its own title, description and canonical through `pageMetadata()` (`src/lib/seo.ts`). `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` add the search consoles' verification tags when set.
 - **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<`, `>` and `&` escaped):
   - `Person` (`/#person`) + `WebSite` (`/#website`) on all pages; `ProfilePage` on the homepage
@@ -358,7 +359,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
   - `CreativeWork` + `BreadcrumbList` on AI artifacts
   - `CollectionPage` (with `about` on the hubs) + `ItemList` + `BreadcrumbList` on the blog, the topic hubs, Ignite 2026, the work, the AI section and Frontier Threat Defense
 - **PWA web manifest** (`/manifest.webmanifest`) with icons and theme color for mobile SEO.
-- **Favicon + Apple touch icon**: `src/app/favicon.ico` and real PNGs (`public/icon.png`, `public/apple-icon.png`) wired via metadata `icons`.
+- **Favicon + Apple touch icon**: `src/app/favicon.ico` (16, 32 and 48 px) and real PNGs (`public/icon.png`, `public/apple-icon.png`, full bleed for iOS) wired via metadata `icons`, all from the same pipeline; `public/feed-icon.png` (144 px) is the RSS channel image.
 - **Sitemap** covering static pages, the topic hubs and Ignite 2026 (dated by their newest post), blog posts (Cosmos) and AI artifacts, rendered on request.
 - **IndexNow** key file at `/<INDEXNOW_KEY>.txt` (see [IndexNow](#indexnow)).
 - **RSS feed** including all content (posts + artifacts) with categories.
@@ -373,4 +374,4 @@ Branding images are regenerated on every build via the `prebuild` npm script. Ru
 - `Dockerfile`, `.dockerignore` — The container image
 - `eslint.config.mjs` — ESLint configuration
 - `tsconfig.json` — TypeScript configuration
-- `scripts/generate-og-image.js` — Generates `og-image.png`, `icon.png`, and `apple-icon.png` (runs on `prebuild`)
+- `scripts/generate-og-image.js` — Generates `og-image.png`, `icon.png`, `apple-icon.png`, `feed-icon.png` and `src/app/favicon.ico` (runs on `prebuild`)
