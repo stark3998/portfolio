@@ -78,6 +78,17 @@ const nextConfig: NextConfig = {
     // Images are served as they are: no optimizer, and no sharp at runtime.
     unoptimized: true,
   },
+  async rewrites() {
+    return [
+      {
+        // IndexNow key file: /<key>.txt answers only for the exact INDEXNOW_KEY, checked at request
+        // time (src/app/indexnow/[key]/route.ts). Names shorter than 8 characters (robots.txt) never
+        // match, and real files and routes are matched before this rewrite.
+        source: "/:key([A-Za-z0-9-]{8,128}).txt",
+        destination: "/indexnow/:key",
+      },
+    ];
+  },
   async headers() {
     // When several entries match a path, the last one's CSP wins: specific paths come last.
     return [
