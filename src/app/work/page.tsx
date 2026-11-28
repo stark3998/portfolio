@@ -46,7 +46,7 @@ function WorkSection({ item, first }: { item: WorkItem; first: boolean }) {
           </Morph>
           {item.status ? <span className="tag tag-seal">{item.status}</span> : null}
         </div>
-        <p className="mt-4 text-[1.1875rem] leading-[1.45] tracking-[-0.012em] text-ink-muted">{item.tagline}</p>
+        <p className="t-lede mt-4 text-ink-muted">{item.tagline}</p>
         <div className="mt-6 grid gap-4">
           {item.story.map((paragraph) => (
             <p key={paragraph} className="t-small">

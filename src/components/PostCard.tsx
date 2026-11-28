@@ -57,9 +57,7 @@ export function PostCard({
   const split = feature && hero && layout === "split";
   const heading = (
     <Heading
-      className={`mt-2.5 ${
-        feature ? "text-[clamp(1.375rem,1.15rem+0.9vw,1.875rem)] font-bold leading-[1.15] tracking-[-0.028em]" : "t-h3"
-      }`}
+      className={`mt-2.5 ${feature ? "t-h2-card" : "t-h3"}`}
     >
       <MorphLink href={href} morph={morph} className="card-link card-title">
         {post.title}

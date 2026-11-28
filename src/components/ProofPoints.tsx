@@ -42,7 +42,7 @@ export default function ProofPoints({ className = "" }: { className?: string }) 
       {POINTS.map((point) => (
         <li key={point.label} className="min-w-0">
           <Link href={point.href} className="group block">
-            <span className="block text-[1.75rem] font-bold leading-none tracking-[-0.04em] text-ink tabular-nums sm:text-[2rem]">
+            <span className="t-stat block text-ink">
               {point.value}
             </span>
             <span className="mt-2 block text-[0.9375rem] font-semibold leading-snug text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-seal">

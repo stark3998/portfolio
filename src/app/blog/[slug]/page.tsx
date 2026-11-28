@@ -194,7 +194,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               </p>
             ) : null}
             <Morph kind="post" part="title" id={post.slug}>
-              <h1 className="mt-4 text-[clamp(2rem,1.45rem+2.6vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.038em]">
+              <h1 className="t-h1 mt-4">
                 {post.title}
               </h1>
             </Morph>

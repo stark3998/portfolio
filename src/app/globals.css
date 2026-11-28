@@ -200,6 +200,32 @@
     letter-spacing: -0.008em;
   }
 
+  /* The card-sized heading between t-h3 and t-h2: a lead post's title. */
+  .t-h2-card {
+    font-family: var(--ff-display);
+    font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.026em;
+  }
+
+  /* The home hero's one line under the name. */
+  .t-tagline {
+    font-size: clamp(1.375rem, 1.1rem + 1.25vw, 2.125rem);
+    font-weight: 450;
+    line-height: 1.25;
+    letter-spacing: -0.022em;
+  }
+
+  /* A figure that is the point (the proof points). */
+  .t-stat {
+    font-size: clamp(1.75rem, 1.5rem + 0.6vw, 2rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
   .t-lede {
     font-size: clamp(1.1875rem, 1.04rem + 0.62vw, 1.5rem);
     font-weight: 420;

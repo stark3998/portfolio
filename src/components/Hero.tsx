@@ -18,7 +18,7 @@ export default function Hero({ start, tracking }: { start: EntryPoint; tracking:
       <h1 id="hero-title" className="t-display">
         {PERSON_NAME}
       </h1>
-      <p className="mt-6 max-w-[30ch] text-[clamp(1.375rem,1.1rem+1.25vw,2.125rem)] font-[450] leading-[1.25] tracking-[-0.022em] text-ink-muted sm:mt-8">
+      <p className="t-tagline mt-6 max-w-[30ch] text-ink-muted sm:mt-8">
         I secure enterprise AI and modernize identity on Microsoft Entra, and write about both.
       </p>
       <div className="mt-8 flex flex-wrap gap-3 sm:mt-10">
