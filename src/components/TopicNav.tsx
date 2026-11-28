@@ -23,7 +23,8 @@ export function TopicNav({
     { id: "ignite-2026", label: "Ignite 2026", href: IGNITE_PATH },
   ];
   return (
-    <nav aria-label="Topics" className={`topic-nav ${className}`}>
+    // Named apart from the footer's "Topics" list: two navigation landmarks must not share a name.
+    <nav aria-label="Writing by topic" className={`topic-nav ${className}`}>
       <ul className="flex flex-wrap gap-2">
         {entries.map((entry) => (
           <li key={entry.id}>

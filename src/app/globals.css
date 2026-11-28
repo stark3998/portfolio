@@ -571,6 +571,27 @@
     color: color-mix(in oklab, var(--paper) 78%, transparent);
   }
 
+  /* Forced colours drop the fill that marks the current filter: draw it in the system's colours. */
+  @media (forced-colors: active) {
+    .topic-nav a[aria-current="page"] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .topic-nav a[aria-current="page"] .count {
+      color: HighlightText;
+    }
+  }
+
+  /* The small-screen menu drops in under the header. */
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-panel:not([hidden]) {
+      animation: menu-in 180ms var(--ease-out) both;
+    }
+  }
+
   /* ---------------------------------------------------------------- *
    * The home hero's ways in: "Start here" and "Now tracking", as two
    * ruled rows with a label column.
@@ -1003,6 +1024,13 @@
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 
