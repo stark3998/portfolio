@@ -20,7 +20,7 @@ export function Morph({
   return (
     <ViewTransition
       name={morphName(kind, part, id)}
-      share={{ [morphType(kind, id)]: "vt-morph", default: "none" }}
+      share={{ [morphType(kind, id)]: `vt-morph vt-morph-${part}`, default: "none" }}
       default="none"
     >
       {children}

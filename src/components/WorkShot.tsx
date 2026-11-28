@@ -31,7 +31,7 @@ export function WorkShot({
             alt={item.image.alt}
             loading={eager ? "eager" : "lazy"}
             fetchPriority={eager ? "high" : undefined}
-            decoding={eager ? "sync" : "async"}
+            decoding={eager ? undefined : "async"}
           />
         </div>
       </Morph>
