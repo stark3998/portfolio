@@ -18,6 +18,13 @@ export const LOCATION = {
 export const EMAIL = "jatinmadan39@gmail.com";
 /** Shown in the footer of every page and in the author box of every article. */
 export const DISCLAIMER = `Personal site. Views are my own and do not represent ${EMPLOYER} or its clients.`;
+/** The day /about was first published (YYYY-MM-DD): its ProfilePage dateCreated. */
+export const PROFILE_PAGE_CREATED = "2026-11-28";
+/**
+ * The day the facts in this file last changed (YYYY-MM-DD): /about's ProfilePage dateModified and its
+ * sitemap lastmod. Update it with the facts.
+ */
+export const PROFILE_UPDATED = "2026-11-28";
 /** The writing feed (src/app/blog/rss.xml/route.ts). */
 export const RSS_PATH = "/blog/rss.xml";
 

@@ -295,7 +295,7 @@ describe("standalone server (fixtures)", () => {
   test("the sitemap dates only what it can vouch for; pages invite large image previews", async () => {
     const { text } = await get("/sitemap.xml");
     const entry = (pathname) => text.match(new RegExp(`<url>\\s*<loc>[^<]*${pathname}</loc>[\\s\\S]*?</url>`, "u"))?.[0] ?? "";
-    assert.doesNotMatch(entry("/about"), /<lastmod>/u);
+    assert.match(entry("/about"), /<lastmod>\d{4}-\d{2}-\d{2}/u);
     assert.doesNotMatch(entry("/contact"), /<lastmod>/u);
     assert.match(entry("/blog"), /<lastmod>2026-11-2\d/u);
     assert.match(entry("/editorial"), /<lastmod>2026-11-28/u);

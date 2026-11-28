@@ -30,7 +30,7 @@ import {
   socialProfile,
 } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
-import { getAboutPageSchema } from "@/lib/structuredData";
+import { getProfilePageSchema } from "@/lib/structuredData";
 
 const TITLE = `About ${PERSON_NAME}`;
 const DESCRIPTION = `${PERSON_NAME}, ${JOB_TITLES.join(" and ")} at ${EMPLOYER} in ${LOCATION.locality}: experience, certifications, publications, speaking and contact.`;
@@ -87,7 +87,7 @@ export default function AboutPage() {
 
   return (
     <PageTransition>
-      <JsonLd data={getAboutPageSchema({ name: TITLE, description: DESCRIPTION })} />
+      <JsonLd data={getProfilePageSchema({ name: TITLE, description: DESCRIPTION })} />
       <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
         <header className="grid gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-8">

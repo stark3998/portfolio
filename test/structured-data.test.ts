@@ -1,11 +1,10 @@
 /**
- * The site-wide JSON-LD: one Person and one WebSite with stable @ids, the home page's ProfilePage
+ * The site-wide JSON-LD: one Person and one WebSite with stable @ids, /about's ProfilePage
  * pointing at that Person, and escaping that keeps every value inside its script element.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  getAboutPageSchema,
   getArticleSchema,
   getBreadcrumbSchema,
   getCollectionPageSchema,
@@ -65,18 +64,22 @@ describe("site graph", () => {
 });
 
 describe("page schemas", () => {
-  test("the home page is a ProfilePage about the Person", () => {
-    const page = getProfilePageSchema({ name: "Jatin Madan", description: "Profile" });
+  test("/about is the ProfilePage of the Person, dated", () => {
+    const page = getProfilePageSchema({ name: "About Jatin Madan", description: "About" });
     assert.equal(page["@type"], "ProfilePage");
-    assert.equal((page.mainEntity as Node)["@id"], personId());
-    assert.deepEqual(page.isPartOf, { "@id": websiteId() });
-  });
-
-  test("/about is an AboutPage about the same Person", () => {
-    const page = getAboutPageSchema({ name: "About Jatin Madan", description: "About" });
-    assert.equal(page["@type"], "AboutPage");
+    assert.equal(page["@id"], `${SITE_URL}/about#profilepage`);
     assert.equal(page.url, `${SITE_URL}/about`);
     assert.equal((page.mainEntity as Node)["@id"], personId());
+    assert.deepEqual(page.isPartOf, { "@id": websiteId() });
+    assert.match(String(page.dateCreated), /^\d{4}-\d{2}-\d{2}$/u);
+    assert.match(String(page.dateModified), /^\d{4}-\d{2}-\d{2}$/u);
+  });
+
+  test("the home page is a WebPage about the same Person, not a profile page", () => {
+    const page = getWebPageSchema({ path: "/", name: "Jatin Madan", description: "Home", aboutPerson: true });
+    assert.equal(page["@type"], "WebPage");
+    assert.deepEqual(page.about, { "@id": personId() });
+    assert.equal(getWebPageSchema({ path: "/editorial", name: "E", description: "D" }).about, undefined);
   });
 
   test("hubs are CollectionPages with their items and their subject", () => {

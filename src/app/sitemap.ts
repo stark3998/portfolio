@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { getAllItems, isAIItem } from "@/lib/content";
 import { getAllPosts } from "@/lib/blog";
 import { EDITORIAL_UPDATED } from "@/lib/editorial";
+import { PROFILE_UPDATED } from "@/lib/profile";
 import { igniteHubUpdated } from "@/lib/ignite2026";
 import { IGNITE_PATH, TOPIC_IDS, postsInTopic } from "@/lib/topics";
 
@@ -32,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: "", changeFrequency: "weekly", priority: 1, lastModified: latest },
       { url: "/work", changeFrequency: "monthly", priority: 0.9 },
       { url: "/blog", changeFrequency: "weekly", priority: 0.9, lastModified: latest },
-      { url: "/about", changeFrequency: "monthly", priority: 0.8 },
+      { url: "/about", changeFrequency: "monthly", priority: 0.8, lastModified: new Date(`${PROFILE_UPDATED}T00:00:00Z`) },
       { url: "/editorial", changeFrequency: "yearly", priority: 0.4, lastModified: new Date(`${EDITORIAL_UPDATED}T00:00:00Z`) },
       { url: "/ai", changeFrequency: "weekly", priority: 0.7, lastModified: newest(items.filter(isAIItem)) },
       { url: "/contact", changeFrequency: "monthly", priority: 0.6 },

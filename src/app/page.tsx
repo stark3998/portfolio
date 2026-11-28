@@ -7,7 +7,7 @@ import type { BlogPost } from "@/lib/blog";
 import { nowTracking, startHere } from "@/lib/entry-points";
 import { toPostSummary } from "@/lib/post-display";
 import { pageMetadata } from "@/lib/seo";
-import { getProfilePageSchema } from "@/lib/structuredData";
+import { getWebPageSchema } from "@/lib/structuredData";
 import { KNOWS_ABOUT } from "@/lib/profile";
 import { writingCounts } from "@/lib/content";
 
@@ -48,7 +48,7 @@ export default async function Home() {
     .map(toPostSummary);
   return (
     <PageTransition>
-      <JsonLd data={getProfilePageSchema({ name: TITLE, description: DESCRIPTION })} />
+      <JsonLd data={getWebPageSchema({ path: "/", name: TITLE, description: DESCRIPTION, aboutPerson: true })} />
       <HomeSections
         latestPosts={latest}
         topicCounts={all ? writingCounts(all) : null}

@@ -6,6 +6,8 @@ import {
   KNOWS_ABOUT,
   LOCATION,
   PERSON_NAME,
+  PROFILE_PAGE_CREATED,
+  PROFILE_UPDATED,
   SITE_URL,
   SOCIAL_PROFILES,
   isActive,
@@ -15,8 +17,9 @@ import { publisherFromUrl, sourceTitle } from "./sources.ts";
 /**
  * schema.org JSON-LD for the site. One Person (`<site>/#person`) and one
  * WebSite (`<site>/#website`) are emitted on every page by the root layout;
- * pages reference them by @id (ProfilePage on the home page, author and
- * publisher on articles and artifacts, isPartOf on collections).
+ * pages reference them by @id (ProfilePage on /about, about on the home
+ * page, author and publisher on articles and artifacts, isPartOf on
+ * collections).
  */
 
 type JsonLdNode = Record<string, unknown>;
@@ -125,42 +128,45 @@ export function getSiteGraph(baseUrl: string = SITE_URL, imageUrl?: string): Jso
   };
 }
 
-/** The home page is a profile page about the person. */
-export function getProfilePageSchema(input: { baseUrl?: string; name: string; description: string }): JsonLdNode {
+/**
+ * /about is the profile page: a ProfilePage whose main entity is the site's Person, dated (Google's
+ * profile-page features read it there; the home page, a hub of work and writing, is not one).
+ */
+export function getProfilePageSchema(input: {
+  baseUrl?: string;
+  name: string;
+  description: string;
+  dateCreated?: string;
+  dateModified?: string;
+}): JsonLdNode {
   const baseUrl = input.baseUrl ?? SITE_URL;
   return {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
-    "@id": `${baseUrl}/#profilepage`,
-    url: `${baseUrl}/`,
-    name: input.name,
-    description: input.description,
-    inLanguage: "en-US",
-    isPartOf: { "@id": websiteId(baseUrl) },
-    mainEntity: personRef(baseUrl),
-    about: { "@id": personId(baseUrl) },
-  };
-}
-
-/** /about: an AboutPage whose subject is the site's Person. */
-export function getAboutPageSchema(input: { baseUrl?: string; name: string; description: string }): JsonLdNode {
-  const baseUrl = input.baseUrl ?? SITE_URL;
-  return {
-    "@context": "https://schema.org",
-    "@type": "AboutPage",
-    "@id": `${baseUrl}/about#aboutpage`,
+    "@id": `${baseUrl}/about#profilepage`,
     url: `${baseUrl}/about`,
     name: input.name,
     description: input.description,
     inLanguage: "en-US",
+    dateCreated: input.dateCreated ?? PROFILE_PAGE_CREATED,
+    dateModified: input.dateModified ?? PROFILE_UPDATED,
     isPartOf: { "@id": websiteId(baseUrl) },
     mainEntity: personRef(baseUrl),
     about: { "@id": personId(baseUrl) },
   };
 }
 
-/** A plain page of the site (the editorial standards): a WebPage by the site's Person. */
-export function getWebPageSchema(input: { baseUrl?: string; path: string; name: string; description: string }): JsonLdNode {
+/**
+ * A plain page of the site: a WebPage by the site's Person (the editorial standards), or about them
+ * (the home page, `aboutPerson`).
+ */
+export function getWebPageSchema(input: {
+  baseUrl?: string;
+  path: string;
+  name: string;
+  description: string;
+  aboutPerson?: boolean;
+}): JsonLdNode {
   const baseUrl = input.baseUrl ?? SITE_URL;
   return {
     "@context": "https://schema.org",
@@ -172,6 +178,7 @@ export function getWebPageSchema(input: { baseUrl?: string; path: string; name: 
     inLanguage: "en-US",
     isPartOf: { "@id": websiteId(baseUrl) },
     author: { "@id": personId(baseUrl) },
+    ...(input.aboutPerson ? { about: { "@id": personId(baseUrl) } } : {}),
   };
 }
 
