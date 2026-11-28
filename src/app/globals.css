@@ -39,34 +39,6 @@
   --font-ui: var(--ff-display);
   --font-serif: var(--ff-serif);
   --font-mono: var(--ff-mono);
-
-  /* ------------------------------------------------------------------
-   * Legacy bridge. The blog pages (src/app/blog/**) and the components
-   * only they use (ReadingProgress, ShareButtons, TableOfContents) still
-   * use the old "Refined Azure" names. These aliases keep them on the new
-   * palette, in light and dark, until phase 2 restyles them. Remove the
-   * block once nothing references azure/teal/amber/slate/heading/body.
-   * ------------------------------------------------------------------ */
-  --color-azure: var(--seal);
-  --color-azure-light: var(--seal-wash);
-  --color-azure-dark: var(--seal-strong);
-  --color-teal: var(--seal);
-  --color-teal-light: var(--seal-wash);
-  --color-amber: var(--caution);
-  --color-slate-dark: var(--ink);
-  --color-slate-mid: var(--ink-muted);
-  --color-slate-50: var(--raised);
-  --color-slate-100: var(--sunken);
-  --color-slate-200: var(--rule);
-  --color-slate-300: var(--rule);
-  --color-slate-400: var(--rule-strong);
-  --color-slate-500: var(--ink-muted);
-  --color-slate-600: var(--ink-muted);
-  --color-slate-700: var(--ink);
-  --color-slate-800: var(--ink);
-  --color-slate-900: var(--ink);
-  --font-heading: var(--ff-display);
-  --font-body: var(--ff-serif);
 }
 
 /* ------------------------------------------------------------------ *
@@ -585,36 +557,6 @@
       animation-name: rosette-settle-ccw;
     }
   }
-
-  /* ---------------------------------------------------------------- *
-   * Long-form text: blog articles (phase 2 restyles the page around it)
-   * ---------------------------------------------------------------- */
-  .prose h2 {
-    font-family: var(--ff-display);
-    font-variation-settings: "wdth" 110;
-    color: var(--ink);
-    margin-top: 2em;
-    margin-bottom: 0.75em;
-  }
-
-  .prose p {
-    line-height: 1.75;
-    color: var(--ink);
-  }
-
-  .prose code {
-    background-color: var(--sunken);
-    padding: 0.1em 0.35em;
-    border-radius: var(--radius-sm);
-    font-size: 0.88em;
-    color: var(--ink);
-  }
-
-  .prose a {
-    color: var(--seal);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 
 @keyframes rosette-fade {
@@ -645,12 +587,66 @@
 }
 
 /* ------------------------------------------------------------------ *
- * Blog article HTML (sanitized Blog Writer output)
+ * Reading progress (article pages): a CSS scroll timeline, no script.
+ * Browsers without scroll-driven animations show nothing.
+ * ------------------------------------------------------------------ */
+.reading-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background-color: var(--seal);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    animation: reading-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes reading-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Articles: sanitized Blog Writer HTML (the article dialect)
+ * Source Serif at a reading size on a ~68-character measure, Archivo
+ * headings, and the dialect's code, callouts, tables, diagrams,
+ * footnote citations and the employer disclaimer that can end the body.
+ * Code token colours live in src/app/blog/[slug]/pygments.css.
  * ------------------------------------------------------------------ */
 .blog-content {
+  --code-bg: #eef2ef;
+  --code-ink: #13233b;
+  max-width: 42.5rem;
   font-family: var(--ff-serif);
-  line-height: 1.75;
+  font-size: 1.125rem;
+  line-height: 1.72;
   color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 64rem) {
+  .blog-content {
+    font-size: 1.1875rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .blog-content {
+    --code-bg: #0e1925;
+    --code-ink: #dfe6ee;
+  }
+}
+
+.blog-content p {
+  margin: 0 0 1.15em;
 }
 
 .blog-content h1,
@@ -659,112 +655,65 @@
 .blog-content h4 {
   font-family: var(--ff-display);
   color: var(--ink);
-  margin-top: 2em;
-  margin-bottom: 0.75em;
-  font-weight: 620;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
+  text-wrap: balance;
 }
 
-.blog-content h1 {
-  font-size: 1.75em;
-}
-
+.blog-content h1,
 .blog-content h2 {
-  font-size: 1.5em;
+  margin: 2.2em 0 0.6em;
+  font-size: 1.45em;
+  font-weight: 620;
   font-variation-settings: "wdth" 110;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 .blog-content h3 {
-  font-size: 1.25em;
+  margin: 1.8em 0 0.5em;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
 }
 
 .blog-content h4 {
-  font-size: 1.1em;
-  margin-top: 1.5em;
-  margin-bottom: 0.5em;
-}
-
-.blog-content p {
-  line-height: 1.75;
-  color: var(--ink);
-  margin-bottom: 1.25em;
-}
-
-.blog-content pre {
-  background: #121a26;
-  color: #dfe6ee;
-  padding: 1rem 1.125rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--rule);
-  overflow-x: auto;
-  margin: 1.5em 0;
-  font-size: 0.875em;
-  line-height: 1.6;
-}
-
-.blog-content pre code {
-  background: none;
-  padding: 0;
-  color: inherit;
-  font-size: inherit;
-}
-
-.blog-content code {
-  background-color: var(--sunken);
-  padding: 0.1em 0.35em;
-  border-radius: var(--radius-sm);
-  font-size: 0.88em;
-  color: var(--ink);
-}
-
-.blog-content blockquote {
-  border-left: 3px solid var(--seal);
-  padding: 0.25rem 0 0.25rem 1.25rem;
-  margin: 1.75em 0;
-  color: var(--ink-muted);
-  font-style: italic;
-}
-
-.blog-content blockquote p {
-  margin-bottom: 0;
-  color: inherit;
-}
-
-.blog-content img {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-lg);
-  margin: 1.5em 0;
-}
-
-.blog-content table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.5em 0;
-  font-family: var(--ff-display);
-  font-size: 0.9em;
-}
-
-.blog-content th,
-.blog-content td {
-  border-bottom: 1px solid var(--rule);
-  padding: 0.6rem 0.8rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-.blog-content th {
-  border-bottom-color: var(--rule-strong);
+  margin: 1.6em 0 0.4em;
+  font-size: 1em;
   font-weight: 600;
-  color: var(--ink);
+  line-height: 1.35;
+}
+
+.blog-content h2 + h3 {
+  margin-top: 1em;
+}
+
+.blog-content h2[id],
+.blog-content h3[id],
+.blog-content li[id] {
+  scroll-margin-top: calc(var(--header-h) + 2rem);
+}
+
+.blog-content a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--seal) 60%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.blog-content a:hover {
+  text-decoration-color: var(--seal);
+  text-decoration-thickness: 2px;
+}
+
+.blog-content strong {
+  font-weight: 650;
 }
 
 .blog-content ul,
 .blog-content ol {
-  padding-left: 1.5em;
-  margin: 1em 0;
-  color: var(--ink);
+  margin: 0 0 1.15em;
+  padding-left: 1.4em;
 }
 
 .blog-content ul {
@@ -776,49 +725,150 @@
 }
 
 .blog-content li {
-  margin-bottom: 0.4em;
-  line-height: 1.7;
+  margin: 0.35em 0;
+  padding-left: 0.2em;
+}
+
+.blog-content li > p {
+  margin-bottom: 0.5em;
 }
 
 .blog-content li::marker {
   color: var(--ink-muted);
 }
 
-.blog-content a {
-  color: var(--seal);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.blog-content ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.25em;
 }
 
-.blog-content strong {
-  color: var(--ink);
-  font-weight: 650;
+.blog-content li.task-list-item input {
+  margin-right: 0.5em;
+  vertical-align: middle;
+  accent-color: var(--seal);
 }
 
-.blog-content .frontmatter {
-  display: none;
+.blog-content blockquote {
+  margin: 1.6em 0;
+  padding: 0.1em 0 0.1em 1.25em;
+  border-left: 3px solid var(--seal);
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.blog-content blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .blog-content hr {
-  border: none;
-  border-top: 1px solid var(--rule);
   margin: 2.5em 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
 }
 
-/* Blog Writer v2 article dialect: callouts, citations (footnotes), task
- * lists, diagrams. Code token colours live in src/app/blog/[slug]/pygments.css. */
-.blog-content h2[id],
-.blog-content h3[id],
-.blog-content li[id] {
-  scroll-margin-top: calc(var(--header-h) + 2rem);
+.blog-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.blog-content figure {
+  margin: 1.8em 0;
+}
+
+.blog-content figcaption {
+  margin-top: 0.6em;
+  font-family: var(--ff-display);
+  font-size: 0.8em;
+  color: var(--ink-muted);
+}
+
+/* Diagrams are rendered on white: keep them on a white sheet in either scheme. */
+.blog-content figure.mermaid {
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  text-align: center;
+}
+
+.blog-content figure.mermaid img {
+  margin: 0 auto;
+  border-radius: 0;
+}
+
+.blog-content :not(pre) > code {
+  padding: 0.08em 0.35em;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--sunken);
+  font-family: var(--ff-mono);
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+}
+
+.blog-content pre {
+  margin: 1.6em 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background-color: var(--code-bg);
+  color: var(--code-ink);
+  font-family: var(--ff-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.blog-content pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+
+/* Tables scroll inside their own wrapper (added by the page), keeping table semantics. */
+.blog-content .table-scroll {
+  margin: 1.6em 0;
+  overflow-x: auto;
+}
+
+.blog-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ff-display);
+  font-size: 0.8125em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.blog-content th,
+.blog-content td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.blog-content th {
+  border-bottom-color: var(--rule-strong);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.blog-content th:first-child,
+.blog-content td:first-child {
+  padding-left: 0;
 }
 
 .blog-content aside.callout {
-  margin: 1.75em 0;
-  padding: 0.875rem 1.125rem;
-  border-left: 3px solid var(--seal);
+  margin: 1.8em 0;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--rule-strong);
   border-radius: 0 var(--radius) var(--radius) 0;
-  background-color: var(--seal-wash);
+  background-color: var(--raised);
+  font-size: 0.95em;
 }
 
 .blog-content aside.callout > :last-child {
@@ -835,39 +885,81 @@
   background-color: var(--caution-wash);
 }
 
+/* Footnote citations: [n] markers in the text, the list at the end. */
+.blog-content sup.footnote-ref {
+  font-size: 0.68em;
+  line-height: 0;
+}
+
 .blog-content sup.footnote-ref a,
 .blog-content a.footnote-backref {
+  padding: 0 0.1em;
+  color: var(--seal);
+  font-family: var(--ff-display);
+  font-weight: 600;
   text-decoration: none;
 }
 
+.blog-content sup.footnote-ref a:hover,
+.blog-content a.footnote-backref:hover {
+  text-decoration: underline;
+}
+
+.blog-content hr.footnotes-sep {
+  margin: 3em 0 1.5em;
+}
+
 .blog-content section.footnotes {
-  font-size: 0.9em;
+  font-size: 0.85em;
+  line-height: 1.6;
   color: var(--ink-muted);
 }
 
-.blog-content section.footnotes p {
-  margin-bottom: 0.5em;
-  color: inherit;
+.blog-content section.footnotes::before {
+  content: "Sources";
+  display: block;
+  margin-bottom: 0.75rem;
+  font-family: var(--ff-display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.blog-content ul.contains-task-list {
-  list-style: none;
-  padding-left: 0.25em;
+.blog-content section.footnotes ol {
+  padding-left: 1.6em;
 }
 
-.blog-content li.task-list-item input {
-  margin-right: 0.5em;
-  vertical-align: middle;
-  accent-color: var(--seal);
+.blog-content section.footnotes li.footnote-item p {
+  margin: 0;
 }
 
-.blog-content figure.mermaid {
-  margin: 1.5em 0;
-  text-align: center;
+.blog-content section.footnotes a {
+  overflow-wrap: anywhere;
 }
 
-.blog-content figure.mermaid img {
-  margin: 0 auto;
+.blog-content li.footnote-item:target {
+  background-color: var(--seal-wash);
+}
+
+/* The employer disclaimer Blog Writer can append: <hr><p><em>…</em></p> at the very end. */
+.blog-content > hr:has(+ p:last-child > em:only-child) {
+  margin: 3em 0 1.25em;
+}
+
+.blog-content > hr + p:last-child:has(> em:only-child) {
+  font-family: var(--ff-display);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.blog-content > hr + p:last-child > em:only-child {
+  font-style: normal;
+}
+
+/* Legacy posts: their v1 frontmatter banner is removed when loaded; hide any that remain. */
+.blog-content .frontmatter {
+  display: none;
 }
 
 /* ------------------------------------------------------------------ *

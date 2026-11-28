@@ -115,10 +115,10 @@ describe("standalone server (fixtures)", () => {
     }
   });
 
-  test("a renamed post's old slug points at the new one", async () => {
-    const { response, text } = await get("/blog/agent-least-privilege-field-guide");
-    assert.equal(response.status, 200);
-    assert.ok(text.includes(`url=/blog/${POST}`));
+  test("a renamed post's old slug is a permanent redirect to the new one", async () => {
+    const { response } = await get("/blog/agent-least-privilege-field-guide");
+    assert.equal(response.status, 308);
+    assert.equal(new URL(response.headers.get("location"), base).pathname, `/blog/${POST}`);
   });
 
   test("/blog-media serves listed assets with the security headers, and nothing else", async () => {

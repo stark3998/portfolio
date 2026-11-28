@@ -10,6 +10,8 @@ interface ContentGridProps {
   emptyMessage?: string;
   /** A category every item shares on this page, so its tag is noise. */
   hideCategory?: string;
+  /** Heading level of each item's title: 2 under the page's H1, 3 under a section heading. */
+  headingLevel?: 2 | 3;
 }
 
 const ALL = "All";
@@ -20,6 +22,7 @@ export function ContentGrid({
   showFilters = true,
   emptyMessage = "No posts are published yet.",
   hideCategory,
+  headingLevel = 2,
 }: ContentGridProps) {
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -63,7 +66,12 @@ export function ContentGrid({
 
       <div className="ruled-list border-y border-rule" aria-live="polite">
         {filtered.map((item) => (
-          <ContentCard key={`${item.type}:${item.slug}`} item={item} hideCategory={hideCategory} />
+          <ContentCard
+            key={`${item.type}:${item.slug}`}
+            item={item}
+            hideCategory={hideCategory}
+            headingLevel={headingLevel}
+          />
         ))}
       </div>
     </div>

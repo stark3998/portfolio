@@ -9,6 +9,14 @@ export const OG_IMAGE = {
   alt: "Jatin Madan: enterprise AI security and Microsoft Entra identity",
 } as const;
 
+export interface SocialImage {
+  /** Site-relative or absolute. */
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
 export interface PageMetadataInput {
   /**
    * The page's own title. The root layout's template appends "· Jatin Madan".
@@ -17,11 +25,15 @@ export interface PageMetadataInput {
   title?: string;
   absoluteTitle?: string;
   description: string;
-  /** Site-relative path, e.g. "/contact". Becomes the canonical URL. */
+  /** Site-relative path, e.g. "/contact". The canonical URL unless `canonical` says otherwise. */
   path: string;
+  /** A canonical elsewhere (a post first published on another site). */
+  canonical?: string;
   keywords?: string[];
   /** Set for articles and artifacts: makes og:type "article". */
   article?: { publishedTime?: string; modifiedTime?: string; tags?: string[] };
+  /** The page's own social card (a post's ogImage); the site card otherwise. */
+  image?: SocialImage;
   noindex?: boolean;
 }
 
@@ -32,20 +44,21 @@ export interface PageMetadataInput {
  */
 export function pageMetadata(input: PageMetadataInput): Metadata {
   const fullTitle = input.absoluteTitle ?? `${input.title} · ${PERSON_NAME}`;
+  const image = input.image ?? OG_IMAGE;
   const shared = {
     title: fullTitle,
     description: input.description,
     url: input.path,
     siteName: PERSON_NAME,
     locale: "en_US",
-    images: [OG_IMAGE],
+    images: [image],
   };
 
   return {
     title: input.absoluteTitle ? { absolute: input.absoluteTitle } : input.title,
     description: input.description,
     ...(input.keywords?.length ? { keywords: input.keywords } : {}),
-    alternates: { canonical: input.path },
+    alternates: { canonical: input.canonical ?? input.path },
     ...(input.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: input.article
       ? {
@@ -62,7 +75,7 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
       title: fullTitle,
       description: input.description,
       creator: X_HANDLE,
-      images: [OG_IMAGE.url],
+      images: [image.url],
     },
   };
 }
