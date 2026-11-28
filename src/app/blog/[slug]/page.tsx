@@ -16,6 +16,7 @@ import {
   wrapTables,
 } from "@/lib/post-display";
 import { prepareArticleHtml } from "@/lib/article-html";
+import { EDITORIAL_PATH, reportErrorHref } from "@/lib/editorial";
 import type { ArticleParts } from "@/lib/references";
 import { primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
@@ -262,7 +263,29 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
               {post.series ? <SeriesNav series={post.series} slug={post.slug} parts={parts} /> : null}
 
-              <div className="mt-12 grid max-w-[42rem] gap-8">
+              <aside
+                aria-labelledby="provenance-title"
+                className="mt-12 max-w-[42rem] border-t border-rule pt-6 text-[0.9375rem] leading-[1.6]"
+              >
+                <h2 id="provenance-title" className="t-h4">
+                  {post.schemaVersion === 2 ? "How this article was made" : "About this post"}
+                </h2>
+                <p className="mt-2 text-ink-muted">
+                  {post.schemaVersion === 2
+                    ? `Researched and drafted with AI assistance, checked against primary sources (Microsoft Learn and official documentation first) and approved by ${PERSON_NAME} before publishing.`
+                    : "An older post, drafted with AI by an earlier, more automated version of the publishing pipeline. It predates the editorial standards."}
+                </p>
+                <p className="t-ui mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                  <Link href={EDITORIAL_PATH} className="link-seal">
+                    Editorial standards
+                  </Link>
+                  <a href={reportErrorHref(post.title, post.canonicalUrl ?? postUrl)} className="link-seal">
+                    Report an error
+                  </a>
+                </p>
+              </aside>
+
+              <div className="mt-10 grid max-w-[42rem] gap-8">
                 <div className="border-t border-rule pt-6">
                   <ShareButtons title={post.title} url={post.canonicalUrl ?? postUrl} />
                 </div>

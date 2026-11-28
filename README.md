@@ -33,9 +33,12 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 - **Topic hubs** `/topics/agents`, `/topics/identity`, `/topics/governance`: the posts whose pillar is the topic or whose tags put them in it (`src/lib/topics.ts`), the work built on the topic and **From the community**: two to five community sources offered on the topic (`communityFor`: the closest matches first, at most one newsletter or podcast). Other topics are 404s.
 - **`/ignite-2026`**: the announcement tracker, every post whose title says "Ignite 2026" or whose tags contain "ignite" (case-insensitive; a tag or title naming another Ignite year does not count), grouped by topic, and the community recaps of the event
 - **The Ignite 2026 tracker** (`src/lib/ignite2026.ts`): a typed list of announcements (product, feature, status GA or Preview, the day announced, Microsoft's own sources and, optionally, the slug of the post that covers it), rendered as a status table with an anchor per row (`/ignite-2026#<product-feature>`, or the row's own `anchor` to keep a link working after a rename). It is empty until rows are checked against their sources; until then the page shows the posts only. With every change to the rows, set `IGNITE_2026_UPDATED` to that day: it dates the hub on the home page and in the sitemap, and `npm test` checks the rows (https sources, real dates, unique anchors, post slugs)
-- Article pages: a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when `updatedAt` falls on a later day than `publishedAt`, corrections, series navigation, share links, an author box with credentials and follow links, and related posts (by tags and pillar)
+- Article pages: a reading measure, a table of contents with a scroll spy (a disclosure on small screens), a CSS-only reading-progress line, the hero image (not title cards), **References** (the footnotes lifted out of the HTML by `src/lib/references.ts`: title, domain and a Microsoft Learn badge for learn.microsoft.com, plain followed links), "Updated" when `updatedAt` falls on a later day than `publishedAt`, corrections, series navigation, how the article was made (for a v2 article: researched with AI assistance, checked against primary sources and approved; for an older post: that it predates the editorial standards) with links to the editorial standards and **Report an error** (an email with the article's title and address filled in), share links, an author box with credentials and follow links, and related posts (by tags and pillar)
 - Renamed posts answer their old URL with a permanent redirect (308)
 - **Feeds** (`src/lib/feed.ts`): `/blog/rss.xml` (every post and repo artifact) and one per hub, `/topics/<pillar>/rss.xml` (the posts the hub lists), announced on the hub with `<link rel="alternate">`. Each post carries its whole sanitized article in `content:encoded` (hero image first, links and media absolute); the channel has an image (`public/feed-icon.png`), `dc:creator`, permalink guids, a `ttl` of 60 minutes and a `lastBuildDate` from its newest item. `/feed.xml` and `/rss.xml` redirect (308) to `/blog/rss.xml`
+
+### Editorial standards (`/editorial`)
+- How articles are made, in plain language: researched and drafted with AI assistance, checked against primary sources (Microsoft Learn and official documentation first) and approved before publishing; every claim cited; corrections dated on the article; community work credited; the illustrations made with an AI image model; and the older posts from the earlier, automated pipeline, which predate these standards. Linked from the footer, the author box and every article. Prerendered; `EDITORIAL_UPDATED` (`src/lib/editorial.ts`) dates it
 
 ### AI (`/ai`)
 - AI section surfacing **AI-tagged posts and interactive HTML artifacts**
@@ -76,7 +79,7 @@ Light only (`src/app/globals.css`): white paper, Prussian ink and one seal green
 
 - **Only the replica reaches the site.** The server binds `127.0.0.1` (`PORTFOLIO_BIND`), so nothing else in the Container Apps environment can connect to it. Blog Writer's gateway is the only ingress target; it proxies the site hosts to `http://127.0.0.1:3000` and sets `x-forwarded-host` / `x-forwarded-proto`.
 - **Publishing needs no build.** Blog Writer upserts the post's document in Cosmos DB, calls `POST http://127.0.0.1:3000/_bw/revalidate`, then polls `GET http://127.0.0.1:3000/blog/<slug>` until the page carries `<meta name="bw-updated-at" content="<the document's updatedAt>">`. No GitHub Actions build, workflow dispatch or PAT.
-- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
+- **Rendering.** Pages that show posts or GitHub data render on each request from in-process caches: `/`, `/work`, `/blog`, `/blog/<slug>`, `/topics/<pillar>`, `/ignite-2026`, `/ai`, `/sitemap.xml`, `/blog/rss.xml`, `/topics/<pillar>/rss.xml`. `/about`, `/editorial`, `/frontier-threat-defense`, `/contact`, `/ai/<slug>` (repo artifacts), `robots.txt` and the web manifest are prerendered at build time. `next build` never reads Cosmos DB: it needs no Azure credentials or network access to Azure.
 - **Responses.** Dynamic pages are `Cache-Control: private, no-store` (the Next.js default); real 404s for unknown, unpublished and future posts; `X-Powered-By` is off.
 
 ### Internal routes (`/_bw/*`)
@@ -287,6 +290,7 @@ src/
     %5Fbw/health/route.ts          # GET /_bw/health
     %5Fbw/revalidate/route.ts      # POST /_bw/revalidate
     contact/page.tsx      # Contact page
+    editorial/page.tsx    # Editorial standards (prerendered)
     sitemap.ts            # Sitemap
     robots.ts             # Robots.txt
     layout.tsx            # Root layout with analytics
@@ -298,6 +302,7 @@ src/
     topics.ts             # Topic hubs and the Ignite 2026 match
     ignite2026.ts         # The Ignite 2026 announcement tracker (rows, anchors, checks)
     entry-points.ts       # The home hero's Start here and Now tracking
+    editorial.ts          # The editorial standards' date and the Report an error link
     community.ts          # Community credit: the sources, their groups and the picks for each hub
     references.ts         # Footnotes -> References on article pages
     feed.ts               # RSS: whole articles, the channel image, the site and topic feeds
@@ -359,7 +364,7 @@ Analytics are optional and initialized globally via `AnalyticsProvider` (loaded 
 - **Open Graph + Twitter Card** metadata on all pages, with a real **PNG social image** (`public/og-image.png`, 1200×630) generated at build time via `scripts/generate-og-image.js` (uses `sharp`): in the site's light style, a white card on mist with the name, one line on the work, the address and the guilloche monogram, and no more text than that. Its text is pre-outlined from Inter (SIL Open Font License; the system fonts the site uses cannot be shipped in an image) into `scripts/brand/og-text.json`, so the image is the same on any build machine. Blog posts use their own 1200×630 PNG `ogImage` from Blog Writer when they have one. PNG is used instead of SVG because most social platforms don't render SVG previews.
 - **Titles and canonicals**: the root title template is `%s · Jatin Madan`; every page sets its own title, description and canonical through `pageMetadata()` (`src/lib/seo.ts`). `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` add the search consoles' verification tags when set.
 - **JSON-LD structured data** (native `<script type="application/ld+json">` in the server-rendered HTML, with `<`, `>` and `&` escaped):
-  - `Person` (`/#person`) + `WebSite` (`/#website`) on all pages; `ProfilePage` on the homepage
+  - `Person` (`/#person`) + `WebSite` (`/#website`) on all pages, both with `publishingPrinciples` pointing at `/editorial`; `ProfilePage` on the homepage; `WebPage` on `/editorial`
   - `BlogPosting` + `BreadcrumbList` (Home, Writing, the post's topic hub) on blog posts. `TechArticle` was considered: schema.org accepts it, but Google's Article rich results only name `Article`, `NewsArticle` and `BlogPosting`, so posts stay `BlogPosting`
   - `AboutPage` on `/about`
   - `CreativeWork` + `BreadcrumbList` on AI artifacts

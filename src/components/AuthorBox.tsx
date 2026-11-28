@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FollowLinks } from "./FollowLinks";
 import { Monogram } from "./Monogram";
+import { EDITORIAL_PATH } from "@/lib/editorial";
 import { CERTIFICATIONS, CERTIFICATION_COUNTS, EMPLOYER, JOB_TITLES, PERSON_NAME } from "@/lib/profile";
 
 /** The certifications named in the author box: the expert-level ones and the security one. */
@@ -43,6 +44,9 @@ export function AuthorBox() {
         <FollowLinks location="author-box" ids={["linkedin", "rss"]} />
         <Link href="/about" className="link-seal t-ui inline-flex min-h-11 items-center">
           About Jatin
+        </Link>
+        <Link href={EDITORIAL_PATH} className="link-seal t-ui inline-flex min-h-11 items-center">
+          Editorial standards
         </Link>
       </div>
     </aside>

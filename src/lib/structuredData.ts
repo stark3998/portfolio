@@ -19,6 +19,11 @@ import {
 
 type JsonLdNode = Record<string, unknown>;
 
+/** The editorial standards page (src/app/editorial/page.tsx): the site's publishing principles. */
+export function editorialUrl(baseUrl: string = SITE_URL): string {
+  return `${baseUrl}/editorial`;
+}
+
 export function personId(baseUrl: string = SITE_URL): string {
   return `${baseUrl}/#person`;
 }
@@ -82,6 +87,7 @@ export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `
       url: cert.url,
     })),
     sameAs: SOCIAL_PROFILES.map((profile) => profile.href),
+    publishingPrinciples: editorialUrl(baseUrl),
   };
 }
 
@@ -96,6 +102,7 @@ export function getWebsiteSchema(baseUrl: string = SITE_URL): JsonLdNode {
     inLanguage: "en-US",
     publisher: { "@id": personId(baseUrl) },
     author: { "@id": personId(baseUrl) },
+    publishingPrinciples: editorialUrl(baseUrl),
   };
 }
 
@@ -138,6 +145,22 @@ export function getAboutPageSchema(input: { baseUrl?: string; name: string; desc
     isPartOf: { "@id": websiteId(baseUrl) },
     mainEntity: personRef(baseUrl),
     about: { "@id": personId(baseUrl) },
+  };
+}
+
+/** A plain page of the site (the editorial standards): a WebPage by the site's Person. */
+export function getWebPageSchema(input: { baseUrl?: string; path: string; name: string; description: string }): JsonLdNode {
+  const baseUrl = input.baseUrl ?? SITE_URL;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${baseUrl}${input.path}#webpage`,
+    url: `${baseUrl}${input.path}`,
+    name: input.name,
+    description: input.description,
+    inLanguage: "en-US",
+    isPartOf: { "@id": websiteId(baseUrl) },
+    author: { "@id": personId(baseUrl) },
   };
 }
 

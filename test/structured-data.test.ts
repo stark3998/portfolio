@@ -11,6 +11,7 @@ import {
   getCollectionPageSchema,
   getProfilePageSchema,
   getSiteGraph,
+  getWebPageSchema,
   personId,
   serializeJsonLd,
   websiteId,
@@ -40,6 +41,11 @@ describe("site graph", () => {
     );
     assert.equal((person.hasCredential as Node[]).length, CERTIFICATIONS.length);
     assert.ok((person.knowsAbout as string[]).includes("Microsoft Entra ID"));
+  });
+
+  test("the site and the person name the editorial standards as their publishing principles", () => {
+    assert.equal(website.publishingPrinciples, `${SITE_URL}/editorial`);
+    assert.equal(person.publishingPrinciples, `${SITE_URL}/editorial`);
   });
 
   test("sameAs lists only the profiles the site links to", () => {
@@ -94,6 +100,14 @@ describe("page schemas", () => {
     });
     assert.equal(article["@type"], "BlogPosting");
     assert.equal(article.dateModified, "2026-11-24T09:30:00.000Z");
+  });
+
+  test("a plain page is a WebPage of the site, by its Person", () => {
+    const page = getWebPageSchema({ path: "/editorial", name: "Editorial standards", description: "How" });
+    assert.equal(page["@type"], "WebPage");
+    assert.equal(page.url, `${SITE_URL}/editorial`);
+    assert.deepEqual(page.isPartOf, { "@id": websiteId() });
+    assert.deepEqual(page.author, { "@id": personId() });
   });
 
   test("breadcrumbs are positioned from 1", () => {

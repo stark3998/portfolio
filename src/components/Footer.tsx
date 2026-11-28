@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EMAIL, LOCATION, PERSON_NAME, RESUME_PATH, RSS_PATH, SOCIAL_PROFILES } from "@/lib/profile";
+import { EDITORIAL_PATH } from "@/lib/editorial";
 import { IGNITE_PATH } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
 
@@ -10,6 +11,7 @@ const SITE_LINKS = [
   { href: "/frontier-threat-defense", label: "Frontier Threat Defense" },
   { href: "/ai", label: "AI artifacts" },
   { href: "/about", label: "About" },
+  { href: EDITORIAL_PATH, label: "Editorial standards" },
   { href: "/contact", label: "Contact" },
 ] as const;
 

@@ -105,6 +105,7 @@ describe("standalone server (fixtures)", () => {
       "/ignite-2026",
       "/ai",
       "/contact",
+      "/editorial",
       "/frontier-threat-defense",
       "/ai/entra-migration-dashboard",
     ]) {
@@ -183,6 +184,20 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /Part 2 of 4 in Agent identity in practice/u);
     assert.match(text, /Follow on LinkedIn/u);
     assert.match(text, /href="\/about"/u);
+    // How it was made, the editorial standards (also in the author box) and a way to report an error.
+    assert.match(text, /<h2 id="provenance-title"[^>]*>How this article was made<\/h2>/u);
+    assert.equal((text.match(/href="\/editorial"/gu) ?? []).length >= 3, true);
+    assert.match(text, /href="mailto:[^"?]+\?subject=Correction%3A%20Least-privilege/u);
+  });
+
+  test("the editorial standards say how articles are made, cited, corrected and credited", async () => {
+    const { text } = await get("/editorial");
+    for (const heading of ["How an article is made", "Every claim is cited", "Corrections are dated", "Community work is credited"]) {
+      assert.ok(text.includes(`>${heading}</h2>`), heading);
+    }
+    assert.match(text, /AI assistance/u);
+    assert.match(text, /"@type":"WebPage"/u);
+    assert.ok((await get("/")).text.includes('href="/editorial"'), "the footer links the editorial standards");
   });
 
   test("unknown, unpublished and future posts are real 404s", async () => {

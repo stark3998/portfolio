@@ -8,6 +8,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communityIn } from "../src/lib/community.ts";
+import { EDITORIAL_UPDATED, reportErrorHref } from "../src/lib/editorial.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
 import { WORK, WORK_SHOTS, workSrc, workSrcSet } from "../src/lib/work.ts";
@@ -115,6 +116,22 @@ describe("community", () => {
         "Dirk-jan Mollema",
       ],
     );
+  });
+});
+
+describe("editorial standards", () => {
+  test("the page carries a real date", () => {
+    assert.match(EDITORIAL_UPDATED, /^\d{4}-\d{2}-\d{2}$/u);
+    assert.ok(!Number.isNaN(Date.parse(EDITORIAL_UPDATED)));
+  });
+
+  test("Report an error writes to the author about the article, its title and address filled in", () => {
+    const href = reportErrorHref("Agents & identity", "https://jatinmadan.com/blog/a-post");
+    const url = new URL(href);
+    assert.equal(url.protocol, "mailto:");
+    assert.equal(url.pathname, "jatinmadan39@gmail.com");
+    assert.equal(url.searchParams.get("subject"), "Correction: Agents & identity");
+    assert.match(url.searchParams.get("body") ?? "", /^Article: https:\/\/jatinmadan\.com\/blog\/a-post\n/u);
   });
 });
 
