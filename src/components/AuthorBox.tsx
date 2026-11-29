@@ -2,7 +2,17 @@ import Link from "next/link";
 import { FollowLinks } from "./FollowLinks";
 import { Monogram } from "./Monogram";
 import { EDITORIAL_PATH } from "@/lib/editorial";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, DISCLAIMER, EMPLOYER, JOB_TITLES, PERSON_NAME, isActive } from "@/lib/profile";
+import {
+  CERTIFICATIONS,
+  CERTIFICATION_COUNTS,
+  DISCLAIMER,
+  EMPLOYER,
+  EXAMS_PASSED,
+  JOB_TITLES,
+  PERSON_NAME,
+  examPassedSentence,
+  isActive,
+} from "@/lib/profile";
 
 function joinList(items: string[]): string {
   if (items.length <= 1) return items.join("");
@@ -47,7 +57,7 @@ export function AuthorBox({ role = "author" }: { role?: "author" | "publisher" }
             <Link href="/about#certifications" className="link text-ink">
               each verifiable on Credly
             </Link>
-            .
+            .{EXAMS_PASSED.map((exam) => ` ${examPassedSentence(exam)}.`)}
           </p>
         </div>
       </div>

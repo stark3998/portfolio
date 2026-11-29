@@ -27,7 +27,7 @@ export const PROFILE_PAGE_CREATED = "2026-11-28";
  * The day the facts in this file last changed (YYYY-MM-DD): /about's ProfilePage dateModified and its
  * sitemap lastmod. Update it with the facts.
  */
-export const PROFILE_UPDATED = "2026-11-28";
+export const PROFILE_UPDATED = "2026-11-29";
 /** The writing feed (src/app/blog/rss.xml/route.ts). */
 export const RSS_PATH = "/blog/rss.xml";
 
@@ -321,6 +321,66 @@ export function certificationCounts(on: Date = new Date()) {
 }
 
 export const CERTIFICATION_COUNTS = certificationCounts();
+
+/**
+ * An exam passed whose certification is not granted yet. ISC2 grants the CISSP only once the
+ * endorsement is approved and the first annual fee is paid, and its member policy lets only those
+ * certified use the mark (https://www.isc2.org/Policies-Procedures/Member-Policies). Until then the
+ * pages say the exam was passed and never use "CISSP" as a credential: not after the name, not
+ * "CISSP certified" (test/site-content.test.ts and the smoke test hold them to it). Once granted,
+ * it moves to CERTIFICATIONS with its Credly badge.
+ */
+export interface ExamPassed {
+  /** The exam as the pages name it. */
+  exam: string;
+  /** The certification it leads to, in full. */
+  certification: string;
+  issuer: string;
+  /** The month it was passed (YYYY-MM). */
+  passed: string;
+  /** The step still to come. */
+  pending: string;
+}
+
+export const EXAMS_PASSED: readonly ExamPassed[] = [
+  {
+    exam: "CISSP",
+    certification: "Certified Information Systems Security Professional",
+    issuer: "ISC2",
+    passed: "2026-11",
+    pending: "endorsement pending",
+  },
+];
+
+/** "November 2026": the month an exam was passed. */
+export function examMonth(exam: ExamPassed): string {
+  return new Date(`${exam.passed}-01T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "Passed the CISSP exam in November 2026 (ISC2 endorsement pending)": an exam passed, in a sentence. */
+export function examPassedSentence(exam: ExamPassed): string {
+  return `Passed the ${exam.exam} exam in ${examMonth(exam)} (${exam.issuer} ${exam.pending})`;
+}
+
+/**
+ * The line under the name on the home page, most telling first: the exams passed, the Microsoft
+ * certifications earned (most have lapsed, so they are counted as earned, never as current; /about
+ * says which), and the current architect-level certifications.
+ */
+export function headlineCredentials(on: Date = new Date()): string[] {
+  const microsoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft").length;
+  const architects = CERTIFICATIONS.filter((cert) => cert.level === "Architect" && isActive(cert, on));
+  return [
+    ...EXAMS_PASSED.map((exam) => `${exam.exam} exam passed`),
+    ...(microsoft > 0 ? [`${microsoft} Microsoft certifications earned`] : []),
+    // "Claude Certified Architect — Foundations" -> "Claude Certified Architect (Foundations)".
+    ...architects.map((cert) => cert.title.replace(/ — (.+)$/u, " ($1)")),
+  ];
+}
 
 /* ------------------------------------------------------------------ */
 /* Education                                                           */

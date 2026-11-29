@@ -15,6 +15,7 @@ import {
   CERTIFICATIONS,
   CERTIFICATION_COUNTS,
   EDUCATION,
+  EXAMS_PASSED,
   EMAIL,
   EMPLOYER,
   FOCUS_AREAS,
@@ -27,6 +28,7 @@ import {
   TOOLS,
   YEARS_EXPERIENCE,
   CAREER_START_LABEL,
+  examMonth,
   isActive,
   socialProfile,
 } from "@/lib/profile";
@@ -78,6 +80,7 @@ export default function AboutPage() {
     {
       label: "Certifications",
       value:
+        EXAMS_PASSED.map((exam) => `${exam.exam} exam passed (${exam.issuer} ${exam.pending}); `).join("") +
         `${CERTIFICATION_COUNTS.active} current: ${CERTIFICATION_COUNTS.activeMicrosoft} Microsoft, ${CERTIFICATION_COUNTS.activeClaude} Claude` +
         (CERTIFICATION_COUNTS.expiredMicrosoft > 0
           ? `; ${CERTIFICATION_COUNTS.expiredMicrosoft} more Microsoft earned, now expired`
@@ -111,7 +114,11 @@ export default function AboutPage() {
                 {expiredMicrosoft.length > 0
                   ? ` (${expiredMicrosoft.length} of them, including ${expiredMicrosoft[0].title}, have since expired)`
                   : ""}{" "}
-                and hold {CERTIFICATION_COUNTS.claude} Claude certifications. I have a {masters.degree} from the{" "}
+                and hold {CERTIFICATION_COUNTS.claude} Claude certifications
+                {EXAMS_PASSED.map(
+                  (exam) => `, and in ${examMonth(exam)} I passed the ${exam.exam} exam (${exam.issuer} ${exam.pending})`,
+                )}
+                . I have a {masters.degree} from the{" "}
                 {masters.institution}, and {PAPERS.length} papers and book chapters with Springer, IEEE and CRC Press.
                 On this site I publish articles on Microsoft AI, security and Entra identity, including what ships at{" "}
                 <Link href="/ignite-2026" className="link text-ink">
@@ -200,7 +207,7 @@ export default function AboutPage() {
             <Part
               id="certifications"
               title="Certifications"
-              intro={`${CERTIFICATION_COUNTS.microsoft} Microsoft certifications earned across architecture, security, development and data${CERTIFICATION_COUNTS.expiredMicrosoft > 0 ? ` (${CERTIFICATION_COUNTS.expiredMicrosoft} of them now expired)` : ""}, and ${CERTIFICATION_COUNTS.claude} Claude certifications. Each one links to its Credly badge, where its dates can be checked.`}
+              intro={`${CERTIFICATION_COUNTS.microsoft} Microsoft certifications earned across architecture, security, development and data${CERTIFICATION_COUNTS.expiredMicrosoft > 0 ? ` (${CERTIFICATION_COUNTS.expiredMicrosoft} of them now expired)` : ""}, and ${CERTIFICATION_COUNTS.claude} Claude certifications. Each one links to its Credly badge, where its dates can be checked.${EXAMS_PASSED.map((exam) => ` I passed the ${exam.exam} exam in ${examMonth(exam)}; it joins this list, with its badge, once ${exam.issuer} grants the certification.`).join("")}`}
             >
               <CertificationList />
             </Part>

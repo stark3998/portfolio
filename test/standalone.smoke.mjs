@@ -150,6 +150,10 @@ describe("standalone server (fixtures)", () => {
     assert.match(hero, /<a class="btn btn-secondary" [^>]*href="\/about"[^>]*>About me<\/a>/u);
     assert.match(hero, /class="hero-collage"/u);
     assert.doesNotMatch(text, /Follow on LinkedIn/u);
+    // Under the name, the credentials that matter most: the CISSP as an exam passed, first.
+    const credentials = [...(hero.match(/<ul class="cred-line[^"]*"[^>]*>([\s\S]*?)<\/ul>/u)?.[1] ?? "").matchAll(/<li>([^<]+)<\/li>/gu)].map((m) => m[1]);
+    assert.deepEqual(credentials.slice(0, 2), ["CISSP exam passed", "11 Microsoft certifications earned"]);
+    assert.ok(hero.indexOf('class="cred-line') > hero.indexOf("</h1>"), "the credentials sit under the name");
     // What I work on, right under the hero: the current role's three parts, each with its topic hub,
     // the record before it (dated, newest first) and the way into /about.
     const sections = [...text.matchAll(/<section [^>]*id="([^"]+)"/gu)].map((match) => match[1]);
@@ -195,6 +199,17 @@ describe("standalone server (fixtures)", () => {
     assert.equal(badge.response.status, 200);
     assert.match(badge.response.headers.get("cache-control") ?? "", /max-age=604800/u);
     assert.doesNotMatch(text, /images\.credly\.com/u);
+  });
+
+  test("the CISSP is stated as an exam passed, never as a credential held", async () => {
+    // ISC2 grants the certification only after endorsement; until then only "exam passed" may be said.
+    for (const pathname of ["/", "/about", "/contact", `/blog/${POST}`]) {
+      const plain = (await get(pathname)).text.replaceAll("<!-- -->", "");
+      const mentions = plain.split("CISSP").slice(1);
+      assert.ok(mentions.length > 0, `${pathname} mentions the CISSP exam`);
+      for (const after of mentions) assert.match(after, /^ exam/u, `${pathname}: "CISSP${after.slice(0, 20)}"`);
+      assert.doesNotMatch(plain, /Jatin Madan,? CISSP|CISSP[- ]certified/iu, pathname);
+    }
   });
 
   test("topic hubs list their posts; unknown topics are 404s", async () => {

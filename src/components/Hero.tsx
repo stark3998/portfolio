@@ -2,11 +2,11 @@ import Link from "next/link";
 import { HeroCollage } from "./HeroCollage";
 import type { EntryPoint, Tracking } from "@/lib/entry-points";
 import { formatPostDate } from "@/lib/post-display";
-import { EMPLOYER, JOB_TITLES, LOCATION, PERSON_NAME } from "@/lib/profile";
+import { EMPLOYER, JOB_TITLES, LOCATION, PERSON_NAME, headlineCredentials } from "@/lib/profile";
 
 /**
- * Home hero: who (role, employer and place, then the name as the page's only H1 and one line on
- * what Jatin does) and the two buttons (the writing, and the person on /about), beside a picture of
+ * Home hero: who (role, employer and place, then the name as the page's only H1, the credentials
+ * that matter most and one line on what Jatin does) and the two buttons (the writing, and the person on /about), beside a picture of
  * the three apps on wide screens; under them the two ways in ("Start here" and "Now tracking").
  * Server-rendered and static: the name and the line are visible on first paint, with no script and
  * no animation. One filled button.
@@ -25,6 +25,11 @@ export default function Hero({ start, tracking }: { start: EntryPoint; tracking:
         <h1 id="hero-title" className="t-display mt-4 sm:mt-5">
           {PERSON_NAME}
         </h1>
+        <ul className="cred-line mt-5 sm:mt-6" aria-label="Credentials">
+          {headlineCredentials().map((credential) => (
+            <li key={credential}>{credential}</li>
+          ))}
+        </ul>
         <p className="t-tagline mt-6 max-w-[30ch] text-ink-muted sm:mt-8">
           I secure enterprise AI and modernize identity on Microsoft Entra, and write about both.
         </p>

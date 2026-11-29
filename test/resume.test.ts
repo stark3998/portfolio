@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { EMAIL, EXPERIENCE, PERSON_NAME } from "../src/lib/profile.ts";
+import { EMAIL, EXAMS_PASSED, EXPERIENCE, PERSON_NAME } from "../src/lib/profile.ts";
 import { RESUME_TITLE, resumeContent } from "../scripts/resume/content.ts";
 import { PdfDocument, pageFonts, pageLinks, pageTexts } from "../scripts/resume/pdf.ts";
 
@@ -94,6 +94,14 @@ describe("résumé PDF (public/resume.pdf)", () => {
     for (const line of lines.slice(Math.max(0, at[0] - 1), at[0] + 2)) assert.doesNotMatch(line, /Present/u, line);
   });
 
+  test("states a passed exam as an exam passed, never as the credential", { skip: !doc }, () => {
+    for (const exam of EXAMS_PASSED) {
+      const mentions = compact(text).split(exam.exam).slice(1);
+      assert.ok(mentions.length > 0, `the PDF mentions the ${exam.exam} exam`);
+      for (const after of mentions) assert.match(after, /^exampassed/u, `${exam.exam} without "exam passed"`);
+    }
+  });
+
   test("names each certification's issuer: Anthropic for the Claude ones", { skip: !doc }, () => {
     const claude = resumeContent(new Date()).certifications.filter((cert) => cert.title.startsWith("Claude Certified"));
     assert.ok(claude.length > 0, "profile.ts lists the Claude certifications");
@@ -142,7 +150,10 @@ describe("résumé PDF (public/resume.pdf)", () => {
     // The current certifications first, then the expired ones, each marked with the year it lapsed.
     const current = resume.certifications.filter((cert) => !cert.expired);
     const expired = resume.certifications.filter((cert) => cert.expired);
+    // An exam passed (never the credential) first, then the certifications.
     walk("Certifications", [
+      ...(resume.examsPassed.length > 0 ? ["Exam passed"] : []),
+      ...resume.examsPassed.flatMap((exam) => [exam.title, exam.issuer, exam.when]),
       ...(current.length > 0 ? ["Current"] : []),
       ...current.flatMap((cert) => [cert.title, cert.issuer, String(cert.earned)]),
       ...(expired.length > 0 ? ["Expired"] : []),

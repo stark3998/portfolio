@@ -17,6 +17,7 @@ import {
   CERTIFICATIONS,
   CURRENT_ROLE,
   EDUCATION,
+  EXAMS_PASSED,
   EMPLOYER,
   EXPERIENCE,
   FOCUS_AREAS,
@@ -24,6 +25,8 @@ import {
   MIGRATION,
   WORK_AREAS,
   certificationCounts,
+  examPassedSentence,
+  headlineCredentials,
   isActive,
   periodYears,
   yearsSince,
@@ -160,6 +163,32 @@ describe("certifications", () => {
     // A certification is current through its expiry day.
     assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-04T23:00:00Z")), true);
     assert.equal(isActive({ expires: "2027-08-04" }, new Date("2027-08-05T00:00:01Z")), false);
+  });
+});
+
+describe("exams passed", () => {
+  test("an exam passed is not a certification: no badge, a past month, a step still to come", () => {
+    for (const exam of EXAMS_PASSED) {
+      assert.ok(!CERTIFICATIONS.some((cert) => cert.title.includes(exam.exam) || cert.title === exam.certification), exam.exam);
+      assert.match(exam.passed, /^\d{4}-(?:0[1-9]|1[0-2])$/u);
+      assert.ok(Date.parse(`${exam.passed}-01T00:00:00Z`) <= Date.now(), "passed in the future");
+      assert.ok(exam.pending.length > 0 && exam.issuer.length > 0);
+    }
+    assert.equal(
+      examPassedSentence(EXAMS_PASSED[0]),
+      "Passed the CISSP exam in November 2026 (ISC2 endorsement pending)",
+    );
+  });
+
+  test("the line under the name: the exam passed, the Microsoft certifications as earned, the current architect one", () => {
+    const line = headlineCredentials(new Date("2026-11-29T00:00:00Z"));
+    assert.deepEqual(line, [
+      "CISSP exam passed",
+      "11 Microsoft certifications earned",
+      "Claude Certified Architect (Foundations)",
+    ]);
+    // A lapsed certification never reads as current: after the Claude one expires, it drops off.
+    assert.ok(!headlineCredentials(new Date("2027-09-01T00:00:00Z")).some((item) => item.startsWith("Claude")));
   });
 });
 

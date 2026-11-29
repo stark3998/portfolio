@@ -5,6 +5,8 @@ import { PageTransition } from "@/components/PageTransition";
 import { pageMetadata } from "@/lib/seo";
 import {
   CERTIFICATION_COUNTS,
+  EXAMS_PASSED,
+  examMonth,
   EMAIL,
   EMPLOYER,
   JOB_TITLES,
@@ -25,6 +27,7 @@ export const metadata: Metadata = pageMetadata({
 const facts = [
   `Based in ${LOCATION.label}`,
   `${JOB_TITLES[0]} at ${EMPLOYER}`,
+  ...EXAMS_PASSED.map((exam) => `${exam.exam} exam passed in ${examMonth(exam)} (${exam.issuer} ${exam.pending})`),
   `${CERTIFICATION_COUNTS.microsoft} Microsoft certifications earned (${CERTIFICATION_COUNTS.activeMicrosoft} current), ${CERTIFICATION_COUNTS.activeClaude} Claude certifications`,
   "Open to speaking engagements",
 ];

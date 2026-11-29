@@ -16,6 +16,7 @@ import {
   EDUCATION,
   EMAIL,
   EMPLOYER,
+  EXAMS_PASSED,
   EXPERIENCE,
   FOCUS_AREAS,
   JOB_TITLES,
@@ -24,6 +25,7 @@ import {
   PAPERS,
   PERSON_NAME,
   SITE_URL,
+  examMonth,
   isActive,
   socialProfile,
   yearsSince,
@@ -80,6 +82,14 @@ export interface ResumeCertification {
   href: string;
 }
 
+/** An exam passed whose certification is not granted yet: "CISSP exam passed", never the credential. */
+export interface ResumeExam {
+  title: string;
+  issuer: string;
+  /** "November 2026, endorsement pending". */
+  when: string;
+}
+
 export interface ResumeEducation {
   institution: string;
   degree: string;
@@ -106,6 +116,8 @@ export interface Resume {
   summary: string;
   experience: ResumeCompany[];
   work: ResumeWork[];
+  /** Exams passed whose certification is still to be granted (listed before the certifications). */
+  examsPassed: ResumeExam[];
   /** The current certifications first (newest first), then the expired ones (as profile.ts orders them). */
   certifications: ResumeCertification[];
   education: ResumeEducation[];
@@ -193,6 +205,11 @@ export function resumeContent(on: Date): Resume {
       tagline: item.tagline,
       stack: item.stack.join(", "),
       ...(item.source ? { source: { label: sourceLabel(item.source), href: item.source } } : {}),
+    })),
+    examsPassed: EXAMS_PASSED.map((exam) => ({
+      title: `${exam.exam} exam passed`,
+      issuer: exam.issuer,
+      when: `${examMonth(exam)}, ${exam.pending}`,
     })),
     // Array sort is stable: certifications earned the same year keep profile.ts order.
     certifications: [...[...current].sort((a, b) => b.earned - a.earned), ...expired].map(certification),

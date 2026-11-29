@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CertificationBadges } from "./Credentials";
 import { SectionHead } from "./SectionHead";
-import { CERTIFICATIONS, CERTIFICATION_COUNTS, PAPERS, isActive } from "@/lib/profile";
+import { CERTIFICATIONS, CERTIFICATION_COUNTS, EXAMS_PASSED, PAPERS, examPassedSentence, isActive } from "@/lib/profile";
 
 /**
  * The credentials on the home page, compact: the current certifications' badges and the papers in
@@ -26,7 +26,8 @@ export default function HomeCredentials() {
         <div id="certifications" className="lg:col-span-7">
           <h3 className="t-h3">Certifications</h3>
           <p className="t-small mt-2 text-ink-muted">
-            {CERTIFICATION_COUNTS.active} current ({CERTIFICATION_COUNTS.activeMicrosoft} Microsoft,{" "}
+            {EXAMS_PASSED.map((exam) => `${examPassedSentence(exam)}. `)}
+            {CERTIFICATION_COUNTS.active} current certifications ({CERTIFICATION_COUNTS.activeMicrosoft} Microsoft,{" "}
             {CERTIFICATION_COUNTS.activeClaude} Claude), each verifiable on Credly.
             {CERTIFICATION_COUNTS.expiredMicrosoft > 0 ? (
               <>

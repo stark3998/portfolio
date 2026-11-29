@@ -676,6 +676,35 @@
     transform: translateX(3px);
   }
 
+  /* The home hero's credentials, under the name: each item after a seal dot, wrapping between
+   * items only, so a wrapped line still starts with its dot. */
+  .cred-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .cred-line > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .cred-line > li::before {
+    content: "";
+    flex: none;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 999px;
+    background-color: var(--seal);
+    opacity: 0.8;
+  }
+
   /* A live signal: the seal dot with a soft halo. */
   .live-dot {
     width: 0.4375rem;

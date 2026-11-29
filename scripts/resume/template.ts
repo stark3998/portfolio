@@ -151,8 +151,13 @@ export function resumeHtml(resume: Resume, title: string, fontFaces: string): st
     })
     .join("");
 
-  // Current first, then the expired ones, each group under its label (and each expired one marked).
-  const certifications = [
+  // An exam passed (not a credential yet) first, then the current certifications, then the expired
+  // ones, each group under its label (and each expired one marked).
+  const exams = resume.examsPassed
+    .map((exam) => `<div class="item"><p><span class="strong">${escape(exam.title)}</span></p><p class="muted">${escape(exam.issuer)} · ${escape(exam.when)}</p></div>`)
+    .join("");
+  const examGroup = exams ? `<p class="label">Exam passed</p><div class="items-2">${exams}</div>` : "";
+  const certifications = examGroup + [
     { label: "Current", certs: resume.certifications.filter((cert) => !cert.expired) },
     { label: "Expired", certs: resume.certifications.filter((cert) => cert.expired) },
   ]
