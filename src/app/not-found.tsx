@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const destinations = [
   { href: "/", label: "Home", description: "Who I am and what I work on" },
-  { href: "/work", label: "Work", description: "Apps I built for Entra identity and AI agents" },
+  { href: "/work", label: "Projects", description: "Apps I built for Entra identity and AI agents" },
   { href: "/blog", label: "Writing", description: "Articles on AI security, identity and cloud" },
   { href: "/ignite-2026", label: "Ignite 2026", description: "What shipped at Microsoft Ignite 2026" },
   { href: "/about", label: "About", description: "Experience, certifications and publications" },

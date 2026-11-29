@@ -3,17 +3,17 @@ import { SectionHead } from "./SectionHead";
 import { WorkCard } from "./WorkCard";
 import { WORK } from "@/lib/work";
 
-/** The home page's work section: the three apps as cards. */
+/** The home page's projects: the three apps as cards (the day job is "What I work on", above). */
 export default function WorkShowcase() {
   return (
     <section id="work" aria-labelledby="work-title" data-track-section="Work" className="page-container section">
       <SectionHead
         id="work-title"
-        title="Work"
+        title="Projects"
         intro="Three apps I built and run on Azure Container Apps."
         aside={
           <Link href="/work" className="link-seal">
-            All work in detail
+            All projects in detail
           </Link>
         }
       />

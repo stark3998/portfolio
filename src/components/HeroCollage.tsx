@@ -22,7 +22,7 @@ function Shot({ item }: { item: WorkItem }) {
 
 /**
  * The three apps, side by side beside the name on wide screens: the desktop shot behind, the two
- * phones in front. A picture of the work, not a way into it: the work cards just below carry the
+ * phones in front. A picture of the projects, not a way into them: the project cards further down carry the
  * names, the descriptions and the links (and the shared-element names of the card-to-/work morph,
  * so nothing here morphs). Hidden from assistive technology, and not loaded on small screens
  * (display: none and lazy loading).

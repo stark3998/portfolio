@@ -13,7 +13,7 @@ import { SITE_URL } from "@/lib/profile";
 import { topic } from "@/lib/topics";
 import { COLD_START_NOTE, OPEN_SOURCE, WORK, type WorkItem } from "@/lib/work";
 
-const TITLE = "Work: Entra and AI agent apps on Azure";
+const TITLE = "Projects: Entra and AI agent apps on Azure";
 const DESCRIPTION =
   "Three apps Jatin Madan built on Azure Container Apps: RoadTrip Copilot, the Entra Permissions Analyzer and an Entra External ID native auth lab.";
 
@@ -139,7 +139,7 @@ export default async function WorkPage() {
       <JsonLd data={collectionSchema} />
       <div className="page-container pb-24 pt-12 sm:pt-16 lg:pt-20">
         <header className="max-w-3xl">
-          <h1 className="t-h1">Work</h1>
+          <h1 className="t-h1">Projects</h1>
           <p className="t-lede mt-5 text-ink-muted">
             Three apps I built and run on Azure Container Apps: a trip planner watched by AI agents, a least-privilege
             analyzer for Microsoft Entra ID, and a hands-on lab for Entra External ID.

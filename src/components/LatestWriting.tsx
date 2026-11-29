@@ -43,7 +43,7 @@ export default function LatestWriting({
         <p className="mt-10 text-ink-muted">
           New articles are on the way. Until then, start with{" "}
           <Link href="/work" className="link text-ink">
-            the work
+            the projects
           </Link>
           .
         </p>

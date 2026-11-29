@@ -11,13 +11,21 @@ import { COMMUNITY, COMMUNITY_GROUPS, HUB_COMMUNITY_LIMIT, communityFor, communi
 import { EDITORIAL_UPDATED, meetsEditorialStandards, reportErrorHref } from "../src/lib/editorial.ts";
 import { seriesParts, wasUpdated } from "../src/lib/post-display.ts";
 import {
+  CAREER_BEFORE,
   CAREER_START,
   CAREER_START_LABEL,
   CERTIFICATIONS,
+  CURRENT_ROLE,
+  EDUCATION,
+  EMPLOYER,
   EXPERIENCE,
+  FOCUS_AREAS,
+  JOB_TITLES,
   MIGRATION,
+  WORK_AREAS,
   certificationCounts,
   isActive,
+  periodYears,
   yearsSince,
 } from "../src/lib/profile.ts";
 import { TOPIC_IDS, TOPICS } from "../src/lib/topics.ts";
@@ -178,6 +186,92 @@ describe("the record", () => {
     const titles = EXPERIENCE.flatMap((group) => group.roles.map((role) => `${group.company}: ${role.title}`));
     assert.ok(titles.includes("ZS: Business Technology Solutions Associate Consultant Intern"));
     assert.ok(titles.includes("Indian Institute of Technology, Bombay: Azure Architect Intern"));
+  });
+});
+
+describe("what I work on (the home page)", () => {
+  const deloitte = EXPERIENCE.find((group) => group.company === EMPLOYER)?.roles ?? [];
+
+  test("periods read as years", () => {
+    assert.equal(periodYears("Jun 2026 — Present"), "2026 – now");
+    assert.equal(periodYears("Jan 2025 — Jun 2026"), "2025 – 2026");
+    assert.equal(periodYears("Jan — Apr 2020"), "2020");
+  });
+
+  test("the current role is the one held now, under the hero's title", () => {
+    assert.equal(CURRENT_ROLE, deloitte[0]);
+    assert.equal(CURRENT_ROLE.status, "current");
+    assert.equal(CURRENT_ROLE.title, JOB_TITLES[0]);
+  });
+
+  test("three parts, one per topic hub, each named as /about's focus area is", () => {
+    assert.deepEqual(WORK_AREAS.map((area) => area.topic).sort(), [...TOPIC_IDS].sort());
+    const focusTitles = FOCUS_AREAS.map((area) => area.title);
+    for (const area of WORK_AREAS) {
+      assert.ok(focusTitles.includes(area.focus), area.focus);
+      assert.equal(area.title.toLowerCase(), area.focus.replace("&", "and").toLowerCase(), area.title);
+      assert.ok(area.points.length >= 2 && area.points.length <= 3, area.title);
+    }
+    assert.equal(WORK_AREAS[0].points[0].text, MIGRATION.line);
+  });
+
+  test("every line shortens the highlights it cites: no figure, acronym or name they do not have", () => {
+    for (const area of WORK_AREAS) {
+      for (const point of area.points) {
+        assert.ok(point.from.length > 0, point.text);
+        assert.ok(point.text.length <= 130, point.text);
+        const cited = point.from.map((index) => {
+          assert.ok(CURRENT_ROLE.highlights[index], `${point.text}: highlight ${index}`);
+          return CURRENT_ROLE.highlights[index];
+        });
+        const tokens = point.text.match(/\b(?:\d[\d,]*|[A-Z][A-Za-z0-9-]*)/gu) ?? [];
+        for (const token of tokens) {
+          const escaped = token.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+          assert.ok(
+            cited.some((highlight) => new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "u").test(highlight)),
+            `"${token}" in "${point.text}" is not in highlights ${point.from.join(", ")}`,
+          );
+        }
+      }
+    }
+  });
+
+  test("the home lines leave out highlights 2, 9 and 10 and the second half of highlight 8", () => {
+    for (const point of WORK_AREAS.flatMap((area) => area.points)) {
+      assert.ok([2, 9, 10].every((index) => !point.from.includes(index)), point.text);
+      assert.doesNotMatch(
+        point.text,
+        /accelerator|six-agent|30\/60\/90|machine-speed|connector secret|human-in-the-loop|architecture gaps|client communication|Teams and Outlook/iu,
+      );
+    }
+  });
+
+  test("the record before this role follows the dates, newest first", () => {
+    const [previous] = deloitte.slice(1);
+    assert.deepEqual(CAREER_BEFORE[0], { years: periodYears(previous.period), text: `${previous.title}, ${EMPLOYER}` });
+
+    const masters = EDUCATION[0];
+    assert.equal(CAREER_BEFORE[1].years, periodYears(masters.period));
+    assert.ok(CAREER_BEFORE[1].text.startsWith(`${masters.degree}, UC Irvine`));
+    const year = (period: string) => Number(period.match(/\d{4}/u)?.[0]);
+    for (const company of ["UC Irvine", "ZS"]) {
+      const role = EXPERIENCE.find((group) => group.company === company)?.roles[0];
+      assert.ok(role && year(role.period) === 2024, company);
+    }
+
+    const india = deloitte.filter((role) => role.location.endsWith("India"));
+    const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six"];
+    const oldest = india[india.length - 1];
+    assert.match(oldest.title, /Intern$/u);
+    assert.deepEqual(CAREER_BEFORE[2], {
+      years: `${year(oldest.period)} – ${periodYears(india[0].period).split(" – ").pop()}`,
+      text: `${words[india.length]} roles at ${EMPLOYER} in India, from intern to ${india[0].title}`,
+    });
+    assert.equal(CAREER_BEFORE.length, 3);
+    // No line draws one unbroken Deloitte run across the master's.
+    for (const line of CAREER_BEFORE.filter((entry) => entry.text.includes(EMPLOYER))) {
+      assert.doesNotMatch(line.years, /2024|now/u, line.text);
+    }
   });
 });
 

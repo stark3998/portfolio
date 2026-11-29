@@ -138,16 +138,40 @@ describe("standalone server (fixtures)", () => {
     assert.equal(publishedMarker(text), STORED_UPDATED_AT);
   });
 
-  test("the home page leads with the name as its only h1, a picture of the work and the work", async () => {
+  test("the home page leads with the name as its only h1, a picture of the projects, the day job, then the projects", async () => {
     const { text } = await get("/");
+    const plain = text.replaceAll("<!-- -->", "");
     assert.match(text, /<h1[^>]*>Jatin Madan<\/h1>/u);
-    assert.match(text.replaceAll("<!-- -->", ""), /Engineering Manager 2 · Deloitte · Seattle, Washington/u);
+    assert.match(plain, /Engineering Manager 2 · Deloitte · Seattle, Washington/u);
     assert.match(text, /href="\/blog\/rss.xml"/u);
-    // One filled button in the first screen; the follow links are in the footer, not repeated above it.
+    // One filled button in the first screen, and a way to the person; the follow links are in the footer.
     const hero = text.match(/<section aria-labelledby="hero-title"[\s\S]*?<\/section>/u)?.[0] ?? "";
     assert.equal((hero.match(/btn-primary/gu) ?? []).length, 1);
+    assert.match(hero, /<a class="btn btn-secondary" [^>]*href="\/about"[^>]*>About me<\/a>/u);
     assert.match(hero, /class="hero-collage"/u);
     assert.doesNotMatch(text, /Follow on LinkedIn/u);
+    // What I work on, right under the hero: the current role's three parts, each with its topic hub,
+    // the record before it (dated, newest first) and the way into /about.
+    const sections = [...text.matchAll(/<section [^>]*id="([^"]+)"/gu)].map((match) => match[1]);
+    assert.deepEqual(sections, ["focus", "work", "writing", "credentials", "contact"]);
+    const focus = plain.match(/<section [^>]*id="focus"[\s\S]*?<\/section>/u)?.[0] ?? "";
+    assert.match(focus, /<h2 id="focus-title"[^>]*>What I work on<\/h2>/u);
+    assert.match(focus, /At Deloitte, I&#x27;m leading identity modernization/u);
+    for (const href of ["/topics/identity", "/topics/agents", "/topics/governance", "/about#experience"]) {
+      assert.ok(focus.includes(`href="${href}"`), href);
+    }
+    assert.match(focus, /Directed the Okta-to-Entra migration workstream for approximately 2,000 application instances/u);
+    const senior = focus.indexOf("Cloud Security Senior Consultant, Deloitte");
+    const masters = focus.indexOf("Master of Computer Science, UC Irvine");
+    const india = focus.indexOf("Four roles at Deloitte in India");
+    assert.ok(senior > 0 && senior < masters && masters < india, "Before this: newest first");
+    for (const phrase of [/At Deloitte since/u, /since January 2020/u, /2020 – now/u, /six-agent/u, /machine-speed/u]) {
+      assert.doesNotMatch(plain, phrase);
+    }
+    // The apps are "Projects" (still at /work), in the menu too.
+    assert.match(text, /<h2 id="work-title"[^>]*>Projects<\/h2>/u);
+    assert.match(text, /<a [^>]*href="\/work"[^>]*>Projects<\/a>/u);
+    assert.doesNotMatch(text, /<a [^>]*href="\/work"[^>]*>Work<\/a>/u);
     for (const [id, width] of [
       ["roadtrip-copilot", 390],
       ["entra-permissions-analyzer", 390],

@@ -3,6 +3,7 @@
  * JSON-LD (src/lib/structuredData.ts). Keep facts here, not in components, so
  * the visible page and the structured data can never disagree.
  */
+import type { TopicId } from "./topics.ts";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://jatinmadan.com").replace(/\/+$/, "");
 
@@ -83,7 +84,7 @@ export const FOCUS_AREAS: readonly FocusArea[] = [
     title: "AI Security & Governance",
     short: "AI security and governance",
     description:
-      "Designing enterprise AI security frameworks aligned to the OWASP Top 10 for Agentic Applications and MITRE ATLAS, plus Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent365, and Agent ID.",
+      "Designing enterprise AI security frameworks aligned to the OWASP Top 10 for Agentic Applications and MITRE ATLAS, plus Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent 365, and Agent ID.",
   },
   {
     title: "Identity Modernization",
@@ -127,11 +128,10 @@ export const YEARS_EXPERIENCE = `${yearsSince(CAREER_START)}+`;
 
 /**
  * The Okta-to-Entra migration, stated the same way everywhere: a workstream Jatin directed, for
- * about 2,000 application instances (the current role's first highlight and the home proof point).
+ * about 2,000 application instances (the current role's first highlight, and the first line of the
+ * home page's "What I work on").
  */
 export const MIGRATION = {
-  value: "~2,000",
-  unit: "application instances",
   line: "Directed the Okta-to-Entra migration workstream for approximately 2,000 application instances",
 } as const;
 export const SECURITY_FRAMEWORKS = ["OWASP ASI", "CIS", "MCSB"] as const;
@@ -454,9 +454,9 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
           "Designed Okta-to-Entra migration accelerators to copy applications, users, groups, and policies into Entra ID and Entra External ID tenants, reducing friction for IDP modernization programs",
           "Standardized SSO and user-flow patterns across SAML, OIDC, and native authentication workloads to reduce migration risk and accelerate onboarding",
           "Delivered critical External ID capabilities including JIT migration, native authentication, WAF, tenant monitoring, alerting, and MFA to strengthen security posture from day one",
-          "Architected hybrid identity infrastructure with Application Proxy, Entra ID Connect, firewall, F5 load balancing, and DNS routing for secure and seamless application access",
+          "Architected hybrid identity infrastructure with Application Proxy, Entra Connect, firewall, F5 load balancing, and DNS routing for secure and seamless application access",
           "Implemented domain hints and HRD policies that streamlined sign-in journeys and reduced user friction across migrated applications",
-          "Built Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent365, and Agent ID to improve enterprise AI governance and guardrail enforcement",
+          "Built Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent 365, and Agent ID to improve enterprise AI governance and guardrail enforcement",
           "Designed an enterprise AI security and governance framework aligned to the OWASP Top 10 for Agentic Applications and MITRE ATLAS/ATT&CK, closing architecture gaps across agent identity, connector secrets, and human-in-the-loop controls",
           "Specified a six-agent, vendor-agnostic remediation pipeline (discovery correlation, risk-based prioritization, patch orchestration, remediation verification, continuous agentic pentest, machine-speed containment) sequenced across a 30/60/90-day rollout",
           "Deployed agentic solutions that automated client communication and project coordination workflows across Teams and Outlook",
@@ -631,6 +631,112 @@ export const EXPERIENCE: readonly CompanyGroup[] = [
 export const ROLE_COUNT = EXPERIENCE.reduce((count, group) => count + group.roles.length, 0);
 
 /* ------------------------------------------------------------------ */
+/* The current role on the home page                                   */
+/* ------------------------------------------------------------------ */
+
+/** The role held now: the newest role at the current employer. */
+export const CURRENT_ROLE: Role = EXPERIENCE[0].roles[0];
+
+/** A period as years: "Jun 2026 — Present" -> "2026 – now"; "Jan — Apr 2020" -> "2020". */
+export function periodYears(period: string): string {
+  const found = period.match(/\d{4}/gu) ?? [];
+  const first = found[0];
+  const last = /present/iu.test(period) ? "now" : found[found.length - 1];
+  if (!first) return period;
+  return first === last || !last ? first : `${first} – ${last}`;
+}
+
+/** One line on the current role: some of its highlights, shortened, with nothing added. */
+export interface WorkPoint {
+  text: string;
+  /** The highlights of CURRENT_ROLE it shortens, as indexes. */
+  from: readonly number[];
+}
+
+/** One part of the current role, as /about's focus area names it, with the topic hub where the writing on it is. */
+export interface WorkArea {
+  /** The FOCUS_AREAS title it stands for. */
+  focus: string;
+  /** The heading: that title in sentence case. */
+  title: string;
+  topic: TopicId;
+  points: readonly WorkPoint[];
+}
+
+/**
+ * The home page's "What I work on": the current role in three parts, each linked to its topic hub.
+ * Every line shortens highlights of CURRENT_ROLE; test/site-content.test.ts checks each figure,
+ * acronym and product name against the highlights it cites. Left off on purpose (they stay on
+ * /about): highlights 2, 9 and 10, and the second half of highlight 8.
+ */
+export const WORK_AREAS: readonly WorkArea[] = [
+  {
+    focus: "Identity Modernization",
+    title: "Identity modernization",
+    topic: "identity",
+    points: [
+      { text: MIGRATION.line, from: [0] },
+      {
+        text: "Spearheaded the Microsoft Entra External ID rollout, delivering JIT migration, native authentication, MFA and WAF",
+        from: [1, 4],
+      },
+      {
+        text: "Standardized SSO across SAML, OIDC and native authentication, with HRD policies and domain hints",
+        from: [3, 6],
+      },
+    ],
+  },
+  {
+    focus: "AI Security & Governance",
+    title: "AI security and governance",
+    topic: "agents",
+    points: [
+      {
+        text: "Designed an enterprise AI security and governance framework aligned to the OWASP Top 10 for Agentic Applications and MITRE ATLAS",
+        from: [8],
+      },
+      {
+        text: "Built Azure Policy and AI configuration controls for Copilot Studio, Microsoft Foundry, Purview, Agent 365 and Agent ID",
+        from: [7],
+      },
+    ],
+  },
+  {
+    focus: "Cloud Security Architecture",
+    title: "Cloud security architecture",
+    topic: "governance",
+    points: [
+      {
+        text: "Architected hybrid identity infrastructure with Application Proxy, Entra Connect, F5 load balancing and DNS routing",
+        from: [5],
+      },
+      {
+        text: "Produced security gap assessments aligned to CIS, MCSB and CISA, giving leadership a prioritized roadmap",
+        from: [11],
+      },
+    ],
+  },
+];
+
+export interface CareerLine {
+  /** periodYears() of the dates the line covers. */
+  years: string;
+  text: string;
+}
+
+/**
+ * "Before this" on the home page: the record before the current role, newest first. The lines
+ * follow the dates in EXPERIENCE and EDUCATION (Advisory Solution Advisor ended Sep 2023, the
+ * master's ran Sep 2023 to Dec 2024, Cloud Security Senior Consultant began Jan 2025), and
+ * test/site-content.test.ts checks each one against them.
+ */
+export const CAREER_BEFORE: readonly CareerLine[] = [
+  { years: "2025 – 2026", text: "Cloud Security Senior Consultant, Deloitte" },
+  { years: "2023 – 2024", text: "Master of Computer Science, UC Irvine, with a fellowship and a ZS internship" },
+  { years: "2020 – 2023", text: "Four roles at Deloitte in India, from intern to Advisory Solution Advisor" },
+];
+
+/* ------------------------------------------------------------------ */
 /* Tools and platforms                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -647,7 +753,7 @@ export const TOOLS: readonly ToolCategory[] = [
       "Entra External ID",
       "Okta",
       "Application Proxy",
-      "Entra ID Connect",
+      "Entra Connect",
       "SAML / OIDC",
       "Home Realm Discovery",
     ],
@@ -658,7 +764,7 @@ export const TOOLS: readonly ToolCategory[] = [
   },
   {
     name: "AI Platforms",
-    items: ["Copilot Studio", "Microsoft Foundry", "Agent365", "Agent ID", "Agentic Workflows"],
+    items: ["Copilot Studio", "Microsoft Foundry", "Agent 365", "Agent ID", "Agentic Workflows"],
   },
   {
     name: "Agentic AI & Threat Detection",

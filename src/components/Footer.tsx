@@ -5,7 +5,7 @@ import { IGNITE_PATH, TOPICS } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
 
 const SITE_LINKS = [
-  { href: "/work", label: "Work" },
+  { href: "/work", label: "Projects" },
   { href: "/blog", label: "Writing" },
   { href: "/ai", label: "AI artifacts" },
   { href: "/about", label: "About" },

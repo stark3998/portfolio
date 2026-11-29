@@ -221,15 +221,6 @@
     letter-spacing: -0.022em;
   }
 
-  /* A figure that is the point (the proof points). */
-  .t-stat {
-    font-size: clamp(1.75rem, 1.5rem + 0.6vw, 2rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-
   .t-lede {
     font-size: clamp(1.1875rem, 1.04rem + 0.62vw, 1.5rem);
     font-weight: 420;
@@ -658,6 +649,20 @@
 
   .entry-link:hover {
     text-decoration-color: var(--seal);
+  }
+
+  /* A link in a ruled row: a 44px touch target that does not make the row taller. */
+  .hit-area {
+    position: relative;
+  }
+
+  .hit-area::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: max(100%, 2.75rem);
+    transform: translateY(-50%);
   }
 
   .entry-arrow {

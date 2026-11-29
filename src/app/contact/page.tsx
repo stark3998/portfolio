@@ -114,9 +114,9 @@ export default function ContactPage() {
             <p className="t-small mt-6 border-t border-rule pt-5 text-ink-muted">
               Before you write: my{" "}
               <Link href="/work" className="link text-ink">
-                work
+                projects
               </Link>{" "}
-              shows what I build, my{" "}
+              show what I build, my{" "}
               <Link href="/blog" className="link text-ink">
                 articles
               </Link>{" "}

@@ -8,7 +8,7 @@ import { IGNITE_PATH } from "@/lib/topics";
 import { ExternalMark } from "./ExternalMark";
 
 const NAV_LINKS = [
-  { href: "/work", label: "Work" },
+  { href: "/work", label: "Projects" },
   { href: "/blog", label: "Writing", also: ["/topics"] },
   { href: IGNITE_PATH, label: "Ignite 2026" },
   { href: "/about", label: "About" },

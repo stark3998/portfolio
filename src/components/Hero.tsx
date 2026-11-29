@@ -6,9 +6,10 @@ import { EMPLOYER, JOB_TITLES, LOCATION, PERSON_NAME } from "@/lib/profile";
 
 /**
  * Home hero: who (role, employer and place, then the name as the page's only H1 and one line on
- * what Jatin does) and the two buttons, beside a picture of the three apps on wide screens; under
- * them the two ways in ("Start here" and "Now tracking"). Server-rendered and static: the name and
- * the line are visible on first paint, with no script and no animation. One filled button.
+ * what Jatin does) and the two buttons (the writing, and the person on /about), beside a picture of
+ * the three apps on wide screens; under them the two ways in ("Start here" and "Now tracking").
+ * Server-rendered and static: the name and the line are visible on first paint, with no script and
+ * no animation. One filled button.
  */
 export default function Hero({ start, tracking }: { start: EntryPoint; tracking: Tracking }) {
   const articles = tracking.articles ?? 0;
@@ -31,8 +32,8 @@ export default function Hero({ start, tracking }: { start: EntryPoint; tracking:
           <Link href="/blog" className="btn btn-primary" data-track="cta" data-track-location="hero" data-track-action="writing">
             Read the writing
           </Link>
-          <Link href="/work" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="work">
-            See the work
+          <Link href="/about" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="about">
+            About me
           </Link>
         </div>
       </div>
