@@ -14,6 +14,37 @@ export function followLinks(ids: readonly FollowId[] = ["linkedin", "github", "x
 }
 
 /**
+ * The follow links as round icon buttons (the home hero, beside its two buttons): each named on
+ * hover and for screen readers. Profiles open in a new tab; the feed opens here.
+ */
+export function FollowIcons({ location, className = "" }: { location: string; className?: string }) {
+  return (
+    <ul className={`flex items-center gap-2 ${className}`} aria-label="Follow Jatin">
+      {followLinks().map((link) => {
+        const name =
+          link.id === "linkedin" ? "LinkedIn" : link.id === "x" ? `X ${X_HANDLE}` : link.id === "rss" ? "RSS feed" : "GitHub";
+        return (
+          <li key={link.id}>
+            <a
+              href={link.href}
+              {...(link.external ? { target: "_blank", rel: "me noopener noreferrer" } : {})}
+              className="icon-btn"
+              title={name}
+              aria-label={link.external ? `${name} (opens in a new tab)` : name}
+              data-track="social"
+              data-track-platform={link.id}
+              data-track-location={location}
+            >
+              <Icon name={link.id} className="size-[1.125rem]" />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
  * The follow links as small pill buttons with their marks. Profiles open in a new tab (and say
  * so to screen readers); the feed opens here.
  */

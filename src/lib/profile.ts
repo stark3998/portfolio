@@ -367,19 +367,38 @@ export function examPassedSentence(exam: ExamPassed): string {
 }
 
 /**
- * The line under the name on the home page, most telling first: the exams passed, the Microsoft
+ * The words beside the badges under the name on the home page: the exams passed, and the Microsoft
  * certifications earned (most have lapsed, so they are counted as earned, never as current; /about
- * says which), and the current architect-level certifications.
+ * says which).
  */
-export function headlineCredentials(on: Date = new Date()): string[] {
+export function headlineCredentials(): string[] {
   const microsoft = CERTIFICATIONS.filter((cert) => cert.program === "Microsoft").length;
-  const architects = CERTIFICATIONS.filter((cert) => cert.level === "Architect" && isActive(cert, on));
   return [
     ...EXAMS_PASSED.map((exam) => `${exam.exam} exam passed`),
     ...(microsoft > 0 ? [`${microsoft} Microsoft certifications earned`] : []),
-    // "Claude Certified Architect — Foundations" -> "Claude Certified Architect (Foundations)".
-    ...architects.map((cert) => cert.title.replace(/ — (.+)$/u, " ($1)")),
   ];
+}
+
+/**
+ * The certification badges under the name on the home page, in order, as Jatin chose them: the
+ * Azure expert certifications he earned and the Claude ones. They are shown as earned, without
+ * dates, and each links to its Credly badge, where its status shows; /about lists every
+ * certification with its dates. (No CISSP badge until ISC2 grants it: see ExamPassed.)
+ */
+export const HERO_BADGES: readonly string[] = [
+  "Azure Solutions Architect Expert",
+  "DevOps Engineer Expert",
+  "Claude Certified Architect — Foundations",
+  "Claude Certified Associate — Foundations",
+];
+
+/** HERO_BADGES as their certifications. */
+export function heroBadges(): Certification[] {
+  return HERO_BADGES.map((title) => {
+    const cert = CERTIFICATIONS.find((candidate) => candidate.title === title);
+    if (!cert) throw new Error(`HERO_BADGES names a certification profile.ts does not list: ${title}`);
+    return cert;
+  });
 }
 
 /* ------------------------------------------------------------------ */

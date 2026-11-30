@@ -25,8 +25,10 @@ import {
   MIGRATION,
   WORK_AREAS,
   certificationCounts,
+  HERO_BADGES,
   examPassedSentence,
   headlineCredentials,
+  heroBadges,
   isActive,
   periodYears,
   yearsSince,
@@ -180,15 +182,18 @@ describe("exams passed", () => {
     );
   });
 
-  test("the line under the name: the exam passed, the Microsoft certifications as earned, the current architect one", () => {
-    const line = headlineCredentials(new Date("2026-11-29T00:00:00Z"));
-    assert.deepEqual(line, [
-      "CISSP exam passed",
-      "11 Microsoft certifications earned",
-      "Claude Certified Architect (Foundations)",
-    ]);
-    // A lapsed certification never reads as current: after the Claude one expires, it drops off.
-    assert.ok(!headlineCredentials(new Date("2027-09-01T00:00:00Z")).some((item) => item.startsWith("Claude")));
+  test("under the name: the four badges chosen, then the exam passed and the Microsoft certifications as earned", () => {
+    assert.deepEqual(
+      heroBadges().map((cert) => cert.title),
+      ["Azure Solutions Architect Expert", "DevOps Engineer Expert", "Claude Certified Architect — Foundations", "Claude Certified Associate — Foundations"],
+    );
+    assert.equal(heroBadges().length, HERO_BADGES.length);
+    for (const cert of heroBadges()) {
+      assert.match(cert.image, /^\/badges\/[a-z-]+\.webp$/u, cert.title);
+      assert.match(cert.url, /^https:\/\/www\.credly\.com\/badges\//u, cert.title);
+    }
+    // Counted as earned, never as current: most Microsoft certifications have lapsed.
+    assert.deepEqual(headlineCredentials(), ["CISSP exam passed", "11 Microsoft certifications earned"]);
   });
 });
 

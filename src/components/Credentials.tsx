@@ -1,10 +1,44 @@
 /* eslint-disable @next/next/no-img-element -- self-hosted 128 px WebP badges (public/badges), small and lazy-loaded below the fold. */
 import { ExternalMark } from "./ExternalMark";
-import { CERTIFICATIONS, isActive, type Certification } from "@/lib/profile";
+import { CERTIFICATIONS, heroBadges, isActive, type Certification } from "@/lib/profile";
 
 /** "Expired in 2024" for a certification that lapsed, nothing for a current one. */
 export function expiredLabel(cert: Certification): string | null {
   return isActive(cert) || !cert.expires ? null : `Expired in ${cert.expires.slice(0, 4)}`;
+}
+
+/**
+ * The badges under the name on the home page (HERO_BADGES), in colour and loaded with the page,
+ * each a link to its Credly badge.
+ */
+export function HeroBadges() {
+  return (
+    <ul className="flex items-center gap-2.5 sm:gap-3" aria-label="Certifications earned, each verifiable on Credly">
+      {heroBadges().map((cert) => (
+        <li key={cert.title}>
+          <a
+            href={cert.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={cert.title}
+            className="block rounded-full transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            data-track="certification"
+            data-track-label={cert.title}
+            data-track-location="hero"
+          >
+            <img
+              src={cert.image}
+              alt={`${cert.title}, verify on Credly (opens in a new tab)`}
+              width={56}
+              height={56}
+              decoding="async"
+              className="size-12 sm:size-14"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**

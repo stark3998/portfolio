@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { HeroBadges } from "./Credentials";
+import { FollowIcons } from "./FollowLinks";
 import { HeroCollage } from "./HeroCollage";
 import type { EntryPoint, Tracking } from "@/lib/entry-points";
 import { formatPostDate } from "@/lib/post-display";
 import { EMPLOYER, JOB_TITLES, LOCATION, PERSON_NAME, headlineCredentials } from "@/lib/profile";
 
 /**
- * Home hero: who (role, employer and place, then the name as the page's only H1, the credentials
- * that matter most and one line on what Jatin does) and the two buttons (the writing, and the person on /about), beside a picture of
- * the three apps on wide screens; under them the two ways in ("Start here" and "Now tracking").
+ * Home hero: who (role, employer and place, then the name as the page's only H1, the certification
+ * badges and credentials that matter most, and one line on what Jatin does), the two buttons (the
+ * writing, and the person on /about) and the follow links, beside a picture of the three apps on
+ * wide screens; under them the two ways in ("Start here" and "Now tracking").
  * Server-rendered and static: the name and the line are visible on first paint, with no script and
  * no animation. One filled button.
  */
@@ -25,21 +28,27 @@ export default function Hero({ start, tracking }: { start: EntryPoint; tracking:
         <h1 id="hero-title" className="t-display mt-4 sm:mt-5">
           {PERSON_NAME}
         </h1>
-        <ul className="cred-line mt-5 sm:mt-6" aria-label="Credentials">
-          {headlineCredentials().map((credential) => (
-            <li key={credential}>{credential}</li>
-          ))}
-        </ul>
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-7">
+          <HeroBadges />
+          <ul className="cred-line" aria-label="Credentials">
+            {headlineCredentials().map((credential) => (
+              <li key={credential}>{credential}</li>
+            ))}
+          </ul>
+        </div>
         <p className="t-tagline mt-6 max-w-[30ch] text-ink-muted sm:mt-8">
           I secure enterprise AI and modernize identity on Microsoft Entra, and write about both.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3 sm:mt-10">
-          <Link href="/blog" className="btn btn-primary" data-track="cta" data-track-location="hero" data-track-action="writing">
-            Read the writing
-          </Link>
-          <Link href="/about" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="about">
-            About me
-          </Link>
+        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4 sm:mt-10">
+          <div className="flex flex-wrap gap-3">
+            <Link href="/blog" className="btn btn-primary" data-track="cta" data-track-location="hero" data-track-action="writing">
+              Read the writing
+            </Link>
+            <Link href="/about" className="btn btn-secondary" data-track="cta" data-track-location="hero" data-track-action="about">
+              About me
+            </Link>
+          </div>
+          <FollowIcons location="hero" />
         </div>
       </div>
 
