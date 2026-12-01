@@ -8,7 +8,7 @@ import { EMAIL } from "./profile.ts";
 export const EDITORIAL_PATH = "/editorial";
 
 /** The day the standards last changed (YYYY-MM-DD): shown on the page. Update it with the text. */
-export const EDITORIAL_UPDATED = "2026-11-28";
+export const EDITORIAL_UPDATED = "2026-11-30";
 
 /** A mailto link that reports an error in an article, with its title and address filled in. */
 export function reportErrorHref(title: string, url: string): string {

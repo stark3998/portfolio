@@ -10,8 +10,8 @@ import { TopicNav } from "@/components/TopicNav";
 import { getAllPosts } from "@/lib/blog";
 import { communityIn } from "@/lib/community";
 import { writingCounts } from "@/lib/content";
-import { IGNITE_2026_ANNOUNCEMENTS, IGNITE_2026_UPDATED, announcementAnchor, igniteHubUpdated } from "@/lib/ignite2026";
-import { toPostSummary } from "@/lib/post-display";
+import { IGNITE_2026_ANNOUNCEMENTS, announcementAnchor, igniteHubUpdated } from "@/lib/ignite2026";
+import { formatPostDate, toPostSummary } from "@/lib/post-display";
 import { RSS_PATH, SITE_URL } from "@/lib/profile";
 import { pageMetadata } from "@/lib/seo";
 import { getCollectionPageSchema } from "@/lib/structuredData";
@@ -50,6 +50,9 @@ export default async function Ignite2026Page() {
   const counts = writingCounts(all);
   const community = communityIn("ignite");
   const tracked = IGNITE_2026_ANNOUNCEMENTS.length > 0;
+  // One date for the hub, its newest post's change or the tracker's: shown as "Updated" and given
+  // as dateModified, as the sitemap and the home page's "Now tracking" give it.
+  const updated = igniteHubUpdated(all);
 
   const collectionSchema = getCollectionPageSchema(
     SITE_URL,
@@ -65,7 +68,7 @@ export default async function Ignite2026Page() {
       ...posts.map((post) => ({ title: post.title, url: `${SITE_URL}/blog/${post.slug}` })),
     ],
     "Microsoft Ignite 2026",
-    igniteHubUpdated(all),
+    updated,
   );
 
   return (
@@ -82,7 +85,13 @@ export default async function Ignite2026Page() {
               : "Every article on the event is here, grouped by topic."}
           </p>
           <p className="t-meta mt-4">
-            {posts.length} {posts.length === 1 ? "article" : "articles"} so far. Microsoft&apos;s own summary is the{" "}
+            {posts.length} {posts.length === 1 ? "article" : "articles"} so far
+            {updated ? (
+              <>
+                , updated <time dateTime={updated.toISOString()}>{formatPostDate(updated.toISOString(), "long")}</time>
+              </>
+            ) : null}
+            . Microsoft&apos;s own summary is the{" "}
             <a href={BOOK_OF_NEWS} className="link inline-flex items-center text-ink">
               Ignite 2026 Book of News
             </a>
@@ -102,7 +111,7 @@ export default async function Ignite2026Page() {
           </div>
         ) : null}
 
-        <IgniteTracker announcements={IGNITE_2026_ANNOUNCEMENTS} updated={IGNITE_2026_UPDATED} posts={all} />
+        <IgniteTracker announcements={IGNITE_2026_ANNOUNCEMENTS} posts={all} />
 
         {!lead ? (
           <p className="mt-10 max-w-2xl text-ink-muted">

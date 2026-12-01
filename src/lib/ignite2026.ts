@@ -6,9 +6,10 @@
  *
  * A row is added only once a fetched Microsoft page confirms both its status at Ignite and the day
  * it was announced; announcements that Microsoft's own pages disagree on, or that shipped before
- * Ignite, are left out. While the list is empty the page lists the posts only. When adding or
- * changing rows, set IGNITE_2026_UPDATED to the day of the change: it dates the hub (the home
- * page's "Now tracking" and the sitemap).
+ * Ignite, are left out. While the list is empty the page lists the posts only. A row's lastVerified
+ * is the day its status was last checked against those pages. When adding, changing or re-checking
+ * rows, set IGNITE_2026_UPDATED to the day of the change: it dates the hub (igniteHubUpdated: the
+ * hub's "Updated" and dateModified, the home page's "Now tracking" and the sitemap).
  *
  * Pure data and functions, unit tested in test/ignite2026.test.ts. Runs in Node directly too, so
  * imports carry explicit extensions.
@@ -39,6 +40,11 @@ export interface IgniteAnnouncement {
   note?: string;
   /** The day it was announced, YYYY-MM-DD. */
   announced: string;
+  /**
+   * The day the status was last checked against Microsoft's own pages, YYYY-MM-DD, shown under the
+   * status as "Checked <date>". Rows without it show no date.
+   */
+  lastVerified?: string;
   /** Microsoft's own sources (the Book of News, product blogs, Microsoft Learn): at least one. */
   sources: readonly OfficialSource[];
   /** The slug of the post on this site that covers it. */
@@ -51,7 +57,7 @@ export interface IgniteAnnouncement {
 }
 
 /** The day the rows last changed (YYYY-MM-DD), or null while there are none. */
-export const IGNITE_2026_UPDATED: string | null = "2026-11-28";
+export const IGNITE_2026_UPDATED: string | null = "2026-11-30";
 
 /** The announcements, in the order the table shows them. */
 export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
@@ -60,6 +66,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Conditional Access for assistive agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Agent 365 blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753" },
@@ -71,6 +78,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Conditional Access support for Windows 365 for Agents",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "Learn docs still say preview",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -83,6 +91,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Resource policy for Microsoft Graph write requests",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Entra resource policy", url: "https://learn.microsoft.com/en-us/entra/id-governance/tenant-governance/resource-policy-overview" },
@@ -94,6 +103,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Tenant Governance cross-tenant configuration management",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -106,6 +116,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Automated lifecycle management of agent identities",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "Learn docs still say preview",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -118,6 +129,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Dynamic permissions to remediate over-privileged agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: What is Dynamic permissions?", url: "https://learn.microsoft.com/en-us/entra/id-governance/dynamic-permissions-overview" },
@@ -129,6 +141,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Access packages for digital teammates",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Create an access package", url: "https://learn.microsoft.com/en-us/entra/id-governance/entitlement-management-access-package-create" },
@@ -140,6 +153,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "PIM just-in-time Azure role activation for AI agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Activate Azure resource roles in PIM (agent API)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-activate-your-roles?pivots=api" },
@@ -151,6 +165,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "PIM Azure role activation from the My Access portal",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -163,6 +178,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "PIM Azure VM access from My Access, with session recording",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Connect to an Azure VM from My Access", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-connect-virtual-machine-my-access" },
@@ -175,6 +191,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "PIM for app roles, PIM-only mode and bulk management",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: PIM for app roles (preview)", url: "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/concept-pim-for-app-roles" },
@@ -187,6 +204,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "High assurance credentials (identity-verified passkeys)",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -199,6 +217,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Conditional Access grant to require identity verification",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Require identity verification with Conditional Access", url: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification" },
@@ -210,6 +229,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Global Secure Access in Edge for Business",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -222,6 +242,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Backup and Recovery Premium with 30-day retention",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
@@ -234,6 +255,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Guest lifecycle policies in ID Governance",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Entra blog: AI is changing access", url: "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/ai-is-changing-access-see-how-microsoft-entra-helps-you-stay-ahead-/4556456" },
       { title: "Microsoft Learn: Guest lifecycle policies", url: "https://learn.microsoft.com/en-us/entra/id-governance/guest-lifecycle-policies" },
@@ -245,6 +267,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Dynamic agent risk assessment for each agent",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Agent 365 blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753" },
@@ -256,10 +279,13 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Runtime protection for local AI agents on Windows",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
+    note: "Learn docs still say preview",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Defender blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/ignite-2026-whats-new-in-microsoft-defender--sentinel/4569975" },
       { title: "Microsoft Agent 365 blog: What's new at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753" },
+      { title: "Microsoft Learn: AI agent runtime protection (preview)", url: "https://learn.microsoft.com/en-us/defender-endpoint/ai-agent-runtime-protection-overview" },
     ],
     relatedPost: "local-ai-agent-enforcement-with-defender-for-endpoint",
   },
@@ -268,6 +294,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Compliance policy for devices running unapproved agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Intune blog: What's new at Ignite", url: "https://techcommunity.microsoft.com/blog/microsoftintuneblog/what%E2%80%99s-new-in-microsoft-intune-at-microsoft-ignite/4570003" },
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
@@ -279,6 +306,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent containment policy for MXC-enabled agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Intune blog: What's new at Ignite", url: "https://techcommunity.microsoft.com/blog/microsoftintuneblog/what%E2%80%99s-new-in-microsoft-intune-at-microsoft-ignite/4570003" },
@@ -291,6 +319,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Process container improvements for Execution Containers",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Learn: What's new for Windows developers", url: "https://learn.microsoft.com/en-us/windows/apps/whats-new/whats-new-for-developers" },
@@ -302,6 +331,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "On-premises app access for agent users on Cloud PCs",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Windows IT Pro blog: Windows 365 at Ignite 2026", url: "https://techcommunity.microsoft.com/blog/windows-itpro-blog/windows-365-at-ignite-2026-introducing-new-cloud-pc-capabilities-for-people-agen/4570006" },
@@ -314,6 +344,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for Copilot grounding on unlabeled sensitive files",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
@@ -326,6 +357,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for files attached or linked in Copilot prompts",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
@@ -338,6 +370,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "DLP for local AI agents on Windows, scoped per agent",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "From January 2027",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
@@ -351,6 +384,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent activity signals in Agent 365 Unified Agent Risk score",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Security blog: Secure the data that fuels AI", url: "https://techcommunity.microsoft.com/blog/microsoft-security-blog/secure-the-data-that-fuels-ai-with-microsoft-purview/4573266" },
     ],
@@ -360,6 +394,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Network egress controls for hosted agents",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "Transform rules remain in preview",
     sources: [
       { title: "Azure Updates: Network egress controls for hosted agents GA", url: "https://azure.microsoft.com/en-us/updates?id=571821" },
@@ -373,6 +408,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Azure Policy governance for hosted agent egress",
     status: "Preview",
     announced: "2026-11-18",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Foundry blog: Hosted agents at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/hosted-agents-foundry-agent-service-ignite-2026/" },
       { title: "Microsoft Learn: Govern hosted agent egress with Azure Policy", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/govern-hosted-agent-egress-azure-policy" },
@@ -385,6 +421,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Private certificate authority trust for agents",
     status: "Preview",
     announced: "2026-11-18",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Foundry blog: Hosted agents at Ignite 2026", url: "https://devblogs.microsoft.com/foundry/hosted-agents-foundry-agent-service-ignite-2026/" },
       { title: "Microsoft Learn: Connect agents to services that use a private CA", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/private-certificate-authority" },
@@ -397,6 +434,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent controls runtime policy service",
     status: "Preview",
     announced: "2026-11-18",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Command Line: Introducing agent controls", url: "https://commandline.microsoft.com/introducing-agent-controls-an-enterprise-control-plane-for-agent-behavior/" },
       { title: "Microsoft Learn: What are agent controls?", url: "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview" },
@@ -409,6 +447,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Open-weight models and hosted agents on your AKS clusters",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "Limited preview by sign-up",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
@@ -422,6 +461,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Approved-tools Azure Policy and project tool controls",
     status: "Preview",
     announced: "2026-11-18",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Foundry blog: Tools and Toolboxes in Foundry", url: "https://devblogs.microsoft.com/foundry/build-once-reuse-across-your-agent-fleet-tools-and-toolboxes-in-foundry/" },
       { title: "Microsoft Learn: Govern tools in Microsoft Foundry", url: "https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools" },
@@ -433,6 +473,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Insights for recurring issues in production traces",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Azure blog: Continuous improvement comes to Microsoft Foundry", url: "https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/" },
@@ -444,6 +485,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Multi-turn (conversation-level) evaluation",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     note: "Azure Updates lists it as preview",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
@@ -456,6 +498,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent optimizer: insights handoff, skill, cost optimization",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Azure blog: Continuous improvement comes to Microsoft Foundry", url: "https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/" },
       { title: "Microsoft Learn: Fix insights with agent optimizer", url: "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/optimize-agents-from-insights" },
@@ -467,6 +510,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Human-in-the-loop evaluation and safety rubric evaluators",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Azure blog: Continuous improvement comes to Microsoft Foundry", url: "https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/" },
       { title: "Microsoft Learn: Human in the loop", url: "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/human-in-the-loop" },
@@ -478,6 +522,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Knowledge graphs (entity and topic graphs)",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
@@ -490,6 +535,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Microsoft Retriever 1 retrieval model",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
@@ -502,6 +548,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Indexed SharePoint knowledge source with permissions",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
@@ -514,6 +561,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "OneLake item-level permission preservation",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Microsoft Foundry blog: Foundry IQ knowledge graphs", url: "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/foundry-iq-introducing-knowledge-graphs-engineered-for-agents/4572683" },
       { title: "Microsoft Learn: What's new in Foundry IQ", url: "https://learn.microsoft.com/en-us/azure/search/whats-new" },
@@ -526,6 +574,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Standalone gateway service for models and MCP tools",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Azure Integration Services blog: Azure AI Gateway is now GA", url: "https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644" },
       { title: "Azure Integration Services blog: What's new in API Management", url: "https://techcommunity.microsoft.com/blog/integrationsonazureblog/whats-new-in-azure-api-management-at-microsoft-ignite-2026/4574194" },
@@ -538,6 +587,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Identity-based network security and policy for AI agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Learn: What is Azure Agent Grid?", url: "https://learn.microsoft.com/en-us/azure/agent-grid/overview" },
@@ -550,6 +600,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent Sandbox extension for VM-isolated agent code",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Learn: Agent Sandbox cluster extension", url: "https://learn.microsoft.com/en-us/azure/aks/agent-sandbox-cluster-extension" },
@@ -562,6 +613,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Pod Snapshot cluster extension",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Apps on Azure blog: AKS at Microsoft Ignite 2026", url: "https://techcommunity.microsoft.com/blog/appsonazureblog/run-models-and-agents-on-your-own-kubernetes-clusters-aks-at-microsoft-ignite-20/4573912" },
       { title: "Microsoft Learn: Pod snapshot cluster extension (preview)", url: "https://learn.microsoft.com/en-us/azure/aks/pod-snapshot-cluster-extension" },
@@ -574,6 +626,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "CLI to build agents and workflows locally and publish them",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Copilot Managed Runtime blog: Now generally available", url: "https://techcommunity.microsoft.com/blog/copilot-managed-runtime-blog/copilot-managed-runtime-is-now-generally-available-with-additional-new-preview-f/4571846" },
       { title: "Microsoft Learn: Develop Copilot Studio agents with the CLI", url: "https://learn.microsoft.com/en-us/microsoft-365/copilot-managed-runtime/developer/agents/cli/?view=o365-worldwide" },
@@ -586,6 +639,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "App creation, hosted on Copilot Managed Runtime",
     status: "GA",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Dynamics 365 blog: Introducing Dynamics 365 in Copilot", url: "https://www.microsoft.com/en-us/dynamics-365/blog/business-leader/2026/11/17/microsoft-ignite-2026-introducing-dynamics-365-in-copilot/" },
       { title: "Copilot Studio blog: Build and manage business processes", url: "https://www.microsoft.com/en-us/copilot/blog/copilot-studio/build-and-manage-business-processes-with-microsoft-copilot-studio/" },
@@ -597,6 +651,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Listen event subscriptions for agents",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Microsoft Learn: Work IQ Listen developer guide", url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/listen" },
@@ -608,6 +663,7 @@ export const IGNITE_2026_ANNOUNCEMENTS: readonly IgniteAnnouncement[] = [
     feature: "Agent policy governance with human approval",
     status: "Preview",
     announced: "2026-11-17",
+    lastVerified: "2026-11-30",
     sources: [
       { title: "Book of News", url: "https://news.microsoft.com/events/ignite/2026/book-of-news/" },
       { title: "Azure blog: Introducing the new Microsoft IQ", url: "https://azure.microsoft.com/en-us/blog/introducing-the-new-microsoft-iq-putting-your-organizations-intelligence-to-work-in-every-agent/" },
@@ -676,6 +732,16 @@ export function trackerProblems(
     if (updated && isDate(row.announced) && row.announced > updated) {
       problems.push(`${name}: announced after the list was last updated (${updated})`);
     }
+    if (row.lastVerified !== undefined) {
+      if (!isDate(row.lastVerified)) {
+        problems.push(`${name}: lastVerified must be a YYYY-MM-DD date`);
+      } else if (isDate(row.announced) && row.lastVerified < row.announced) {
+        problems.push(`${name}: lastVerified is before the day it was announced`);
+      } else if (updated && row.lastVerified > updated) {
+        // Checking a row changes the list: IGNITE_2026_UPDATED moves with it.
+        problems.push(`${name}: lastVerified is after the list was last updated (${updated})`);
+      }
+    }
   }
   if (announcements.length > 0 && (!updated || !isDate(updated))) {
     problems.push("IGNITE_2026_UPDATED must be the YYYY-MM-DD day the rows last changed");
@@ -685,7 +751,8 @@ export function trackerProblems(
 
 /**
  * When the Ignite 2026 hub last changed: its newest post's publication or update, or the day the
- * tracker rows last changed, whichever is later.
+ * tracker rows last changed, whichever is later. The one date for the hub: its visible "Updated",
+ * its dateModified, the home page's "Now tracking" and the sitemap all use it.
  */
 export function igniteHubUpdated(
   posts: readonly Pick<BlogPostMeta, "title" | "tags" | "publishedAt" | "updatedAt">[],

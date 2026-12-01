@@ -386,7 +386,7 @@ describe("standalone server (fixtures)", () => {
     assert.match(entry("/about"), /<lastmod>\d{4}-\d{2}-\d{2}/u);
     assert.doesNotMatch(entry("/contact"), /<lastmod>/u);
     assert.match(entry("/blog"), /<lastmod>2026-11-2\d/u);
-    assert.match(entry("/editorial"), /<lastmod>2026-11-28/u);
+    assert.match(entry("/editorial"), /<lastmod>2026-11-30/u);
     assert.match(entry(`/blog/${POST}`), /<lastmod>2026-11-24/u);
     assert.doesNotMatch(text, /<changefreq>|<priority>/u);
     const home = (await get("/")).text;

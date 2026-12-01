@@ -8,7 +8,9 @@
  * everything is read from the (already sanitized) tree as text and URLs, never as markup. The
  * entries keep their ids (fn1, fn2, …) and their links back to the text (#fnref1, …), so the
  * citation markers keep working. If the section is missing or not in that shape, the HTML is
- * returned unchanged and globals.css styles the footnotes where they are.
+ * returned unchanged and globals.css styles the footnotes where they are. Most articles also end
+ * with a "References" heading of their own, over a reading list: the footnotes are then "Sources
+ * cited" (referencesSection).
  *
  * Pure and synchronous: unit tested in test/references.test.ts. Runs in Node directly too, so
  * imports carry explicit extensions.
@@ -17,6 +19,7 @@ import type { Element, ElementContent, Root, RootContent } from "hast";
 import rehypeParse from "rehype-parse";
 import rehypeStringify from "rehype-stringify";
 import { unified } from "unified";
+import type { TocEntry } from "./blog-types.ts";
 import { sourceTitle } from "./sources.ts";
 
 export interface Reference {
@@ -187,4 +190,37 @@ export function splitReferences(html: string): ArticleParts {
   const references = extractReferences(tree);
   if (references.length === 0) return { body: html, references: [] };
   return { body: serializeArticleHtml(tree), references };
+}
+
+/** Where the article page lists the footnotes, and what it calls them. */
+export interface ReferencesSection {
+  /** The section's id: the "N sources" link points at it. */
+  id: string;
+  /** The section's heading. */
+  title: string;
+  /** The article's table of contents, with an entry for the section when it gets one. */
+  toc: TocEntry[];
+}
+
+/**
+ * The footnotes' section: "References" (#references), last in the table of contents. When the
+ * article has a "References" heading of its own (its reading list), the footnotes are "Sources
+ * cited" (#sources) instead, so the page never shows two "References" sections or one id twice, and
+ * the table of contents keeps the article's own entry without a second one. The article's headings
+ * are the only ids in its HTML that can clash (the sanitizer allows free ids on h2 and h3 only, and
+ * `toc` lists every one). `count` is the number of footnotes: with none, nothing is added.
+ */
+export function referencesSection(toc: TocEntry[], count: number): ReferencesSection {
+  const ids = new Set(toc.map((entry) => entry.id));
+  if (!ids.has("references")) {
+    return {
+      id: "references",
+      title: "References",
+      toc: count > 0 ? [...toc, { id: "references", text: "References", level: 2 }] : toc,
+    };
+  }
+  // A "Sources" heading in the article too: the next id that is free.
+  let id = "sources";
+  for (let n = 2; ids.has(id); n += 1) id = `sources-${n}`;
+  return { id, title: "Sources cited", toc };
 }

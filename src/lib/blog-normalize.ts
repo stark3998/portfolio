@@ -55,9 +55,9 @@ interface V2Document {
   publishedAt?: string;
   updatedAt: string;
   /**
-   * When the content last changed. Not in the pinned contract yet (Blog Writer is to add it, set only
-   * when the HTML, citations, corrections or structured fields change): a document carrying it fails
-   * validation until the contract is copied again, so this is read only from then on.
+   * When the content last changed substantively (publishedAt until then). Blog Writer leaves it as it
+   * is for minor edits: added credits or links, typo fixes. Optional: documents written before the
+   * contract had it fall back to the dated corrections (contentModified).
    */
   contentModifiedAt?: string;
   tags?: string[];
@@ -154,11 +154,14 @@ function sameHeadings(toc: TocEntry[], headings: TocEntry[]): boolean {
 }
 
 /**
- * When a post's content last changed, as far as the document can tell: its contentModifiedAt once
- * the contract has it; until then the newest of publishedAt and its dated corrections (a correction
- * is the one content change the document records). Never the document's updatedAt, which moves on
+ * When a post's content last changed substantively, as far as the document can tell: its
+ * contentModifiedAt, which Blog Writer leaves alone for minor edits (added credits or links, typo
+ * fixes), so a dated note about such an edit moves nothing either; for a document without it, the
+ * newest of publishedAt and its dated corrections. Never the document's updatedAt, which moves on
  * every write (a re-render, a redirect, a pillar fix): a bulk write would stamp every post
- * "Updated" and move every lastmod with no change a reader could see.
+ * "Updated" and move every lastmod with no change a reader could see. The one source of the dates
+ * readers and search engines see: "Updated", dateModified, article:modified_time, the sitemap's
+ * lastmod and the feeds.
  */
 export function contentModified(doc: {
   publishedAt: string;
@@ -312,7 +315,6 @@ function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocum
   const sourceUrl =
     typeof doc.sourceUrl === "string" && /^https?:\/\/\S+$/u.test(doc.sourceUrl.trim()) ? doc.sourceUrl.trim() : undefined;
   const category = typeof doc.category === "string" && doc.category.trim() ? doc.category.trim() : undefined;
-  const updatedAt = parseLegacyTimestamp(doc.updatedAt);
 
   out.outcome = "legacy";
   out.post = {
@@ -321,7 +323,9 @@ function legacyPost(doc: Record<string, unknown>, now: Date, out: ProcessedDocum
     title,
     excerpt: typeof doc.excerpt === "string" ? doc.excerpt.replace(/\s+/gu, " ").trim() : "",
     publishedAt,
-    updatedAt: updatedAt && updatedAt >= publishedAt ? updatedAt : undefined,
+    // A v1 document records no content change (no contentModifiedAt, no corrections), and its
+    // updatedAt is only its last write: the content date is its publication.
+    updatedAt: contentModified({ publishedAt }),
     documentUpdatedAt: typeof doc.updatedAt === "string" ? doc.updatedAt : undefined,
     schemaVersion: 1,
     type: doc.type === "artifact" ? "artifact" : "article",

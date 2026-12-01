@@ -1,7 +1,8 @@
 /**
  * References (src/lib/references.ts, src/lib/article-html.ts): the article page lifts Blog Writer's
  * footnotes out of the sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
- * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone.
+ * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone. An article with
+ * a "References" heading of its own gets its footnotes as "Sources cited": one References section, no id twice.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,7 +11,8 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { prepareArticleHtml } from "../src/lib/article-html.ts";
 import { GENERIC_DIAGRAM_ALT, processDocument } from "../src/lib/blog-normalize.ts";
-import { splitReferences } from "../src/lib/references.ts";
+import type { TocEntry } from "../src/lib/blog-types.ts";
+import { referencesSection, splitReferences } from "../src/lib/references.ts";
 import { sanitizeArticleHtml } from "../src/lib/sanitize.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -190,5 +192,64 @@ describe("prepareArticleHtml", () => {
     withPlaceholder.htmlContent = String(withPlaceholder.htmlContent).replace(/alt="[^"]*"/u, 'alt="Diagram"');
     const result = processDocument(withPlaceholder, now);
     assert.ok(result.notices.some((notice) => notice.includes('placeholder alt text "Diagram"')), result.notices.join("\n"));
+  });
+});
+
+describe("referencesSection", () => {
+  const toc = (...ids: string[]): TocEntry[] => ids.map((id) => ({ id, text: id, level: 2 }));
+
+  test("the footnotes are References, last in the table of contents", () => {
+    const section = referencesSection(toc("threat-model", "a-checklist"), 6);
+    assert.equal(section.id, "references");
+    assert.equal(section.title, "References");
+    assert.deepEqual(
+      section.toc.map((entry) => entry.id),
+      ["threat-model", "a-checklist", "references"],
+    );
+    assert.deepEqual(section.toc.at(-1), { id: "references", text: "References", level: 2 });
+  });
+
+  test("with a References heading of its own, the footnotes are Sources cited and the contents list References once", () => {
+    const own = [...toc("threat-model"), { id: "references", text: "References", level: 2 as const }];
+    const section = referencesSection(own, 13);
+    assert.equal(section.id, "sources");
+    assert.equal(section.title, "Sources cited");
+    assert.deepEqual(section.toc, own);
+  });
+
+  test("a Sources heading as well: the footnotes take the next free id", () => {
+    assert.equal(referencesSection(toc("references", "sources"), 2).id, "sources-2");
+    assert.equal(referencesSection(toc("references", "sources", "sources-2"), 2).id, "sources-3");
+    // Without a References heading, a Sources heading changes nothing.
+    assert.equal(referencesSection(toc("sources"), 2).id, "references");
+  });
+
+  test("without footnotes the contents are the article's own", () => {
+    const own = toc("threat-model");
+    assert.deepEqual(referencesSection(own, 0).toc, own);
+  });
+
+  test("a post that ends with its own References list: one References section, no id twice", () => {
+    const now = new Date("2026-11-28T00:00:00Z");
+    const original = documents.find((item) => item.id === "least-privilege-tool-calls-for-ai-agents")!;
+    const doc = structuredClone(original) as Record<string, unknown>;
+    const reading =
+      '<h2 id="references">References</h2>\n<ul>\n<li><a href="https://learn.microsoft.com/en-us/entra/workload-id/">Workload identities</a></li>\n</ul>\n';
+    doc.htmlContent = String(doc.htmlContent).replace('<hr class="footnotes-sep">', `${reading}<hr class="footnotes-sep">`);
+    doc.toc = [...(doc.toc as TocEntry[]), { id: "references", text: "References", level: 2 }];
+    const { post, errors } = processDocument(doc, now);
+    assert.ok(post, errors.join("\n"));
+
+    const { body, references } = prepareArticleHtml(post.htmlContent);
+    const section = referencesSection(post.toc, references.length);
+    assert.equal(references.length, 6);
+    assert.deepEqual([section.id, section.title], ["sources", "Sources cited"]);
+    // The page's ids: the body's, the footnote section's and the table of contents' targets.
+    const ids = [...body.matchAll(/\sid="([^"]+)"/gu)].map((match) => match[1]);
+    assert.equal(ids.filter((id) => id === "references").length, 1);
+    assert.ok(!ids.includes(section.id));
+    const tocIds = section.toc.map((entry) => entry.id);
+    assert.equal(new Set(tocIds).size, tocIds.length);
+    assert.equal(tocIds.filter((id) => id === "references").length, 1);
   });
 });

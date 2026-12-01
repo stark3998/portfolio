@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy of contracts/published-blogs.v2.schema.json (schemaVersion 2) from the Blog Writer repository (Blog-Writer) at commit aae7232626fa7ff6a914ad954f902985cf3ae435. Do not edit: change the contract upstream, copy it again and update the commit here. src/lib/blog-contract.ts validates every v2 document against it.",
+  "$comment": "Copy of contracts/published-blogs.v2.schema.json (schemaVersion 2) from the Blog Writer repository (Blog-Writer) at commit c97196634a16954c9b73f6212b6852284ca966f5. Do not edit: change the contract upstream, copy it again and update the commit here. src/lib/blog-contract.ts validates every v2 document against it.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:blogwriter:contracts:published-blogs:v2",
   "title": "published-blogs document, schema version 2",
@@ -63,6 +63,7 @@
       "$ref": "#/$defs/utcTimestamp",
       "description": "Last write instant (content change, correction, redirect or unpublish). Never earlier than publishedAt."
     },
+    "contentModifiedAt": { "$ref": "#/$defs/utcTimestamp", "description": "When the content last changed substantively: publishedAt until then. Minor edits (added credits or links, typo fixes) leave it unchanged. Never earlier than publishedAt." },
     "date": {
       "$ref": "#/$defs/fullDate",
       "description": "v1 compatibility only: the UTC calendar date of publishedAt. Readers use publishedAt."

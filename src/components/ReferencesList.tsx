@@ -6,13 +6,23 @@ const BACK = "↩︎"; // ↩ as text, not emoji
  * The article's references, lifted out of its HTML (src/lib/references.ts): numbered like the
  * citation markers, each with its title, domain, a Microsoft Learn badge for learn.microsoft.com,
  * and the way back to where it was cited. Source links are plain, followed links that open here.
+ * Its id and heading come from referencesSection: "Sources cited" (#sources) when the article has a
+ * "References" heading of its own.
  */
-export function ReferencesList({ references }: { references: Reference[] }) {
+export function ReferencesList({
+  references,
+  id = "references",
+  title = "References",
+}: {
+  references: Reference[];
+  id?: string;
+  title?: string;
+}) {
   if (references.length === 0) return null;
   return (
-    <section id="references" aria-labelledby="references-title" className="references mt-16 max-w-[42rem] border-t border-rule pt-10">
-      <h2 id="references-title" className="t-h3">
-        References
+    <section id={id} aria-labelledby={`${id}-title`} className="references mt-16 max-w-[42rem] border-t border-rule pt-10">
+      <h2 id={`${id}-title`} className="t-h3">
+        {title}
       </h2>
       <ol className="mt-6 grid gap-5">
         {references.map((ref) => (

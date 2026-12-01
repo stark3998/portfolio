@@ -20,6 +20,7 @@ import type { TokenCredential } from "@azure/identity";
 import { DEFAULT_COSMOS_CONTAINER, formatUtcTimestamp } from "./blog-types.ts";
 import type { DocumentSource, DocumentVersion } from "./blog-types.ts";
 import { processSingleton } from "./process-singleton.ts";
+import schema from "./published-blogs.v2.schema.json" with { type: "json" };
 
 /** Environment variables (process.env or a test double). */
 export type Environment = Readonly<Record<string, string | undefined>>;
@@ -33,6 +34,8 @@ export interface CosmosSettings {
 
 const HTTPS_ENDPOINT = /^https:\/\/[^\s/?#]+\/?$/u;
 const RESOURCE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/u;
+/** The contract's timestamp form: a version row is not validated, so its contentModifiedAt is checked. */
+const UTC_TIMESTAMP = new RegExp(schema.$defs.utcTimestamp.pattern, "u");
 
 /** Reads COSMOS_ENDPOINT, COSMOS_DATABASE and COSMOS_CONTAINER. Never falls back to an empty blog. */
 export function readCosmosSettings(env: Environment): { settings?: CosmosSettings; problems: string[] } {
@@ -69,8 +72,8 @@ export const UNPUBLISHED_QUERY = "SELECT VALUE c.id FROM c WHERE c.status = 'unp
 
 /**
  * Ids and versions of the renderable documents, newest first, at most `maxPosts` (0 = all), with the
- * fields the sitemap needs for a post that is not processed (publishedAt, corrections, canonicalUrl).
- * ORDER BY on one path is served by the container's default range index.
+ * fields the sitemap needs for a post that is not processed (publishedAt, contentModifiedAt,
+ * corrections, canonicalUrl). ORDER BY on one path is served by the container's default range index.
  */
 export function renderableVersionsQuery(now: Date, maxPosts: number): SqlQuerySpec {
   const parameters: SqlParameter[] = [{ name: "@now", value: formatUtcTimestamp(now) }];
@@ -78,7 +81,7 @@ export function renderableVersionsQuery(now: Date, maxPosts: number): SqlQuerySp
   const top = maxPosts > 0 ? "TOP @max " : "";
   return {
     query:
-      `SELECT ${top}c.id, c._etag, c.publishedAt, c.corrections, c.canonicalUrl FROM c ` +
+      `SELECT ${top}c.id, c._etag, c.publishedAt, c.contentModifiedAt, c.corrections, c.canonicalUrl FROM c ` +
       `WHERE ${RENDERABLE_FILTER} ORDER BY c.publishedAt DESC`,
     parameters,
   };
@@ -156,12 +159,15 @@ interface VersionRow {
   id?: unknown;
   _etag?: unknown;
   publishedAt?: unknown;
+  contentModifiedAt?: unknown;
   corrections?: unknown;
   canonicalUrl?: unknown;
 }
 
 /** The sitemap fields of a version row, where they have the shape the contract gives them. */
-export function versionDetails(row: VersionRow): Pick<DocumentVersion, "publishedAt" | "corrections" | "canonicalUrl"> {
+export function versionDetails(
+  row: VersionRow
+): Pick<DocumentVersion, "publishedAt" | "contentModifiedAt" | "corrections" | "canonicalUrl"> {
   const corrections = Array.isArray(row.corrections)
     ? row.corrections.flatMap((item: unknown) => {
         const date = typeof item === "object" && item !== null ? (item as { date?: unknown }).date : undefined;
@@ -170,6 +176,9 @@ export function versionDetails(row: VersionRow): Pick<DocumentVersion, "publishe
     : undefined;
   return {
     ...(typeof row.publishedAt === "string" ? { publishedAt: row.publishedAt } : {}),
+    ...(typeof row.contentModifiedAt === "string" && UTC_TIMESTAMP.test(row.contentModifiedAt)
+      ? { contentModifiedAt: row.contentModifiedAt }
+      : {}),
     ...(corrections && corrections.length > 0 ? { corrections } : {}),
     ...(typeof row.canonicalUrl === "string" ? { canonicalUrl: row.canonicalUrl } : {}),
   };

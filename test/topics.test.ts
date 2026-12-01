@@ -1,5 +1,6 @@
 /**
- * Topic hubs and the Ignite 2026 hub (src/lib/topics.ts): which posts each one lists.
+ * Topic hubs and the Ignite 2026 hub (src/lib/topics.ts): which posts each one lists, and how a hub
+ * introduces itself.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -22,6 +23,14 @@ describe("topic hubs", () => {
     );
     assert.equal(isTopicId("identity"), true);
     assert.equal(isTopicId("platform"), false);
+  });
+
+  test("each hub opens with one or two sentences on what it covers, and none describes the retired posts", () => {
+    for (const hub of TOPICS) {
+      const sentences = hub.intro.trim().split(/(?<=[.?!])\s+/u);
+      assert.ok(sentences.length >= 1 && sentences.length <= 2, `${hub.id}: ${sentences.length} sentences`);
+      assert.doesNotMatch(hub.intro, /AI-drafted|summar(?:y|ies)|earlier pipeline/iu, hub.id);
+    }
   });
 
   test("a post is in its pillar's hub", () => {

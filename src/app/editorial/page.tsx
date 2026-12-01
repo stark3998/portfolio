@@ -74,8 +74,8 @@ export default function EditorialPage() {
             <Part id="corrections" title="Corrections are dated">
               <p>
                 When an article gets something wrong, I fix it and add a dated note at the end of the article that says
-                what changed. An article that only gains new information shows an &ldquo;Updated&rdquo; date next to the
-                day it was published.
+                what changed. A substantive change shows as an &ldquo;Updated&rdquo; date next to the day the article was
+                published; minor fixes and added credits do not change that date.
               </p>
               <p>
                 To report an error, use the &ldquo;Report an error&rdquo; link at the end of any article, or email{" "}

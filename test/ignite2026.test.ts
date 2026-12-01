@@ -1,6 +1,7 @@
 /**
  * The Ignite 2026 announcement tracker (src/lib/ignite2026.ts): the shipped rows are valid, every
- * row gets a stable anchor, and the hub is dated by its newest post or its last tracker change.
+ * row gets a stable anchor, a row's last check is a real day, and the hub is dated by its newest post
+ * or its last tracker change.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -33,6 +34,18 @@ describe("Ignite 2026 tracker data", () => {
     if (IGNITE_2026_ANNOUNCEMENTS.length === 0) assert.equal(IGNITE_2026_UPDATED, null);
   });
 
+  test("a GA row whose Microsoft Learn page still says preview carries the note, and links that page", () => {
+    const defender = IGNITE_2026_ANNOUNCEMENTS.find(
+      (item) => item.product === "Microsoft Defender for Endpoint" && item.feature === "Runtime protection for local AI agents on Windows",
+    );
+    assert.equal(defender?.status, "GA");
+    assert.equal(defender?.note, "Learn docs still say preview");
+    for (const item of IGNITE_2026_ANNOUNCEMENTS.filter((entry) => entry.note === "Learn docs still say preview")) {
+      assert.equal(item.status, "GA", item.feature);
+      assert.ok(item.sources.some((source) => new URL(source.url).hostname === "learn.microsoft.com"), item.feature);
+    }
+  });
+
   test("each row's anchor comes from its product and feature, unless it sets its own", () => {
     assert.equal(slugify("Microsoft Entra Agent ID (local) — preview"), "microsoft-entra-agent-id-local-preview");
     assert.equal(slugify("Défense: Café"), "defense-cafe");
@@ -60,6 +73,24 @@ describe("Ignite 2026 tracker data", () => {
     );
     assert.equal(problems.length, 3, problems.join("\n"));
     assert.ok(problems.every((problem) => problem.includes("a note is plain text")), problems.join("\n"));
+  });
+
+  test("a row's last check is a real day, from its announcement to the list's last change", () => {
+    const checked = [row({ lastVerified: "2026-11-18" }), row({ feature: "Later", lastVerified: "2026-11-27" })];
+    assert.deepEqual(trackerProblems(checked, "2026-11-27"), []);
+    const problems = trackerProblems(
+      [
+        row({ lastVerified: "30 Nov 2026" }),
+        row({ feature: "Checked early", lastVerified: "2026-11-17" }),
+        row({ feature: "Checked late", lastVerified: "2026-11-28" }),
+      ],
+      "2026-11-27",
+    );
+    assert.deepEqual(problems, [
+      "Microsoft Entra: Agent ID for local agents: lastVerified must be a YYYY-MM-DD date",
+      "Microsoft Entra: Checked early: lastVerified is before the day it was announced",
+      "Microsoft Entra: Checked late: lastVerified is after the list was last updated (2026-11-27)",
+    ]);
   });
 
   test("rows without an https source, with a bad date or a duplicate anchor are caught", () => {

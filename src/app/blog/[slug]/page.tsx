@@ -18,7 +18,7 @@ import {
 } from "@/lib/post-display";
 import { prepareArticleHtml } from "@/lib/article-html";
 import { EDITORIAL_PATH, meetsEditorialStandards, reportErrorHref } from "@/lib/editorial";
-import type { ArticleParts } from "@/lib/references";
+import { referencesSection, type ArticleParts } from "@/lib/references";
 import { IGNITE_PATH, isIgnite2026, primaryTopic } from "@/lib/topics";
 import { PERSON_NAME, SITE_URL } from "@/lib/profile";
 import { JsonLd } from "@/components/JsonLd";
@@ -121,8 +121,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   // A post from the earlier pipeline is an AI-drafted summary, often of someone else's post: the
   // byline says so, and names the source.
   const summarized = standard ? undefined : sourceHost(post.sourceUrl);
-  const toc =
-    references.length > 0 ? [...post.toc, { id: "references", text: "References", level: 2 as const }] : post.toc;
+  // The footnotes: "References" (#references), last in the table of contents; "Sources cited"
+  // (#sources) when the article ends with a "References" heading of its own, as most do, and then the
+  // table of contents lists only that heading.
+  const cited = referencesSection(post.toc, references.length);
+  const toc = cited.toc;
 
   const allPosts = await getAllPosts();
   const parts = post.series ? seriesParts(post, allPosts) : [];
@@ -245,7 +248,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <p className="summary-text">{post.excerpt}</p>
               {references.length > 0 ? (
                 <p className="t-meta mt-3">
-                  <a href="#references" className="link text-ink">
+                  <a href={`#${cited.id}`} className="link text-ink">
                     {references.length} {references.length === 1 ? "source" : "sources"}
                   </a>
                   {learnSources > 0 ? `, ${learnSources} on Microsoft Learn` : null}
@@ -292,7 +295,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
               <div className="blog-content" dangerouslySetInnerHTML={{ __html: prepareScrollers(body) }} />
 
-              <ReferencesList references={references} />
+              <ReferencesList references={references} id={cited.id} title={cited.title} />
 
               {post.corrections.length > 0 ? (
                 <section

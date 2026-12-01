@@ -26,11 +26,18 @@
 #       --skip-build                                    deploy an existing tag (rollback)
 #   -h, --help
 # Also: ACR_LOGIN_SERVER (default: read from the registry), DEPLOY_WAIT_TIMEOUT_S (900), and the
-# build-time IDs NEXT_PUBLIC_GA_MEASUREMENT_ID, NEXT_PUBLIC_CLARITY_PROJECT_ID,
-# NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION and NEXT_PUBLIC_BING_SITE_VERIFICATION (empty: left out).
+# build-time IDs, which next build inlines into the pages (not set or empty: left out of them):
+#   NEXT_PUBLIC_GA_MEASUREMENT_ID         or GA_MEASUREMENT_ID         Google Analytics 4 (G-...)
+#   NEXT_PUBLIC_CLARITY_PROJECT_ID        or CLARITY_PROJECT_ID        Microsoft Clarity project
+#   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION  or GOOGLE_SITE_VERIFICATION  Search Console tag's content
+#   NEXT_PUBLIC_BING_SITE_VERIFICATION    or BING_SITE_VERIFICATION    Bing msvalidate.01 content
+# The short names are the deploy workflow's repository variables. Each build replaces the site, so a
+# build without them takes them off it: set them before deploying from a laptop. A value must be the
+# ID alone (letters, digits, - and _), not a pasted <meta> tag or a URL.
 #
 # Examples:
 #   ACR_NAME=myregistry RESOURCE_GROUP=my-rg CONTAINER_APP=my-app scripts/deploy-aca.sh
+#   GA_MEASUREMENT_ID=G-XXXXXXXXXX ACR_NAME=myregistry RESOURCE_GROUP=my-rg CONTAINER_APP=my-app scripts/deploy-aca.sh
 #   scripts/deploy-aca.sh -r myregistry -g my-rg -a my-app --skip-build -t 1a2b3c4-202611270930
 #
 # Output is safe for public CI logs: Azure CLI messages pass through a filter that hides GUIDs
@@ -42,6 +49,9 @@ readonly CONTAINER_NAME="portfolio"
 readonly TAG_PATTERN='^[0-9A-Za-z][0-9A-Za-z._-]{0,127}$'
 # Azure resource names as this script accepts them (never starting with "-", no spaces).
 readonly NAME_PATTERN='^[A-Za-z0-9][A-Za-z0-9._()-]{0,89}$'
+# A build-time ID as the pages use it: the value alone (a GA4 or Clarity ID, a verification token).
+readonly ID_PATTERN='^[A-Za-z0-9_-]{1,128}$'
+readonly BUILD_IDS="GA_MEASUREMENT_ID CLARITY_PROJECT_ID GOOGLE_SITE_VERIFICATION BING_SITE_VERIFICATION"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 
@@ -53,6 +63,11 @@ CONTAINER_APP=${CONTAINER_APP:-}
 TAG=${IMAGE_TAG:-}
 SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://jatinmadan.com}
 WAIT_TIMEOUT_S=${DEPLOY_WAIT_TIMEOUT_S:-900}
+# Build-time IDs: NEXT_PUBLIC_<name> (what next build reads, and what the workflow sets) or <name>.
+GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID:-${GA_MEASUREMENT_ID:-}}
+CLARITY_PROJECT_ID=${NEXT_PUBLIC_CLARITY_PROJECT_ID:-${CLARITY_PROJECT_ID:-}}
+GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-${GOOGLE_SITE_VERIFICATION:-}}
+BING_SITE_VERIFICATION=${NEXT_PUBLIC_BING_SITE_VERIFICATION:-${BING_SITE_VERIFICATION:-}}
 SKIP_BUILD=false
 COMMANDS=""
 WORK_DIR=""
@@ -144,6 +159,26 @@ need_tools() {
   done
 }
 
+# Without leading and trailing whitespace (a value pasted into a repository variable).
+trim() {
+  local value=$1
+  value=${value#"${value%%[![:space:]]*}"}
+  value=${value%"${value##*[![:space:]]}"}
+  printf '%s' "$value"
+}
+
+# Trims the build-time IDs and fails on anything but an ID alone: a pasted <meta> tag, a URL or
+# quotes would end up in the pages as they are. The values are not printed.
+check_build_ids() {
+  local name value
+  for name in $BUILD_IDS; do
+    value=$(trim "${!name}")
+    [[ -z "$value" || "$value" =~ $ID_PATTERN ]] \
+      || die "$name must be the ID alone (letters, digits, - and _), not a tag, a URL or quotes"
+    printf -v "$name" '%s' "$value"
+  done
+}
+
 resolve_config() {
   local sha
   if [[ -z "$TAG" ]]; then
@@ -156,6 +191,7 @@ resolve_config() {
   require ACR_NAME
   if [[ -n "$ACR_RESOURCE_GROUP" ]]; then require ACR_RESOURCE_GROUP; fi
   if for_commands update wait; then require RESOURCE_GROUP CONTAINER_APP; fi
+  if for_commands build; then check_build_ids; fi
   [[ "$WAIT_TIMEOUT_S" =~ ^[0-9]{1,5}$ ]] || die "DEPLOY_WAIT_TIMEOUT_S must be a number of seconds"
 }
 
@@ -173,21 +209,27 @@ login_server() {
 }
 
 cmd_build() {
-  local path
+  local path name missing=""
   for path in Dockerfile .dockerignore package.json package-lock.json start.mjs next.config.ts; do
     [[ -e "$REPO_ROOT/$path" ]] || die "$path is missing; the image cannot be built"
   done
   if [[ -n "$(git -C "$REPO_ROOT" status --porcelain 2>/dev/null)" ]]; then
     log "Note: the checkout has uncommitted changes; they are part of the build context."
   fi
+  for name in $BUILD_IDS; do
+    [[ -n "${!name}" ]] || missing="${missing} ${name}"
+  done
+  if [[ -n "$missing" ]]; then
+    log "Note: not set, so left out of the pages:${missing} (a search console verified by DNS needs no tag)."
+  fi
   log "Building ${IMAGE_REPO}:${TAG} in registry ${ACR_NAME} (az acr build) ..."
   # ${ACR_RESOURCE_GROUP:+...} stays unquoted: it expands to nothing or to two words.
   az acr build --registry "$ACR_NAME" ${ACR_RESOURCE_GROUP:+--resource-group "$ACR_RESOURCE_GROUP"} \
     --image "${IMAGE_REPO}:${TAG}" --build-arg "NEXT_PUBLIC_SITE_URL=${SITE_URL}" \
-    --build-arg "NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}" \
-    --build-arg "NEXT_PUBLIC_CLARITY_PROJECT_ID=${NEXT_PUBLIC_CLARITY_PROJECT_ID:-}" \
-    --build-arg "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}" \
-    --build-arg "NEXT_PUBLIC_BING_SITE_VERIFICATION=${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}" \
+    --build-arg "NEXT_PUBLIC_GA_MEASUREMENT_ID=${GA_MEASUREMENT_ID}" \
+    --build-arg "NEXT_PUBLIC_CLARITY_PROJECT_ID=${CLARITY_PROJECT_ID}" \
+    --build-arg "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${GOOGLE_SITE_VERIFICATION}" \
+    --build-arg "NEXT_PUBLIC_BING_SITE_VERIFICATION=${BING_SITE_VERIFICATION}" \
     --file "$REPO_ROOT/Dockerfile" --platform linux/amd64 --timeout 3600 --output none \
     "$REPO_ROOT" 2>&1 | redact
   summary "Built \`${IMAGE_REPO}:${TAG}\`."

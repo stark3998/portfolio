@@ -5,34 +5,25 @@ import { formatPostDate } from "@/lib/post-display";
 
 /**
  * The Ignite 2026 announcements as a status table (src/lib/ignite2026.ts): one row per
- * announcement, each with its own anchor, its status, the day it was announced, Microsoft's
- * sources and the article on this site that covers it. A related post that is not rendered (not
- * published yet, or retired) is left out rather than linked to a 404.
+ * announcement, each with its own anchor, its status (and the day it was last checked, when the
+ * row says), the day it was announced, Microsoft's sources and the article on this site that covers
+ * it. A related post that is not rendered (not published yet, or retired) is left out rather than
+ * linked to a 404. The hub's "Updated" date is in the page header (src/app/ignite-2026/page.tsx).
  */
 export function IgniteTracker({
   announcements,
-  updated,
   posts,
 }: {
   announcements: readonly IgniteAnnouncement[];
-  /** YYYY-MM-DD */
-  updated: string | null;
   posts: readonly Pick<BlogPostMeta, "slug" | "title">[];
 }) {
   if (announcements.length === 0) return null;
   const titles = new Map(posts.map((post) => [post.slug, post.title]));
   return (
     <section id="announcements" aria-labelledby="announcements-title" className="mt-12">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="announcements-title" className="t-h2">
-          Announcements
-        </h2>
-        {updated ? (
-          <p className="t-meta">
-            Updated <time dateTime={updated}>{formatPostDate(`${updated}T00:00:00Z`, "long")}</time>
-          </p>
-        ) : null}
-      </div>
+      <h2 id="announcements-title" className="t-h2">
+        Announcements
+      </h2>
       <p className="mt-3 max-w-2xl text-ink-muted">
         Each announcement with its status, the day Microsoft announced it and Microsoft&apos;s own sources. Every row has
         its own link.
@@ -71,6 +62,14 @@ export function IgniteTracker({
                       {row.status === "GA" ? "GA" : "Preview"}
                     </span>
                     {row.note ? <span className="t-meta mt-1 block">{row.note}</span> : null}
+                    {row.lastVerified ? (
+                      <span className="t-meta mt-1 block">
+                        Checked{" "}
+                        <time dateTime={row.lastVerified} className="whitespace-nowrap">
+                          {formatPostDate(`${row.lastVerified}T00:00:00Z`)}
+                        </time>
+                      </span>
+                    ) : null}
                   </td>
                   <td className="whitespace-nowrap">
                     <time dateTime={row.announced}>{formatPostDate(`${row.announced}T00:00:00Z`)}</time>

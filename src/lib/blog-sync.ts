@@ -386,7 +386,13 @@ export async function loadBlogData(options: LoadOptions): Promise<LoadResult> {
       id: entry.id,
       version: entry.version,
       ...(entry.publishedAt
-        ? { contentDate: contentModified({ publishedAt: entry.publishedAt, corrections: entry.corrections }) }
+        ? {
+            contentDate: contentModified({
+              publishedAt: entry.publishedAt,
+              contentModifiedAt: entry.contentModifiedAt,
+              corrections: entry.corrections,
+            }),
+          }
         : {}),
       ...(entry.canonicalUrl ? { canonicalUrl: entry.canonicalUrl } : {}),
     });

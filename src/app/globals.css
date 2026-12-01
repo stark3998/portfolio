@@ -1259,7 +1259,8 @@
  * dialect's code, callouts, tables, diagrams, footnote citations and the
  * employer disclaimer that can end the body. Code token colours live in
  * src/app/blog/[slug]/pygments.css. The footnotes are lifted out of the
- * HTML and rendered as References (src/lib/references.ts); the rules for
+ * HTML and rendered as References, or as Sources cited when the article
+ * has its own References section (src/lib/references.ts); the rules for
  * section.footnotes below only apply if that ever fails.
  * ------------------------------------------------------------------ */
 .blog-content {
@@ -1560,6 +1561,11 @@
   font-size: 0.9375rem;
   font-weight: 650;
   color: var(--ink);
+}
+
+/* After the article's own "References" heading, as the lifted list is named (referencesSection). */
+.blog-content h2#references ~ section.footnotes::before {
+  content: "Sources cited";
 }
 
 .blog-content section.footnotes ol {

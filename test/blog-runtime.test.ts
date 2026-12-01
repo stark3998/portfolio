@@ -1,17 +1,19 @@
 /**
  * The request-time blog: loading from a document source (only changed documents are read, a broken
  * document keeps its last good version, the post-count floor), the in-process cache (TTL, one load
- * at a time, last good data, invalidation) and the bw-updated-at marker Blog Writer polls for.
+ * at a time, last good data, invalidation), the bw-updated-at marker Blog Writer polls for and the
+ * content date readers and search engines see.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { contentModified, processDocuments } from "../src/lib/blog-normalize.ts";
-import { BlogDataError, fixtureDocumentSource, loadBlogData, readArchivedPost } from "../src/lib/blog-sync.ts";
+import { contentModified, processDocument, processDocuments } from "../src/lib/blog-normalize.ts";
+import { BlogDataError, fixtureDocumentSource, loadBlogData, newestFirst, readArchivedPost } from "../src/lib/blog-sync.ts";
 import type { BlogData, LoadOptions } from "../src/lib/blog-sync.ts";
 import type { DocumentSource } from "../src/lib/blog-types.ts";
+import { renderableVersionsQuery, versionDetails } from "../src/lib/cosmos.ts";
 import { publishedMarker, PUBLISHED_MARKER_NAME } from "../src/lib/published-marker.ts";
 import { RefreshingCache } from "../src/lib/refreshing-cache.ts";
 
@@ -295,11 +297,90 @@ describe("the content date", () => {
       }),
       "2026-11-24T00:00:00Z",
     );
-    // Once the contract carries contentModifiedAt, it wins.
+    // A document's contentModifiedAt wins.
     assert.equal(
       contentModified({ publishedAt: "2026-11-20T15:00:00Z", contentModifiedAt: "2026-11-27T10:00:00Z", corrections: [] }),
       "2026-11-27T10:00:00Z",
     );
+  });
+
+  test("is contentModifiedAt when the document has it: a dated note about a minor edit moves nothing", () => {
+    // A credit added on the 24th, after the last substantive change on the 21st.
+    assert.equal(
+      contentModified({
+        publishedAt: "2026-11-20T15:00:00Z",
+        contentModifiedAt: "2026-11-21T09:00:00Z",
+        corrections: [{ date: "2026-11-24" }],
+      }),
+      "2026-11-21T09:00:00Z",
+    );
+    // Never earlier than publishedAt: a value before it is ignored.
+    assert.equal(
+      contentModified({ publishedAt: "2026-11-20T15:00:00Z", contentModifiedAt: "2026-11-19T00:00:00Z" }),
+      "2026-11-20T15:00:00Z",
+    );
+  });
+
+  test("the contract accepts contentModifiedAt in its timestamp form, and the post's content date is it", () => {
+    const doc = byId("least-privilege-tool-calls-for-ai-agents");
+    doc.contentModifiedAt = "2026-11-21T09:00:00Z";
+    const { post, errors } = processDocument(doc, NOW);
+    assert.deepEqual(errors, []);
+    // Not the day of the correction (the 24th): it did not move contentModifiedAt.
+    assert.equal(post?.updatedAt, "2026-11-21T09:00:00Z");
+    // The publish marker stays the document's last write.
+    assert.equal(post?.documentUpdatedAt, doc.updatedAt);
+
+    for (const value of ["2026-11-21", "2026-11-21T09:00:00.000Z", "2026-11-21T09:00:00+00:00"]) {
+      const malformed = byId("least-privilege-tool-calls-for-ai-agents");
+      malformed.contentModifiedAt = value;
+      const result = processDocument(malformed, NOW);
+      assert.equal(result.post, undefined, value);
+      assert.ok(result.errors.some((error) => error.includes("/contentModifiedAt")), result.errors.join("\n"));
+    }
+  });
+
+  test("a legacy document's content date is its publication, whatever its last write", () => {
+    const legacy = byId("legacy-azure-policy-notes");
+    legacy.updatedAt = "2026-11-25T08:00:00.000000+00:00";
+    const { post } = processDocument(legacy, NOW);
+    assert.equal(post?.publishedAt, "2026-08-17T10:00:00Z");
+    assert.equal(post?.updatedAt, "2026-08-17T10:00:00Z");
+    assert.equal(post?.documentUpdatedAt, "2026-11-25T08:00:00.000000+00:00");
+  });
+
+  test("an archived post's sitemap date takes contentModifiedAt from the version list", async () => {
+    assert.match(renderableVersionsQuery(NOW, 0).query, /\bc\.contentModifiedAt\b/u);
+    assert.deepEqual(versionDetails({ publishedAt: "2026-11-20T15:00:00Z", contentModifiedAt: "2026-11-21T09:00:00Z" }), {
+      publishedAt: "2026-11-20T15:00:00Z",
+      contentModifiedAt: "2026-11-21T09:00:00Z",
+    });
+    // A version row is not validated: anything but the contract's timestamp form is left out.
+    assert.equal(versionDetails({ contentModifiedAt: "yesterday" }).contentModifiedAt, undefined);
+    assert.equal(versionDetails({ contentModifiedAt: 1764000000 }).contentModifiedAt, undefined);
+
+    const edited = byId("least-privilege-tool-calls-for-ai-agents");
+    edited.contentModifiedAt = "2026-11-21T09:00:00Z";
+    const docs = [byId("code-blocks-callouts-and-tables"), edited];
+    const source: DocumentSource = {
+      description: "version rows",
+      async listRenderable() {
+        return newestFirst(docs).map((doc) => ({ id: doc.id as string, version: String(doc.updatedAt), ...versionDetails(doc) }));
+      },
+      async readDocuments(ids) {
+        return docs.filter((doc) => ids.includes(doc.id as string)).map((doc) => structuredClone(doc));
+      },
+      async readRedirects() {
+        return [];
+      },
+      async listUnpublished() {
+        return [];
+      },
+    };
+    const { log } = recorder();
+    const { data } = await loadBlogData(options(source, log, undefined, { maxPosts: 1 }));
+    assert.deepEqual([...data.archive.keys()], ["least-privilege-tool-calls-for-ai-agents"]);
+    assert.equal(data.archive.get("least-privilege-tool-calls-for-ai-agents")?.contentDate, "2026-11-21T09:00:00Z");
   });
 });
 

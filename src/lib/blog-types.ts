@@ -114,6 +114,8 @@ export interface DocumentVersion {
   id: string;
   version: string;
   publishedAt?: string;
+  /** In the contract's timestamp form (cosmos.ts versionDetails drops anything else). */
+  contentModifiedAt?: string;
   corrections?: readonly { date: string }[];
   canonicalUrl?: string;
 }

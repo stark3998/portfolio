@@ -22,7 +22,10 @@ export interface Topic {
   metaTitle: string;
   /** One line of value, for the topic cards. */
   summary: string;
-  /** The hub's introduction. */
+  /**
+   * The hub's introduction: one or two sentences, answer first, on what its articles cover. Name only
+   * what published articles cover, never topics still to come.
+   */
   intro: string;
   /** Tags (besides the pillar itself) that also put a post in this hub. */
   tags: readonly string[];
@@ -41,7 +44,7 @@ export const TOPICS: readonly Topic[] = [
     metaTitle: "AI agents on Microsoft Foundry and Agent 365",
     summary: "Building, securing and running agents on Microsoft Foundry, Copilot Studio and Agent 365.",
     intro:
-      "How to build, secure and run AI agents on Microsoft Foundry, Copilot Studio, Agent 365 and MCP. Most posts here are short AI-drafted summaries from the earlier pipeline; articles written to the editorial standards say so.",
+      "How to secure AI agents on Microsoft Foundry, Copilot Studio and Windows: tool scope enforced outside the model, MCP authorization, egress isolation, red-team gates and cutoff drills. Most articles set out what to prove before an agent can write in production.",
     tags: ["agents", "ai-agents", "agentic-ai", "mcp", "copilot-studio", "agent-365", "hosted-agents"],
     work: ["roadtrip-copilot"],
     entity: { name: "Microsoft Foundry", sameAs: "https://learn.microsoft.com/azure/foundry/" },
@@ -54,7 +57,7 @@ export const TOPICS: readonly Topic[] = [
     metaTitle: "Microsoft Entra ID and Agent ID",
     summary: "Microsoft Entra ID, External ID and Agent ID: modern identity for people, apps and agents.",
     intro:
-      "Microsoft Entra for people, workloads and AI agents: Entra ID, External ID, Agent ID, workload identity federation and least privilege. Written from directing an Okta-to-Entra migration workstream and Entra External ID work in the enterprise.",
+      "Microsoft Entra controls for AI agents and the tenants that host them: Agent ID and agent users, Conditional Access for agents, Global Secure Access, and Entra backup and recovery. Several articles plan the work around an Okta-to-Entra cutover.",
     tags: [
       "identity",
       "entra",
@@ -80,7 +83,7 @@ export const TOPICS: readonly Topic[] = [
     metaTitle: "Microsoft cloud and AI governance",
     summary: "Sovereignty, policy, audit and compliance: keeping Azure and AI under control.",
     intro:
-      "Governance for the Microsoft cloud and the AI running on it: digital sovereignty and Azure Local, Azure Policy, audit logging, and compliance against frameworks such as CIS and MCSB.",
+      "Governance for AI agents on the Microsoft cloud: where their data goes (sovereignty, egress, data loss prevention), which tools they may use (Azure Policy, Foundry tool controls) and how they are contained on Windows. Most articles list the evidence to collect before go-live.",
     tags: [
       "governance",
       "ai-governance",
