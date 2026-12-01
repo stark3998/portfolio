@@ -1,7 +1,7 @@
 /**
  * Blog document processing on the committed fixtures (test/fixtures/blog): document selection, the
- * v1 fallback, redirects, the post-count floor, asset content checks, the missing-configuration
- * failure and JSON-LD escaping.
+ * v1 fallback, redirects, image variants and hero crops, the post-count floor, asset content
+ * checks, the missing-configuration failure and JSON-LD escaping.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,8 +9,9 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkAssetContent, sha256Hex } from "../src/lib/blog-assets.ts";
-import { parseLegacyTimestamp, processDocuments } from "../src/lib/blog-normalize.ts";
+import { parseLegacyTimestamp, processDocument, processDocuments } from "../src/lib/blog-normalize.ts";
 import type { AssetRef } from "../src/lib/blog-normalize.ts";
+import type { ImageVariant } from "../src/lib/blog-types.ts";
 import {
   BlogDataError,
   checkPostCount,
@@ -35,11 +36,17 @@ describe("document selection", () => {
 
   test("renders published v2 and legacy posts, newest first, and nothing else", () => {
     assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.warnings, []);
     assert.deepEqual(
       result.posts.map((post) => post.slug),
-      ["code-blocks-callouts-and-tables", "least-privilege-tool-calls-for-ai-agents", "legacy-azure-policy-notes"]
+      [
+        "code-blocks-callouts-and-tables",
+        "least-privilege-tool-calls-for-ai-agents",
+        "evidence-before-an-agent-goes-live",
+        "legacy-azure-policy-notes",
+      ]
     );
-    assert.deepEqual(result.counts, { v2: 2, legacy: 1, redirects: 1, skipped: 1 });
+    assert.deepEqual(result.counts, { v2: 3, legacy: 1, redirects: 1, skipped: 1 });
   });
 
   test("future-dated and unpublished documents never render", () => {
@@ -111,6 +118,133 @@ describe("document selection", () => {
     assert.equal(parseLegacyTimestamp("2025-03-01T12:34:56.123456+00:00"), "2025-03-01T12:34:56Z");
     assert.equal(parseLegacyTimestamp("2025-03-01T12:34:56"), "2025-03-01T12:34:56Z");
     assert.equal(parseLegacyTimestamp("not a date"), undefined);
+  });
+});
+
+describe("image variants and hero crops", () => {
+  // The fixture post's assets are what Blog Writer publishes for an illustrated post: the hero's
+  // 1536x1024 master with 640, 960 and 1200 px variants and its 16x9, 4x3 and 1x1 centre crops, and
+  // a body image's 1024x1024 master with 480 and 768 px variants, each named
+  // <kind>-<16 hex of its SHA-256>[-<rendition>].webp.
+  const SLUG = "evidence-before-an-agent-goes-live";
+  const media = (file: string) => `/blog-media/${SLUG}/${file}`;
+  type Asset = Record<string, unknown>;
+  const RENDITION_FILE = /\/(hero|img)-[0-9a-f]{16}(?:-([^.]+))?\.webp$/u;
+  /** The asset Blog Writer names <kind>-<sha>[-<rendition>].webp: ("hero"), ("hero", "w640"), ("hero", "1x1"), ("img"). */
+  const assetOf = (doc: Record<string, unknown>, kind: "hero" | "img", rendition?: string) =>
+    (doc.assets as Asset[]).find((asset) => {
+      const match = RENDITION_FILE.exec(String(asset.path));
+      return match?.[1] === kind && match[2] === rendition;
+    }) as Asset;
+  const fixture = byId(SLUG);
+  const hero = (fixture.heroImage as { url: string }).url;
+  const image = String(assetOf(fixture, "img").path);
+
+  test("each master's width variants are its srcset candidates, narrowest first, the master last", () => {
+    const { post, errors, warnings } = processDocument(byId(SLUG), NOW);
+    assert.deepEqual([errors, warnings], [[], []]);
+    const imageVariants = post?.imageVariants;
+    assert.ok(imageVariants);
+    assert.deepEqual([...imageVariants.keys()], [hero, image]);
+    for (const [master, widths] of [
+      [hero, [640, 960, 1200, 1536]],
+      [image, [480, 768, 1024]],
+    ] as const) {
+      const variants: ImageVariant[] = imageVariants.get(master) ?? [];
+      assert.deepEqual(variants.map((variant) => variant.width), widths);
+      assert.equal(variants.at(-1)?.url, master);
+    }
+    // Crops are never candidates.
+    assert.ok([...imageVariants.values()].flat().every((variant) => !/-(?:16x9|4x3|1x1)\.webp$/u.test(variant.url)));
+  });
+
+  test("the hero's crops are listed 16x9, 4x3, 1x1, whatever the order of assets, and Blog Writer's sizes warn of nothing", () => {
+    const doc = byId(SLUG);
+    doc.assets = [...(doc.assets as Asset[])].reverse();
+    const { post, warnings } = processDocument(doc, NOW);
+    assert.deepEqual(
+      post?.heroCrops?.map((crop) => [crop.crop, crop.width, crop.height]),
+      [
+        ["16x9", 1536, 864],
+        ["4x3", 1365, 1024],
+        ["1x1", 1024, 1024],
+      ]
+    );
+    // The 1x1 is 1024 px wide (Blog Writer never upscales the master's 1024 px height): far above
+    // Google's 50,000 pixels, and the 1200 px Discover asks for concern the 16x9 crop alone.
+    assert.deepEqual(warnings, []);
+    // Posts without them have neither.
+    const plain = processDocument(byId("least-privilege-tool-calls-for-ai-agents"), NOW).post;
+    assert.deepEqual([plain?.imageVariants, plain?.heroCrops], [undefined, undefined]);
+  });
+
+  test("a variant of an asset the document does not list is a contract violation", () => {
+    for (const variantOf of [media("hero-0000000000000000.webp"), "itself"]) {
+      const doc = byId(SLUG);
+      const variant = assetOf(doc, "hero", "w640");
+      variant.variantOf = variantOf === "itself" ? variant.path : variantOf;
+      const result = processDocument(doc, NOW);
+      assert.equal(result.post, undefined);
+      assert.match(result.errors.join("\n"), /hero-[0-9a-f]{16}-w640\.webp" has variantOf .*which is not another of its assets/u);
+    }
+  });
+
+  test("a crop under Google's 50,000 pixels, or a 16x9 crop narrower than 1200 px, still renders and is still listed, with a warning", () => {
+    const doc = byId(SLUG);
+    Object.assign(assetOf(doc, "hero", "16x9"), { width: 1024, height: 576 });
+    Object.assign(assetOf(doc, "hero", "1x1"), { width: 200, height: 200 });
+    const result = processDocument(doc, NOW);
+    assert.equal(result.outcome, "v2");
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.warnings.length, 2);
+    assert.match(result.warnings[0], /the 16x9 hero crop "[^"]+-16x9\.webp" is 1024 px wide; Google Discover asks for at least 1200 px/u);
+    assert.match(result.warnings[1], /the 1x1 hero crop "[^"]+-1x1\.webp" is 200x200, under the 50000 pixels Google asks of article images/u);
+    assert.deepEqual(result.post?.heroCrops?.map((crop) => crop.width), [1024, 1365, 200]);
+    // Logged as a warning by the loader, once per processed version.
+    assert.deepEqual(processDocuments([doc], [], NOW).warnings, result.warnings);
+
+    // At the floors: nothing to fix.
+    const floors = byId(SLUG);
+    Object.assign(assetOf(floors, "hero", "16x9"), { width: 1200, height: 675 });
+    Object.assign(assetOf(floors, "hero", "1x1"), { width: 224, height: 224 });
+    assert.deepEqual(processDocument(floors, NOW).warnings, []);
+  });
+
+  test("a crop of another asset is not used, with a warning", () => {
+    const doc = byId(SLUG);
+    assetOf(doc, "hero", "16x9").variantOf = image;
+    const result = processDocument(doc, NOW);
+    assert.deepEqual(result.post?.heroCrops?.map((crop) => crop.crop), ["4x3", "1x1"]);
+    assert.match(result.warnings.join("\n"), /hero-[0-9a-f]{16}-16x9\.webp" is not a crop of heroImage\.url/u);
+  });
+
+  test("the master's width: its asset entry, else the hero image's, else its <img>'s; without one, no srcset", () => {
+    const doc = byId(SLUG);
+    for (const master of [assetOf(doc, "hero"), assetOf(doc, "img")]) {
+      delete master.width;
+      delete master.height;
+    }
+    const { post } = processDocument(doc, NOW);
+    assert.deepEqual(post?.imageVariants?.get(hero)?.at(-1), { url: hero, width: 1536 });
+    assert.deepEqual(post?.imageVariants?.get(image)?.at(-1), { url: image, width: 1024 });
+
+    doc.htmlContent = String(doc.htmlContent).replace(/(img-[0-9a-f]{16}\.webp"[^>]*) width="1024" height="1024"/u, "$1");
+    const result = processDocument(doc, NOW);
+    assert.equal(result.outcome, "v2");
+    assert.equal(result.post?.imageVariants?.has(image), false);
+    assert.match(result.warnings.join("\n"), /the width of "[^"]*img-[0-9a-f]{16}\.webp" is not known/u);
+  });
+
+  test("the contract: a variant carries its size, a crop its variantOf as well, and a crop is one of three shapes", () => {
+    const withoutVariantOf = byId(SLUG);
+    delete assetOf(withoutVariantOf, "hero", "16x9").variantOf;
+    assert.match(processDocument(withoutVariantOf, NOW).errors.join("\n"), /when property crop is present/u);
+    const withoutWidth = byId(SLUG);
+    delete assetOf(withoutWidth, "hero", "w640").width;
+    assert.match(processDocument(withoutWidth, NOW).errors.join("\n"), /when property variantOf is present/u);
+    const otherShape = byId(SLUG);
+    assetOf(otherShape, "hero", "4x3").crop = "3x2";
+    assert.match(processDocument(otherShape, NOW).errors.join("\n"), /\/crop must be equal to one of the allowed values/u);
   });
 });
 

@@ -5,11 +5,13 @@
  * the blob the document names); URL segments are never turned into blob names, so nothing outside
  * those lists can be read. Unknown paths are 404.
  *
- * Every response carries nosniff and a sandboxing CSP: an SVG opened directly runs no script and
- * loads nothing. The bytes must hash to the document's SHA-256: an SVG is read whole and checked
- * before it is sent (blog-assets.ts, checkAssetContent); a raster image is streamed and its last
- * chunk is held back until the hash matches, so a mismatch ends the response incomplete and no
- * cache keeps it. Names are content-hashed, so successful responses are immutable.
+ * Every response carries nosniff and a sandboxing CSP: an SVG opened directly (a diagram's "View
+ * full size") runs no script and loads nothing but the fonts embedded in it as data: URLs. The bytes
+ * must hash to the document's SHA-256: an SVG is read whole and checked before it is sent
+ * (blog-assets.ts, checkAssetContent); a raster image is streamed and its last chunk is held back
+ * until the hash matches, so a mismatch ends the response incomplete and no cache keeps it. Names
+ * are content-hashed, so successful responses are immutable, and the gzipped SVGs are kept in
+ * memory by hash (GzipCache) instead of being read and compressed again for every request.
  *
  * Runs in Node directly (node:test) as well as in Next.js, so imports carry explicit extensions.
  */
@@ -18,6 +20,7 @@ import { acceptsGzip, gzip, matchesEtag } from "./http-cache.ts";
 import { AssetIntegrityError, BlobNotFoundError, checkAssetContent, sha256Hex } from "./blog-assets.ts";
 import type { BlobBody, BlobReader } from "./blog-assets.ts";
 import type { AssetRef } from "./blog-normalize.ts";
+import { processSingleton } from "./process-singleton.ts";
 
 export const MEDIA_PREFIX = "/blog-media/";
 
@@ -32,9 +35,12 @@ export const MEDIA_CONTENT_TYPES: Readonly<Record<string, string>> = {
   webp: "image/webp",
 };
 
-/** On every media response, errors included. */
+/**
+ * On every media response, errors included. Blog Writer's diagrams embed their fonts in a <style>
+ * as data: URLs (the only url() an SVG may hold besides #fragments, checkAssetContent).
+ */
 export const MEDIA_SECURITY_HEADERS: Readonly<Record<string, string>> = {
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox",
   "X-Content-Type-Options": "nosniff",
 };
 
@@ -42,6 +48,61 @@ export const MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /** SVGs are checked whole before they are sent; anything larger is refused. */
 const MAX_SVG_BYTES = 5 * 1024 * 1024;
+
+/** Memory for gzipped SVGs (the container has 0.5 GiB): a diagram with its fonts gzips to a few hundred KB. */
+export const GZIP_CACHE_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Gzipped SVGs by the SHA-256 of their plain bytes, least recently used first, within a byte
+ * budget. A hit needs no Blob read: the bytes behind it hashed to that digest and passed the content
+ * checks, which for an SVG depend on the bytes alone (only an ogImage, a PNG, is checked for more).
+ */
+export class GzipCache {
+  readonly budget: number;
+  private readonly entries = new Map<string, Uint8Array<ArrayBuffer>>();
+  private held = 0;
+
+  constructor(budget: number) {
+    this.budget = budget;
+  }
+
+  /** The bytes held. */
+  get bytes(): number {
+    return this.held;
+  }
+
+  get(sha256: string): Uint8Array<ArrayBuffer> | undefined {
+    const body = this.entries.get(sha256);
+    if (body) {
+      // Now the most recently used.
+      this.entries.delete(sha256);
+      this.entries.set(sha256, body);
+    }
+    return body;
+  }
+
+  /** Keeps `body`, dropping the least recently used entries beyond the budget (a body larger than the budget is not kept). */
+  set(sha256: string, body: Uint8Array<ArrayBuffer>): void {
+    const previous = this.entries.get(sha256);
+    if (previous) {
+      this.entries.delete(sha256);
+      this.held -= previous.byteLength;
+    }
+    if (body.byteLength > this.budget) return;
+    this.entries.set(sha256, body);
+    this.held += body.byteLength;
+    for (const [key, value] of this.entries) {
+      if (this.held <= this.budget) break;
+      this.entries.delete(key);
+      this.held -= value.byteLength;
+    }
+  }
+}
+
+/** The process's cache (Next.js may bundle this module more than once). */
+function sharedGzipCache(): GzipCache {
+  return processSingleton("blog-media-gzip", () => new GzipCache(GZIP_CACHE_BYTES));
+}
 
 /** The site path for the route's [...path] segments: /blog-media/<slug>/<file>, or null. */
 export function mediaSitePath(segments: readonly string[] | undefined): string | null {
@@ -129,6 +190,8 @@ export interface MediaDependencies {
   findAsset(sitePath: string): Promise<AssetRef | null>;
   reader(): BlobReader;
   log: { warn(message: string): void; error(message: string): void };
+  /** Where gzipped SVGs are kept: the process's cache (GZIP_CACHE_BYTES) unless given. */
+  gzipCache?: GzipCache;
 }
 
 export async function serveMedia(request: MediaRequest, deps: MediaDependencies): Promise<Response> {
@@ -159,6 +222,16 @@ export async function serveMedia(request: MediaRequest, deps: MediaDependencies)
   };
   if (matchesEtag(request.ifNoneMatch, etag)) return new Response(null, { status: 304, headers });
 
+  // A Response copies its body, so one cached buffer serves every request.
+  const svgResponse = (body: Uint8Array<ArrayBuffer>) =>
+    new Response(body, {
+      status: 200,
+      headers: { ...headers, ...(gzipped ? { "Content-Encoding": "gzip" } : {}), "Content-Length": String(body.byteLength) },
+    });
+  const gzipCache = deps.gzipCache ?? sharedGzipCache();
+  const cached = gzipped ? gzipCache.get(asset.sha256) : undefined;
+  if (cached) return svgResponse(cached);
+
   const where = `media ${asset.path} (blob ${asset.blob}, post ${asset.slug})`;
   try {
     const reader = deps.reader();
@@ -167,7 +240,7 @@ export async function serveMedia(request: MediaRequest, deps: MediaDependencies)
       return new Response(null, { status: 200, headers: { ...headers, "Content-Length": String(size) } });
     }
 
-    if (contentType === "image/svg+xml") {
+    if (svg) {
       const bytes = await readAtMost(await reader.open(asset.blob, request.signal), MAX_SVG_BYTES);
       if (!bytes) {
         deps.log.error(`${where} is larger than ${MAX_SVG_BYTES} bytes; SVGs that large are not served`);
@@ -179,11 +252,10 @@ export async function serveMedia(request: MediaRequest, deps: MediaDependencies)
         deps.log.error(`${where} is not served: ${problems.join("; ")}`);
         return errorResponse(502, method);
       }
-      const body = gzipped ? gzip(bytes) : new Uint8Array(bytes);
-      return new Response(body, {
-        status: 200,
-        headers: { ...headers, ...(gzipped ? { "Content-Encoding": "gzip" } : {}), "Content-Length": String(body.byteLength) },
-      });
+      if (!gzipped) return svgResponse(new Uint8Array(bytes));
+      const body = gzip(bytes);
+      gzipCache.set(asset.sha256, body);
+      return svgResponse(body);
     }
 
     const body = await reader.open(asset.blob, request.signal);

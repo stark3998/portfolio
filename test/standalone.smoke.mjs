@@ -2,8 +2,8 @@
  * Smoke test of the built standalone server (`npm run build`, then `npm run test:smoke`): starts
  * start.mjs on a free port with BLOG_SOURCE=fixtures and checks what Blog Writer and visitors rely
  * on: the pages (hubs, work, about), real 404s and the 410 of a post taken down, the bw-updated-at
- * marker, the article's references, /blog-media with its headers, the IndexNow key file and the
- * internal /_bw routes. No Azure access.
+ * marker, the article's references, its images' srcsets, wide diagrams and hero crops, /blog-media
+ * with its headers, the IndexNow key file and the internal /_bw routes. No Azure access.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POST = "least-privilege-tool-calls-for-ai-agents";
+/** The fixture post with width variants, hero crops and a 3,615 px diagram. */
+const IMAGES_POST = "evidence-before-an-agent-goes-live";
 const STORED_UPDATED_AT = "2026-11-24T09:30:00Z";
 const INDEXNOW_KEY = "smoke-test-indexnow-key-0123456789";
 
@@ -294,6 +296,66 @@ describe("standalone server (fixtures)", () => {
     assert.doesNotMatch(text, />Written by<\/p>/u);
   });
 
+  test("an article offers its images' width variants, scrolls a wide diagram and lists the hero crops first", async () => {
+    const { response, text } = await get(`/blog/${IMAGES_POST}`);
+    assert.equal(response.status, 200);
+    const media = `/blog-media/${IMAGES_POST}/`;
+    // The hero: the full-size master as src, its variants narrowest first, the hero's sizes; fetched first.
+    // Blog Writer's names and widths: hero-<sha>.webp, 1536 px, and hero-<sha>-w640 (960, 1200).
+    const hero = text.match(new RegExp(`<img src="${media}hero-[0-9a-f]{16}\\.webp"[^>]*>`, "u"))?.[0] ?? "";
+    const heroSrcSet = /srcSet="([^"]+)"/u.exec(hero)?.[1] ?? "";
+    assert.match(
+      heroSrcSet,
+      /^\S+hero-[0-9a-f]{16}-w640\.webp 640w, \S+hero-[0-9a-f]{16}-w960\.webp 960w, \S+hero-[0-9a-f]{16}-w1200\.webp 1200w, \S+hero-[0-9a-f]{16}\.webp 1536w$/u
+    );
+    assert.match(hero, /sizes="\(min-width: 1200px\) 68rem, 100vw"/u);
+    assert.match(hero, /loading="eager" fetchPriority="high" decoding="async"/u);
+    assert.ok(text.includes(`<link rel="preload" as="image" fetchPriority="high" imageSrcSet="${heroSrcSet}" imageSizes="(min-width: 1200px) 68rem, 100vw"/>`));
+    const variant = await fetch(`${base}${heroSrcSet.split(" ")[0]}`);
+    assert.equal(variant.status, 200);
+    assert.equal(variant.headers.get("content-type"), "image/webp");
+    // A body image with variants (a 1024 px master, 480 and 768): its srcset and the column's sizes, loaded lazily.
+    assert.match(
+      text,
+      new RegExp(
+        `<figure><img src="${media}img-[0-9a-f]{16}\\.webp"[^>]* srcset="[^"]+ 480w, [^"]+ 768w, [^"]+ 1024w" sizes="\\(min-width: 768px\\) 42rem, calc\\(100vw - 2\\.5rem\\)" loading="lazy"[^>]*><figcaption>`,
+        "u"
+      )
+    );
+    // The 3,615 px diagram: a focusable region that scrolls, never below 70%, then a link to the SVG.
+    const diagram = text.match(/<figure class="mermaid"[\s\S]*?<\/figure>/u)?.[0] ?? "";
+    assert.match(diagram, /<div class="diagram-scroll" tabindex="0" role="region" aria-label="Diagram 1"><img [^>]*width="3615"[^>]*style="--diagram-min-width:2531px"><\/div>/u);
+    const svg = /<a class="diagram-full" href="([^"]+)">View full size<span class="sr-only"> of diagram 1<\/span><\/a><figcaption>/u.exec(diagram)?.[1];
+    assert.ok(svg?.startsWith(`${media}diagram-`), diagram);
+    const opened = await fetch(`${base}${svg}`, { headers: { "accept-encoding": "gzip" } });
+    assert.equal(opened.status, 200);
+    assert.equal(opened.headers.get("content-type"), "image/svg+xml");
+    // Opened on its own, the SVG may use the fonts embedded in it, and nothing else.
+    assert.equal(opened.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox");
+    // Structured data: the hero's crops (16x9, 4x3, 1x1, at Blog Writer's sizes), then the whole
+    // illustration. Not the social card, which is text: it stays the og:image and twitter:image.
+    const imageList = text.match(/"image":\[([^\]]*)\]/u)?.[1] ?? "";
+    const images = [...imageList.matchAll(/"url":"[^"]+\/(hero-[^"]+)","width":(\d+),"height":(\d+)/gu)].map(
+      ([, file, width, height]) => `${file.replace(/^hero-[0-9a-f]{16}(-[^.]+)?\.webp$/u, "hero$1")} ${width}x${height}`
+    );
+    assert.deepEqual(images, ["hero-16x9 1536x864", "hero-4x3 1365x1024", "hero-1x1 1024x1024", "hero 1536x1024"]);
+    assert.doesNotMatch(imageList, /\/og-/u);
+    assert.match(text, new RegExp(`<meta property="og:image" content="https://[^"]+${media}og-[0-9a-f]{16}\\.png"/>`, "u"));
+    assert.match(text, new RegExp(`<meta name="twitter:image" content="https://[^"]+${media}og-[0-9a-f]{16}\\.png"/>`, "u"));
+  });
+
+  test("a hub's lead card offers its hero's width variants; images skip next/image", async () => {
+    const { text } = await get("/topics/governance");
+    const card = text.match(new RegExp(`<img src="/blog-media/${IMAGES_POST}/hero-[0-9a-f]{16}\\.webp"[^>]*>`, "u"))?.[0] ?? "";
+    assert.match(card, /srcSet="\S+ 640w, \S+ 960w, \S+ 1200w, \S+ 1536w"/u);
+    assert.match(card, /sizes="\(min-width: 1024px\) 40rem, calc\(100vw - 2\.5rem\)"/u);
+    assert.match(card, /loading="eager" fetchPriority="high"/u);
+    // An SVG hero has no variants: its src alone (the lead on /blog).
+    const blog = (await get("/blog")).text;
+    assert.match(blog, /<img src="\/blog-media\/code-blocks-callouts-and-tables\/hero-80489d0a4773\.svg" width="1200" height="630"/u);
+    for (const page of [text, blog]) assert.doesNotMatch(page, /data-nimg|\/_next\/image/u);
+  });
+
   test("the pages taken down for good answer 410 Gone, and nothing links them", async () => {
     for (const pathname of [
       "/frontier-threat-defense",
@@ -361,7 +423,7 @@ describe("standalone server (fixtures)", () => {
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "image/svg+xml");
     assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
-    assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     const missing = await get(`/blog-media/${POST}/not-listed.png`);
     assert.equal(missing.response.status, 404);

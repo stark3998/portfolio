@@ -2,8 +2,8 @@ import { getAllPosts, getPostBySlug, getRedirect } from "@/lib/blog";
 import type { BlogPost } from "@/lib/blog";
 import { publishedMarker } from "@/lib/published-marker";
 import { notFound, permanentRedirect } from "next/navigation";
-import Image from "next/image";
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { getArticleSchema, getBreadcrumbSchema } from "@/lib/structuredData";
 import { pageMetadata } from "@/lib/seo";
 import {
@@ -12,6 +12,7 @@ import {
   relatedPosts,
   seriesParts,
   sourceHost,
+  srcSetOf,
   toPostSummary,
   prepareScrollers,
   wasUpdated,
@@ -25,6 +26,7 @@ import { JsonLd } from "@/components/JsonLd";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Morph } from "@/components/Morph";
 import { PageTransition } from "@/components/PageTransition";
+import { PostImage } from "@/components/PostImage";
 import { ReadingProgress } from "@/components/ReadingProgress";
 import { ReferencesList } from "@/components/ReferencesList";
 import { SeriesNav } from "@/components/SeriesNav";
@@ -43,6 +45,9 @@ import "./pygments.css";
  */
 export const dynamic = "force-dynamic";
 
+/** The hero's rendered width: the page's measure on wide screens, the screen below. */
+const HERO_SIZES = "(min-width: 1200px) 68rem, 100vw";
+
 function absoluteUrl(url: string): string {
   return url.startsWith("/") ? `${SITE_URL}${url}` : url;
 }
@@ -56,16 +61,16 @@ function openGraphImage(post: BlogPost) {
 }
 
 /**
- * The article HTML without its footnotes (with row headers and lazy images, src/lib/article-html.ts)
- * and the footnotes as references. Parsed once per loaded version of a post: the blog cache keeps
- * a post's object until the document changes.
+ * The article HTML without its footnotes (with row headers, lazy images with their srcsets and wide
+ * diagrams that scroll, src/lib/article-html.ts) and the footnotes as references. Parsed once per
+ * loaded version of a post: the blog cache keeps a post's object until the document changes.
  */
 const articleParts = new WeakMap<BlogPost, ArticleParts>();
 function partsOf(post: BlogPost): ArticleParts {
   let parts = articleParts.get(post);
   if (!parts) {
     try {
-      parts = prepareArticleHtml(post.htmlContent);
+      parts = prepareArticleHtml(post.htmlContent, { imageVariants: post.imageVariants });
     } catch (error) {
       console.error(`[blog] references of ${post.slug}: ${error instanceof Error ? error.message : String(error)}`);
       parts = { body: post.htmlContent, references: [] };
@@ -114,6 +119,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const postUrl = `${SITE_URL}/blog/${slug}`;
   const hero = displayHero(post);
+  const heroVariants = hero ? post.imageVariants?.get(hero.url) : undefined;
+  if (hero) {
+    // The page's largest paint: fetch the file the browser will pick from the hero's srcset first.
+    const imageSrcSet = srcSetOf(heroVariants);
+    preload(hero.url, { as: "image", fetchPriority: "high", ...(imageSrcSet ? { imageSrcSet, imageSizes: HERO_SIZES } : {}) });
+  }
   const topic = primaryTopic(post);
   const { body, references } = partsOf(post);
   const learnSources = references.filter((reference) => reference.learn).length;
@@ -147,6 +158,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     dateModified: post.updatedAt,
     imageUrl: openGraphImage(post).url,
     hero,
+    heroCrops: hero ? post.heroCrops : undefined,
     keywords: post.tags,
     wordCount: post.wordCount,
     section: post.category,
@@ -260,15 +272,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           {hero ? (
             <Morph kind="post" part="hero" id={post.slug}>
               <figure className="mt-10 overflow-hidden rounded-[var(--radius-xl)] border border-rule bg-mist">
-                <Image
-                  src={hero.url}
-                  alt={hero.alt}
-                  width={hero.width}
-                  height={hero.height}
-                  preload
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(min-width: 1200px) 68rem, 100vw"
+                <PostImage
+                  image={hero}
+                  variants={heroVariants}
+                  sizes={HERO_SIZES}
+                  priority
                   className="aspect-[3/2] h-auto w-full object-cover"
                 />
               </figure>

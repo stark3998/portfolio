@@ -300,6 +300,7 @@ export interface LoadResult {
 
 function reportProcessed(result: ProcessedDocument, log: Logger): void {
   for (const notice of result.notices) log.info(notice);
+  for (const warning of result.warnings) log.warn(warning);
   for (const error of result.errors) log.error(`contract violation, not rendered: ${error}`);
 }
 

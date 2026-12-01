@@ -1,6 +1,6 @@
 /**
  * /blog-media/<slug>/<file> (src/lib/blog-media.ts) on the committed fixtures: only listed assets,
- * the security headers, and the integrity checks.
+ * the security headers, the integrity checks and the gzipped SVGs kept in memory.
  */
 import assert from "node:assert/strict";
 import { gunzipSync } from "node:zlib";
@@ -12,7 +12,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { directoryBlobReader } from "../src/lib/blog-assets.ts";
 import type { BlobReader } from "../src/lib/blog-assets.ts";
-import { MEDIA_CACHE_CONTROL, mediaSitePath, serveMedia, verifyingStream } from "../src/lib/blog-media.ts";
+import { GZIP_CACHE_BYTES, GzipCache, MEDIA_CACHE_CONTROL, mediaSitePath, serveMedia, verifyingStream } from "../src/lib/blog-media.ts";
 import type { MediaDependencies, MediaRequest } from "../src/lib/blog-media.ts";
 import { processDocuments } from "../src/lib/blog-normalize.ts";
 import type { AssetRef } from "../src/lib/blog-normalize.ts";
@@ -31,6 +31,7 @@ const pngPath = [...assets.keys()].find((key) => key.startsWith(`/blog-media/${S
 const segments = (sitePath: string) => sitePath.slice("/blog-media/".length).split("/");
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
+/** Each call has a gzip cache of its own, unless one is given. */
 function deps(overrides: Partial<MediaDependencies> = {}, lookup: Map<string, AssetRef> = assets) {
   const logged: string[] = [];
   return {
@@ -39,6 +40,7 @@ function deps(overrides: Partial<MediaDependencies> = {}, lookup: Map<string, As
       findAsset: async (sitePath: string) => lookup.get(sitePath) ?? null,
       reader: () => directoryBlobReader(blobsDir),
       log: { warn: (message: string) => logged.push(message), error: (message: string) => logged.push(message) },
+      gzipCache: new GzipCache(GZIP_CACHE_BYTES),
       ...overrides,
     } satisfies MediaDependencies,
   };
@@ -48,8 +50,26 @@ function get(sitePath: string, extra: Partial<MediaRequest> = {}): MediaRequest 
   return { method: "GET", segments: segments(sitePath), ifNoneMatch: null, ...extra };
 }
 
+/** A fixture reader that counts the blobs it opens. */
+function countingReader() {
+  const fixtures = directoryBlobReader(blobsDir);
+  const counter = { opened: 0 };
+  const reader: BlobReader = {
+    ...fixtures,
+    open: (blobName, signal) => {
+      counter.opened += 1;
+      return fixtures.open(blobName, signal);
+    },
+  };
+  return { reader, counter };
+}
+
 function assertSecurityHeaders(response: Response) {
-  assert.equal(response.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  // An SVG opened directly runs nothing and loads nothing but the fonts embedded in it (data: URLs).
+  assert.equal(
+    response.headers.get("content-security-policy"),
+    "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox"
+  );
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 }
 
@@ -80,6 +100,74 @@ describe("/blog-media", () => {
     // gzip;q=0 means no gzip; PNGs are never gzipped.
     assert.equal((await serveMedia(get(svgPath, { acceptEncoding: "gzip;q=0" }), deps().deps)).headers.get("content-encoding"), null);
     assert.equal((await serveMedia(get(pngPath, { acceptEncoding: "gzip" }), deps().deps)).headers.get("content-encoding"), null);
+  });
+
+  test("keeps a gzipped SVG in memory by its hash: the next gzip request reads no blob", async () => {
+    const cache = new GzipCache(GZIP_CACHE_BYTES);
+    const { reader, counter } = countingReader();
+    const sha = assets.get(svgPath)?.sha256;
+    const first = await serveMedia(get(svgPath, { acceptEncoding: "gzip" }), deps({ reader: () => reader, gzipCache: cache }).deps);
+    const zipped = Buffer.from(await first.arrayBuffer());
+    assert.equal(counter.opened, 1);
+    assert.equal(cache.bytes, zipped.byteLength);
+
+    const noBlob = { reader: () => assert.fail("no blob may be read") as never, gzipCache: cache };
+    const second = await serveMedia(get(svgPath, { acceptEncoding: "gzip" }), deps(noBlob).deps);
+    assert.equal(second.status, 200);
+    assert.equal(second.headers.get("content-encoding"), "gzip");
+    assert.equal(second.headers.get("etag"), `"${sha}-gz"`);
+    assert.equal(second.headers.get("cache-control"), MEDIA_CACHE_CONTROL);
+    assert.equal(Number(second.headers.get("content-length")), zipped.byteLength);
+    assertSecurityHeaders(second);
+    assert.deepEqual(Buffer.from(await second.arrayBuffer()), zipped);
+
+    // Keyed by content: another post's copy of the same diagram is a hit as well.
+    const diagrams = [...assets.values()].filter((asset) => asset.path.endsWith("diagram-056c58627408.svg"));
+    assert.equal(diagrams.length, 2);
+    await serveMedia(get(diagrams[0].path, { acceptEncoding: "gzip" }), deps({ reader: () => reader, gzipCache: cache }).deps);
+    assert.equal(counter.opened, 2);
+    const copy = await serveMedia(get(diagrams[1].path, { acceptEncoding: "gzip" }), deps(noBlob).deps);
+    assert.equal(sha256(new Uint8Array(gunzipSync(Buffer.from(await copy.arrayBuffer())))), diagrams[1].sha256);
+
+    // The plain bytes are read and checked on every request; a file that fails its checks is never kept.
+    await serveMedia(get(svgPath), deps({ reader: () => reader, gzipCache: cache }).deps);
+    assert.equal(counter.opened, 3);
+    const held = cache.bytes;
+    const tampered = new Map([[svgPath, { ...(assets.get(svgPath) as AssetRef), sha256: "0".repeat(64) }]]);
+    const refused = await serveMedia(get(svgPath, { acceptEncoding: "gzip" }), deps({ gzipCache: cache }, tampered).deps);
+    assert.equal(refused.status, 502);
+    assert.equal(cache.bytes, held);
+  });
+
+  test("the gzip cache holds the most recently used bodies within its byte budget", () => {
+    const cache = new GzipCache(10);
+    const body = (bytes: number) => new Uint8Array(bytes);
+    cache.set("a", body(4));
+    cache.set("b", body(4));
+    assert.ok(cache.get("a"), "a is now the most recently used");
+    cache.set("c", body(4));
+    assert.equal(cache.get("b"), undefined, "over the budget: the least recently used goes");
+    assert.ok(cache.get("a") && cache.get("c"));
+    assert.equal(cache.bytes, 8);
+    cache.set("d", body(11));
+    assert.equal(cache.get("d"), undefined, "larger than the budget: not kept, and nothing else goes");
+    assert.equal(cache.bytes, 8);
+    cache.set("a", body(2));
+    assert.equal(cache.bytes, 6);
+  });
+
+  test("serves a post's width variants and hero crops like its other images", async () => {
+    // The hero's three width variants and three crops, and the body image's two width variants.
+    const files = [...assets.values()].filter((asset) => asset.variantOf !== undefined);
+    assert.equal(files.length, 8);
+    assert.equal(files.filter((asset) => asset.crop !== undefined).length, 3);
+    for (const asset of files) {
+      const response = await serveMedia(get(asset.path, { acceptEncoding: "gzip" }), deps().deps);
+      assert.equal(response.status, 200, asset.path);
+      assert.equal(response.headers.get("content-type"), "image/webp");
+      assert.equal(response.headers.get("content-encoding"), null);
+      assert.equal(sha256(new Uint8Array(await response.arrayBuffer())), asset.sha256);
+    }
   });
 
   test("streams a PNG and checks its hash", async () => {

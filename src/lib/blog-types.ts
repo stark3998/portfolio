@@ -49,6 +49,25 @@ export interface OgImage {
   height: number;
 }
 
+/** One rendition of a post image: a srcset candidate ("<url> <width>w"). */
+export interface ImageVariant {
+  url: string;
+  /** Pixel width. */
+  width: number;
+}
+
+/** The hero crops the contract names (assets[].crop), in the order structured data lists them. */
+export const HERO_CROPS = ["16x9", "4x3", "1x1"] as const;
+export type HeroCropRatio = (typeof HERO_CROPS)[number];
+
+/** An aspect-ratio crop of the hero image: for structured data, never a srcset candidate. */
+export interface HeroCrop {
+  crop: HeroCropRatio;
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface Seo {
   metaTitle?: string;
   metaDescription?: string;
@@ -79,6 +98,14 @@ export interface BlogPostMeta {
   series?: Series;
   heroImage?: HeroImage;
   ogImage?: OgImage;
+  /**
+   * The width variants of the post's images, by the path of the full-size master (the src the hero
+   * and the body use): every rendition, the master included, narrowest first. Only images that have
+   * variants are listed (assets[].variantOf, read by blog-normalize.ts).
+   */
+  imageVariants?: ReadonlyMap<string, ImageVariant[]>;
+  /** Crops of the hero image (assets[].crop): 16x9, 4x3 then 1x1, as structured data lists them. */
+  heroCrops?: HeroCrop[];
   readingTimeMinutes?: number;
   wordCount?: number;
   canonicalUrl?: string;

@@ -187,6 +187,8 @@ export interface RenderedArticle {
   headings: TocEntry[];
   /** Every img src and a href under /blog-media/ (they must be listed in assets). */
   mediaReferences: string[];
+  /** The width attribute of the images under /blog-media/, by src (the first, if one is used twice). */
+  imageWidths: Map<string, number>;
   /** Legacy clean-ups that changed the content (for the build log). */
   notes: string[];
 }
@@ -212,11 +214,11 @@ export function renderArticleHtml(html: string, options: RenderOptions = {}): Re
   }
   normalizeStyles(tree);
   const clean = sanitizer.runSync(tree) as Root;
-  const { headings, mediaReferences } = finalize(clean);
+  const { headings, mediaReferences, imageWidths } = finalize(clean);
   // A document-mode parse drops whitespace before the body content, so drop it here too: the
   // output then parses back to itself (sanitizing twice changes nothing).
   if (options.legacy) trimLeadingWhitespace(clean);
-  return { html: String(serializer.stringify(clean)), headings, mediaReferences, notes };
+  return { html: String(serializer.stringify(clean)), headings, mediaReferences, imageWidths, notes };
 }
 
 /** Sanitizes an HTML fragment with the shared profile. */
@@ -375,13 +377,14 @@ function isBlank(element: Element): boolean {
   return element.children.every((child) => child.type === "text" && child.value.trim() === "");
 }
 
-function finalize(tree: Root): { headings: TocEntry[]; mediaReferences: string[] } {
+function finalize(tree: Root): { headings: TocEntry[]; mediaReferences: string[]; imageWidths: Map<string, number> } {
   // An <img> whose src the profile rejected shows nothing useful, nor does the paragraph it leaves.
   const images = removeElements(tree, (element) => element.tagName === "img" && typeof element.properties.src !== "string");
   if (images > 0) removeElements(tree, (element) => element.tagName === "p" && isBlank(element));
 
   const headings: TocEntry[] = [];
   const media = new Set<string>();
+  const imageWidths = new Map<string, number>();
   forEachElement(tree, (element) => {
     const className = element.properties.className;
     if (Array.isArray(className) && className.length === 0) {
@@ -398,7 +401,10 @@ function finalize(tree: Root): { headings: TocEntry[]; mediaReferences: string[]
       element.tagName === "img" ? element.properties.src : element.tagName === "a" ? element.properties.href : undefined;
     if (typeof reference === "string" && reference.startsWith(MEDIA_PREFIX)) {
       media.add(reference);
+      // The profile allows only whole numbers here (hast parses them to numbers).
+      const width = element.tagName === "img" ? Number(element.properties.width) : Number.NaN;
+      if (Number.isInteger(width) && width > 0 && !imageWidths.has(reference)) imageWidths.set(reference, width);
     }
   });
-  return { headings, mediaReferences: [...media] };
+  return { headings, mediaReferences: [...media], imageWidths };
 }

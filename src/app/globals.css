@@ -1408,7 +1408,8 @@
   color: var(--ink-muted);
 }
 
-/* Diagrams are rendered on white: keep them on a white sheet. */
+/* Diagrams are rendered on white: keep them on a white sheet. Its padding and border set the room
+ * a diagram has (DIAGRAM_ROOM_PX in article-html.ts). */
 .blog-content figure.mermaid {
   padding: 1rem;
   border: 1px solid var(--rule);
@@ -1420,6 +1421,24 @@
 .blog-content figure.mermaid img {
   margin: 0 auto;
   border-radius: 0;
+}
+
+/* A diagram wider than the column (article-html.ts) scrolls sideways in its own region rather than
+ * shrinking past a readable scale: the image never gets narrower than its --diagram-min-width
+ * (min-width wins over max-width), and "View full size" opens the SVG alone. */
+.blog-content figure.mermaid .diagram-scroll {
+  overflow-x: auto;
+}
+
+.blog-content figure.mermaid .diagram-scroll img {
+  display: block;
+  min-width: var(--diagram-min-width);
+}
+
+.blog-content figure.mermaid a.diagram-full {
+  display: inline-block;
+  margin-top: 0.6em;
+  font-size: 0.8em;
 }
 
 .blog-content :not(pre) > code {

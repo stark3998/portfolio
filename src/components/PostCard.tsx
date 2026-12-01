@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Morph } from "./Morph";
 import { MorphLink } from "./MorphLink";
+import { PostImage } from "./PostImage";
 import { formatPostDate, type PostSummary } from "@/lib/post-display";
 import { primaryTopic } from "@/lib/topics";
 import { morphType } from "@/lib/transitions";
@@ -79,14 +79,11 @@ export function PostCard({
                 : "border-b border-rule lg:min-h-0 lg:flex-1"
             }`}
           >
-            <Image
-              src={hero.url}
-              alt={hero.alt}
-              width={hero.width}
-              height={hero.height}
+            <PostImage
+              image={hero}
+              variants={post.heroVariants}
               sizes="(min-width: 1024px) 40rem, calc(100vw - 2.5rem)"
-              loading={imagePriority ? "eager" : "lazy"}
-              fetchPriority={imagePriority ? "high" : undefined}
+              priority={imagePriority}
               className={`h-auto w-full object-cover lg:aspect-auto lg:h-full ${split ? "aspect-[16/9]" : "aspect-[3/2]"}`}
             />
           </div>

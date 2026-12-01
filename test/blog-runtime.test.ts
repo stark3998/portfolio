@@ -75,24 +75,33 @@ function options(source: DocumentSource, log: LoadOptions["log"], previous?: Blo
 
 describe("loading the blog", () => {
   test("the fixtures load like the old build: posts, redirects and every asset by site path", async () => {
-    const { log } = recorder();
+    const { log, lines } = recorder();
     const { data, read } = await loadBlogData({ ...options(fixtureDocumentSource(fixturesDir), log), sourceName: "fixtures", container: "fixtures" });
     assert.deepEqual(
       data.posts.map((post) => post.slug),
-      ["code-blocks-callouts-and-tables", "least-privilege-tool-calls-for-ai-agents", "legacy-azure-policy-notes"]
+      [
+        "code-blocks-callouts-and-tables",
+        "least-privilege-tool-calls-for-ai-agents",
+        "evidence-before-an-agent-goes-live",
+        "legacy-azure-policy-notes",
+      ]
     );
-    assert.equal(read, 3);
+    assert.equal(read, 4);
     assert.deepEqual(data.redirects.map((redirect) => [redirect.slug, redirect.redirectTo]), [
       ["agent-least-privilege-field-guide", "least-privilege-tool-calls-for-ai-agents"],
     ]);
     // The tombstone: its address answers 410 Gone. A redirect stub or a future post is not one.
     assert.deepEqual([...data.unpublished], ["withdrawn-post"]);
     assert.equal(data.counts.unpublished, 1);
-    assert.equal(data.assets.size, 6);
+    // Width variants and hero crops are assets like any other: served by path.
+    assert.equal(data.assets.size, 18);
     for (const [sitePath, asset] of data.assets) {
       assert.equal(sitePath, `/blog-media/${asset.blob}`);
       assert.ok(asset.blob.startsWith(`${asset.slug}/`));
     }
+    // Blog Writer's renditions as it publishes them (a 1x1 crop of 1024 px included): nothing to fix,
+    // so nothing is logged at every start.
+    assert.deepEqual(lines.filter((line) => line.level !== "info"), []);
     // Same result as processing the whole set at once.
     const all = readAll();
     const processed = processDocuments(all.renderable, all.redirects, NOW);
@@ -106,7 +115,10 @@ describe("loading the blog", () => {
     const { data, read } = await loadBlogData({ ...options(source, log), maxPosts: 1 });
     assert.deepEqual(data.posts.map((post) => post.slug), ["code-blocks-callouts-and-tables"]);
     assert.equal(read, 1, "only the listed post is read and processed");
-    assert.deepEqual([...data.archive.keys()], ["least-privilege-tool-calls-for-ai-agents", "legacy-azure-policy-notes"]);
+    assert.deepEqual(
+      [...data.archive.keys()],
+      ["least-privilege-tool-calls-for-ai-agents", "evidence-before-an-agent-goes-live", "legacy-azure-policy-notes"]
+    );
     // The sitemap's date for an archived post is its content date: here, the day of its correction.
     assert.equal(data.archive.get("least-privilege-tool-calls-for-ai-agents")?.contentDate, "2026-11-24T00:00:00Z");
     // A renamed slug whose target is archived still redirects (the target renders on demand).
@@ -141,6 +153,21 @@ describe("loading the blog", () => {
     assert.ok(entry);
     assert.equal(await readArchivedPost(memory.source, entry, NOW, log), null);
     assert.ok(lines.some((line) => line.level === "error" && line.message.includes("contract violation")));
+  });
+
+  test("what Blog Writer should fix in a post that still renders is logged as a warning, once per version", async () => {
+    const doc = byId("evidence-before-an-agent-goes-live");
+    const wide = (doc.assets as Array<Record<string, unknown>>).find((asset) => asset.crop === "16x9");
+    Object.assign(wide ?? {}, { width: 1024, height: 576 });
+    const memory = memorySource([doc]);
+    const { lines, log } = recorder();
+    const first = await loadBlogData(options(memory.source, log));
+    assert.ok(first.data.postsBySlug.has("evidence-before-an-agent-goes-live"));
+    const warnings = () => lines.filter((line) => line.level === "warn").map((line) => line.message);
+    assert.equal(warnings().length, 1);
+    assert.match(warnings()[0], /16x9 hero crop .* is 1024 px wide/u);
+    await loadBlogData(options(memory.source, log, first.data));
+    assert.equal(warnings().length, 1, "an unchanged document is not processed again");
   });
 
   test("a second load reads only the documents whose version changed", async () => {

@@ -222,6 +222,163 @@
     "corrections": []
   },
   {
+    "id": "evidence-before-an-agent-goes-live",
+    "slug": "evidence-before-an-agent-goes-live",
+    "schemaVersion": 2,
+    "status": "published",
+    "title": "Evidence to collect before an AI agent goes live",
+    "excerpt": "The evidence a reviewer should see before an AI agent goes live, where each piece comes from, and how Azure Policy records some of it for you.",
+    "htmlContent": "<p>An agent that can act on its own needs more than a design review before it goes live. This post lists the evidence I ask for, in the order a review reads it, and where each piece comes from.</p>\n<p><img src=\"/blog-media/evidence-before-an-agent-goes-live/img-979f9a3df0fbdc1d.webp\" alt=\"Three white cards in a row, two of them checked in green, above a progress bar two thirds full\" title=\"Evidence first: each check leaves a record\" width=\"1024\" height=\"1024\"></p>\n<h2 id=\"what-counts-as-evidence\">What counts as evidence</h2>\n<p>Evidence is anything a reviewer can check without trusting the team that built the agent: a policy assignment they can read, a log they can query, a test result with a date on it. The NIST AI Risk Management Framework asks for the same in its Measure function: documented, repeatable results rather than assurances.<sup class=\"footnote-ref\"><a href=\"#fn1\" id=\"fnref1\" rel=\"noopener noreferrer\">[1]</a></sup></p>\n<h2 id=\"the-pipeline-in-one-diagram\">The pipeline in one diagram</h2>\n<figure class=\"mermaid\" data-diagram=\"32ef8f1f39d8ea6659056797548b0c50eff2cedfa9d725d29fa21f1b23f3c741\"><img src=\"/blog-media/evidence-before-an-agent-goes-live/diagram-63c652760df97b30.svg\" alt=\"Ten steps from left to right: agent manifest, owner sign-off, data map, egress rules, policy assignment, tool allowlist, red-team results, logging check, rollback drill and the go-live record\" title=\"The evidence pipeline, from the manifest to the go-live record\" width=\"3615\" height=\"420\"></figure>\n<h2 id=\"policy-as-the-record\">Policy as the record</h2>\n<p>Azure Policy turns several of these steps into something a reviewer can read directly: an assignment that denies public network access or requires diagnostic settings is evidence in itself, and its compliance state shows whether it held.<sup class=\"footnote-ref\"><a href=\"#fn2\" id=\"fnref2\" rel=\"noopener noreferrer\">[2]</a></sup></p>\n<hr class=\"footnotes-sep\">\n<section class=\"footnotes\">\n<ol class=\"footnotes-list\">\n<li id=\"fn1\" class=\"footnote-item\"><p>NIST. <em>Artificial Intelligence Risk Management Framework (AI RMF 1.0)</em>, January 2023. <a href=\"https://www.nist.gov/itl/ai-risk-management-framework\" rel=\"noopener noreferrer\">nist.gov</a> <a href=\"#fnref1\" class=\"footnote-backref\" rel=\"noopener noreferrer\">↩︎</a></p>\n</li>\n<li id=\"fn2\" class=\"footnote-item\"><p>Microsoft. <em>Overview of Azure Policy</em>. <a href=\"https://learn.microsoft.com/en-us/azure/governance/policy/overview\" rel=\"noopener noreferrer\">learn.microsoft.com</a> <a href=\"#fnref2\" class=\"footnote-backref\" rel=\"noopener noreferrer\">↩︎</a></p>\n</li>\n</ol>\n</section>\n",
+    "publishedAt": "2026-11-10T09:00:00Z",
+    "updatedAt": "2026-11-10T09:00:00Z",
+    "date": "2026-11-10",
+    "tags": [
+      "governance",
+      "compliance",
+      "azure-policy"
+    ],
+    "pillar": "governance",
+    "format": "framework",
+    "heroImage": {
+      "url": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+      "alt": "A green gate on a dark blue ground, between white cards that stand like a queue",
+      "width": 1536,
+      "height": 1024
+    },
+    "ogImage": {
+      "url": "/blog-media/evidence-before-an-agent-goes-live/og-9b4d87eaba8dad96.png",
+      "width": 1200,
+      "height": 630
+    },
+    "assets": [
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/diagram-63c652760df97b30.svg",
+        "blob": "evidence-before-an-agent-goes-live/diagram-63c652760df97b30.svg",
+        "sha256": "63c652760df97b30fe514990aa7174f57d1380f5d13fdf69031a7f02518a2795"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/og-9b4d87eaba8dad96.png",
+        "blob": "evidence-before-an-agent-goes-live/og-9b4d87eaba8dad96.png",
+        "sha256": "9b4d87eaba8dad96f44f15bd75f337c72366e426cc9ff2397950c16abde2ef43"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+        "sha256": "92b15b01833536ae5012453fd7d14c68249fac31d7e5371546d2e7afeb273fc5",
+        "width": 1536,
+        "height": 1024
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-fdf87dd366ffbd0e-w640.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-fdf87dd366ffbd0e-w640.webp",
+        "sha256": "fdf87dd366ffbd0efa7c27e395346861770966bf7c96747f91ea5a3c36dae05e",
+        "width": 640,
+        "height": 427,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-334ca7bb2e3258b0-w960.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-334ca7bb2e3258b0-w960.webp",
+        "sha256": "334ca7bb2e3258b034545f0fc866adc41fc0f3257ae9161ed4f3c75359e487bc",
+        "width": 960,
+        "height": 640,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-ee9523969e8e1a14-w1200.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-ee9523969e8e1a14-w1200.webp",
+        "sha256": "ee9523969e8e1a142014e56c4f23d2d3b8c2875f75e299242aa02ded829303a0",
+        "width": 1200,
+        "height": 800,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-17400ec211bd1184-16x9.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-17400ec211bd1184-16x9.webp",
+        "sha256": "17400ec211bd118404fa1619d7503c2b5916f6ee6927d29dc58a82b424c59823",
+        "width": 1536,
+        "height": 864,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+        "crop": "16x9"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-0540d583d1f8f30f-4x3.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-0540d583d1f8f30f-4x3.webp",
+        "sha256": "0540d583d1f8f30f16f228412318016716a18180dfaf8db2404c47f74411ab23",
+        "width": 1365,
+        "height": 1024,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+        "crop": "4x3"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/hero-ad51826943aad010-1x1.webp",
+        "blob": "evidence-before-an-agent-goes-live/hero-ad51826943aad010-1x1.webp",
+        "sha256": "ad51826943aad010bd1e1c2a63bb663a9864620220df8454edbd47a47e8ee6b8",
+        "width": 1024,
+        "height": 1024,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/hero-92b15b01833536ae.webp",
+        "crop": "1x1"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/img-979f9a3df0fbdc1d.webp",
+        "blob": "evidence-before-an-agent-goes-live/img-979f9a3df0fbdc1d.webp",
+        "sha256": "979f9a3df0fbdc1d4b605354fab8823e1facd9df37c76c6f15592f75702d6d40",
+        "width": 1024,
+        "height": 1024
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/img-d47b97827dc46eb1-w480.webp",
+        "blob": "evidence-before-an-agent-goes-live/img-d47b97827dc46eb1-w480.webp",
+        "sha256": "d47b97827dc46eb126963e9940b2eb909e6ee45fdb4c068ed6d52a2a820ea682",
+        "width": 480,
+        "height": 480,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/img-979f9a3df0fbdc1d.webp"
+      },
+      {
+        "path": "/blog-media/evidence-before-an-agent-goes-live/img-08e9427d8c626697-w768.webp",
+        "blob": "evidence-before-an-agent-goes-live/img-08e9427d8c626697-w768.webp",
+        "sha256": "08e9427d8c626697974bd113d9036ad7fd51f949782e330c490e930af48483d1",
+        "width": 768,
+        "height": 768,
+        "variantOf": "/blog-media/evidence-before-an-agent-goes-live/img-979f9a3df0fbdc1d.webp"
+      }
+    ],
+    "readingTimeMinutes": 1,
+    "wordCount": 145,
+    "toc": [
+      {
+        "id": "what-counts-as-evidence",
+        "text": "What counts as evidence",
+        "level": 2
+      },
+      {
+        "id": "the-pipeline-in-one-diagram",
+        "text": "The pipeline in one diagram",
+        "level": 2
+      },
+      {
+        "id": "policy-as-the-record",
+        "text": "Policy as the record",
+        "level": 2
+      }
+    ],
+    "citations": [
+      {
+        "id": "nist-ai-rmf",
+        "publisher": "NIST",
+        "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0), January 2023",
+        "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+      },
+      {
+        "id": "azure-policy-overview",
+        "publisher": "Microsoft",
+        "title": "Overview of Azure Policy",
+        "url": "https://learn.microsoft.com/en-us/azure/governance/policy/overview"
+      }
+    ],
+    "corrections": []
+  },
+  {
     "id": "scheduled-for-next-year",
     "slug": "scheduled-for-next-year",
     "schemaVersion": 2,

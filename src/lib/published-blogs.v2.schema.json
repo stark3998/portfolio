@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy of contracts/published-blogs.v2.schema.json (schemaVersion 2) from the Blog Writer repository (Blog-Writer) at commit c97196634a16954c9b73f6212b6852284ca966f5. Do not edit: change the contract upstream, copy it again and update the commit here. src/lib/blog-contract.ts validates every v2 document against it.",
+  "$comment": "Copy of contracts/published-blogs.v2.schema.json (schemaVersion 2) from the Blog Writer repository (Blog-Writer) at commit 94de1f2eb49028fea3c6f79a6badd54e1a9c2a95. Do not edit: change the contract upstream, copy it again and update the commit here. src/lib/blog-contract.ts validates every v2 document against it.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:blogwriter:contracts:published-blogs:v2",
   "title": "published-blogs document, schema version 2",
@@ -139,7 +139,21 @@
         "properties": {
           "path": { "$ref": "#/$defs/assetPath" },
           "blob": { "$ref": "#/$defs/blobName" },
-          "sha256": { "$ref": "#/$defs/sha256" }
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "width": { "$ref": "#/$defs/dimension" },
+          "height": { "$ref": "#/$defs/dimension" },
+          "variantOf": {
+            "$ref": "#/$defs/assetPath",
+            "description": "This file is a narrower rendition of that asset of the same post, at the same aspect ratio: a srcset candidate."
+          },
+          "crop": {
+            "enum": ["16x9", "4x3", "1x1"],
+            "description": "This file is an aspect-ratio crop of its variantOf asset, which is the post's heroImage: never a srcset candidate."
+          }
+        },
+        "dependentRequired": {
+          "variantOf": ["width", "height"],
+          "crop": ["variantOf", "width", "height"]
         },
         "additionalProperties": false
       },

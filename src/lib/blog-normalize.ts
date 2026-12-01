@@ -2,8 +2,10 @@
  * Turns published-blogs documents into the posts the pages render.
  *
  * - v2 documents (schemaVersion 2) are validated against the contract schema, then checked for the
- *   reader-side invariants that matter to this site (id == slug, media listed in assets, toc equal
- *   to the headings). A document that violates the contract is never rendered.
+ *   reader-side invariants that matter to this site (id == slug, media listed in assets, variants
+ *   of listed assets, toc equal to the headings). A document that violates the contract is never
+ *   rendered. Its image variants become srcsets and its hero crops go to structured data
+ *   (imageSets); what is only worth fixing there (a crop too small for Google) is a warning.
  * - Legacy v1 documents (no schemaVersion) count as published until the Blog Writer migration
  *   (Phase 9) rewrites them; they are read with a v1 fallback.
  * - Nothing future-dated or non-published is rendered. Redirect stubs become redirects only when
@@ -21,13 +23,16 @@ import type {
   BlogRedirect,
   Citation,
   Correction,
+  HeroCrop,
+  HeroCropRatio,
   HeroImage,
+  ImageVariant,
   OgImage,
   Seo,
   Series,
   TocEntry,
 } from "./blog-types.ts";
-import { formatUtcTimestamp } from "./blog-types.ts";
+import { formatUtcTimestamp, HERO_CROPS } from "./blog-types.ts";
 import { renderArticleHtml } from "./sanitize.ts";
 
 export interface AssetRef {
@@ -37,9 +42,21 @@ export interface AssetRef {
   /** <slug>/<file> in the private Blob container. */
   blob: string;
   sha256: string;
+  /** Pixel size, when the document lists it (it always does for variants and crops). */
+  width?: number;
+  height?: number;
+  /**
+   * The asset of the same post this file is a narrower rendition of (a srcset candidate) or, with
+   * `crop`, an aspect-ratio crop of (the hero image's, for structured data).
+   */
+  variantOf?: string;
+  crop?: HeroCropRatio;
   /** The document's ogImage: must be a 1200x630 PNG. */
   isOgImage: boolean;
 }
+
+/** An entry of a document's assets[] (the schema has validated it). */
+export type DocumentAsset = Omit<AssetRef, "slug" | "isOgImage">;
 
 /** The subset of a v2 document this site reads (the schema has validated it before the cast). */
 interface V2Document {
@@ -66,7 +83,7 @@ interface V2Document {
   series?: Series;
   heroImage?: HeroImage;
   ogImage?: OgImage;
-  assets?: Array<{ path: string; blob: string; sha256: string }>;
+  assets?: DocumentAsset[];
   readingTimeMinutes?: number;
   wordCount?: number;
   toc?: TocEntry[];
@@ -85,6 +102,8 @@ export interface ProcessedDocument {
   assets: AssetRef[];
   /** Contract violations: the document is not rendered. */
   errors: string[];
+  /** What Blog Writer should fix in a document that still renders (logged as warnings). */
+  warnings: string[];
   /** Why the document is not rendered, and clean-ups applied to legacy documents. */
   notices: string[];
 }
@@ -98,6 +117,8 @@ export interface ProcessedDocuments {
   assets: AssetRef[];
   /** Contract violations (the documents concerned are not rendered). */
   errors: string[];
+  /** What Blog Writer should fix in documents that still render. */
+  warnings: string[];
   /** Documents that are not rendered, and clean-ups applied to legacy documents. */
   notices: string[];
   counts: {
@@ -116,6 +137,14 @@ const ZONELESS_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$
 const ACRONYMS = new Set(["ai", "api", "aws", "gcp", "iam", "llm", "mcp", "sre"]);
 /** Blog Writer's placeholder for a diagram without a description (DEFAULT_DIAGRAM_ALT). */
 export const GENERIC_DIAGRAM_ALT = /<img\b[^>]*\balt="Diagram"/u;
+/**
+ * Google's floor for article images (Article structured data): 50,000 pixels, width times height.
+ * Blog Writer's crops are far above it: 1536x864, 1365x1024 and 1024x1024 (the 1x1 is never wider
+ * than the master's 1024 px height: Blog Writer never upscales).
+ */
+export const MIN_CROP_PIXELS = 50_000;
+/** Google Discover asks for images at least 1200 px wide, in 16:9: the 16x9 crop's width. */
+export const MIN_WIDE_CROP_WIDTH = 1200;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -177,6 +206,63 @@ export function contentModified(doc: {
   return latest;
 }
 
+/**
+ * A post's responsive images, from its assets: each full-size master with its width variants
+ * (assets with variantOf and no crop), narrowest first, the master included; and the crops of its
+ * hero image (assets with a crop of heroImage.url) in HERO_CROPS order. The master's own width is
+ * its asset entry's, else the hero image's or the width attribute of its <img> in the body.
+ * Nothing here stops a post from rendering: what Blog Writer should fix is a warning.
+ */
+export function imageSets(
+  doc: { heroImage?: HeroImage },
+  assets: readonly DocumentAsset[],
+  imageWidths: ReadonlyMap<string, number>,
+  warnings: string[],
+  where: string
+): { imageVariants: Map<string, ImageVariant[]>; heroCrops: HeroCrop[] } {
+  const widths = new Map(assets.flatMap((asset) => (asset.width === undefined ? [] : [[asset.path, asset.width] as const])));
+  const renditions = new Map<string, ImageVariant[]>();
+  const heroCrops: HeroCrop[] = [];
+  for (const asset of assets) {
+    // The schema requires width and height with variantOf.
+    if (asset.variantOf === undefined || asset.width === undefined || asset.height === undefined) continue;
+    if (asset.crop === undefined) {
+      renditions.set(asset.variantOf, [...(renditions.get(asset.variantOf) ?? []), { url: asset.path, width: asset.width }]);
+    } else if (asset.variantOf === doc.heroImage?.url) {
+      heroCrops.push({ crop: asset.crop, url: asset.path, width: asset.width, height: asset.height });
+      // Listed all the same: a warning says what Blog Writer should fix, not that the crop is left out.
+      if (asset.width * asset.height < MIN_CROP_PIXELS) {
+        warnings.push(
+          `${where}: the ${asset.crop} hero crop ${JSON.stringify(asset.path)} is ${asset.width}x${asset.height}, under the ${MIN_CROP_PIXELS} pixels Google asks of article images`
+        );
+      } else if (asset.crop === "16x9" && asset.width < MIN_WIDE_CROP_WIDTH) {
+        warnings.push(
+          `${where}: the 16x9 hero crop ${JSON.stringify(asset.path)} is ${asset.width} px wide; Google Discover asks for at least ${MIN_WIDE_CROP_WIDTH} px`
+        );
+      }
+    } else {
+      warnings.push(`${where}: crop ${JSON.stringify(asset.path)} is not a crop of heroImage.url; it is not used`);
+    }
+  }
+  heroCrops.sort((a, b) => HERO_CROPS.indexOf(a.crop) - HERO_CROPS.indexOf(b.crop));
+
+  const imageVariants = new Map<string, ImageVariant[]>();
+  for (const [master, variants] of renditions) {
+    const width = widths.get(master) ?? (doc.heroImage?.url === master ? doc.heroImage.width : imageWidths.get(master));
+    if (width === undefined) {
+      warnings.push(`${where}: the width of ${JSON.stringify(master)} is not known (assets[].width), so its variants are not used`);
+      continue;
+    }
+    // Narrowest first; of two files the same width, the master (it is the src as well).
+    const candidates = [{ url: master, width }, ...variants].sort((a, b) => a.width - b.width);
+    imageVariants.set(
+      master,
+      candidates.filter((candidate, index) => index === 0 || candidate.width !== candidates[index - 1].width)
+    );
+  }
+  return { imageVariants, heroCrops };
+}
+
 function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
   const slug = doc.slug;
   const where = `document ${JSON.stringify(slug)}`;
@@ -211,6 +297,14 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
     assetPaths.add(asset.path);
     assets.push({ slug, ...asset, isOgImage: asset.path === doc.ogImage?.url });
   }
+  for (const asset of assets) {
+    // A variant or crop names another file of the same post: one this document lists.
+    if (asset.variantOf !== undefined && (asset.variantOf === asset.path || !assetPaths.has(asset.variantOf))) {
+      out.errors.push(
+        `${where}: asset ${JSON.stringify(asset.path)} has variantOf ${JSON.stringify(asset.variantOf)}, which is not another of its assets`
+      );
+    }
+  }
   for (const [field, image] of [
     ["heroImage", doc.heroImage],
     ["ogImage", doc.ogImage],
@@ -240,6 +334,7 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
   }
   if (out.errors.length > errorsBefore) return;
 
+  const { imageVariants, heroCrops } = imageSets(doc, doc.assets ?? [], rendered.imageWidths, out.warnings, where);
   out.assets.push(...assets);
   out.outcome = "v2";
   out.post = {
@@ -262,6 +357,8 @@ function v2Post(doc: V2Document, now: Date, out: ProcessedDocument): void {
     series: doc.series,
     heroImage: doc.heroImage,
     ogImage: doc.ogImage,
+    imageVariants: imageVariants.size > 0 ? imageVariants : undefined,
+    heroCrops: heroCrops.length > 0 ? heroCrops : undefined,
     readingTimeMinutes: doc.readingTimeMinutes,
     wordCount: doc.wordCount,
     canonicalUrl: doc.canonicalUrl,
@@ -350,7 +447,7 @@ export function compareNewestFirst(a: BlogPost, b: BlogPost): number {
  * validated, sanitized and mapped onto a post, or the reasons it is not rendered.
  */
 export function processDocument(doc: unknown, now: Date): ProcessedDocument {
-  const out: ProcessedDocument = { outcome: "invalid", assets: [], errors: [], notices: [] };
+  const out: ProcessedDocument = { outcome: "invalid", assets: [], errors: [], warnings: [], notices: [] };
   if (!isRecord(doc)) {
     out.errors.push("a returned document is not a JSON object");
     return out;
@@ -420,6 +517,7 @@ export function processDocuments(renderable: unknown[], redirectStubs: unknown[]
     redirects: [],
     assets: [],
     errors: [],
+    warnings: [],
     notices: [],
     counts: { v2: 0, legacy: 0, redirects: 0, skipped: 0 },
   };
@@ -427,6 +525,7 @@ export function processDocuments(renderable: unknown[], redirectStubs: unknown[]
   for (const doc of renderable) {
     const result = processDocument(doc, now);
     out.errors.push(...result.errors);
+    out.warnings.push(...result.warnings);
     out.notices.push(...result.notices);
     if (result.post && (result.outcome === "v2" || result.outcome === "legacy")) {
       out.posts.push(result.post);

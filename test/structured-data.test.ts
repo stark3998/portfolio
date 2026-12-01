@@ -107,7 +107,7 @@ describe("page schemas", () => {
     assert.equal((article.author as Node)["@id"], personId());
   });
 
-  test("a post names its illustration first, its hub, its sources' publishers and dates, and its corrections", () => {
+  test("a post names its illustration (not its social card), its hub, its sources' publishers and dates, and its corrections", () => {
     const article = getArticleSchema({
       baseUrl: SITE_URL,
       slug: "a-post",
@@ -126,7 +126,8 @@ describe("page schemas", () => {
     });
     assert.equal(article["@id"], `${SITE_URL}/blog/a-post#article`);
     const hero = { "@type": "ImageObject", url: `${SITE_URL}/blog-media/a-post/hero-0123456789ab.webp`, width: 1536, height: 1024 };
-    assert.deepEqual(article.image, [hero, `${SITE_URL}/blog-media/a-post/og-0123456789ab.png`]);
+    // The social card is text: it stays the og:image, never an image of the BlogPosting beside the illustration.
+    assert.deepEqual(article.image, [hero]);
     assert.deepEqual((article.mainEntityOfPage as Node).primaryImageOfPage, hero);
     assert.deepEqual(article.isPartOf, [{ "@id": websiteId() }, { "@id": `${SITE_URL}/topics/identity#collection` }]);
     assert.deepEqual(article.citation, [
@@ -168,6 +169,48 @@ describe("page schemas", () => {
         ["Register apps with a CIMD - Okta Developer", "Okta"],
       ]
     );
+  });
+
+  test("a post's hero crops lead its images (16x9, 4x3, 1x1), then the whole illustration; the social card is left out", () => {
+    const media = (file: string) => `/blog-media/a-post/${file}`;
+    // What Blog Writer publishes for an illustrated post (its 1x1 crop is 1024 px: it never upscales).
+    const hero = { url: media("hero-0123456789abcdef.webp"), width: 1536, height: 1024 };
+    const card = `${SITE_URL}/blog-media/a-post/og-0123456789abcdef.png`;
+    const article = getArticleSchema({
+      baseUrl: SITE_URL,
+      slug: "a-post",
+      title: "A post",
+      description: "D",
+      datePublished: "2026-11-20T15:00:00Z",
+      imageUrl: card,
+      hero,
+      heroCrops: [
+        { url: media("hero-1123456789abcdef-16x9.webp"), width: 1536, height: 864 },
+        { url: media("hero-2123456789abcdef-4x3.webp"), width: 1365, height: 1024 },
+        { url: media("hero-3123456789abcdef-1x1.webp"), width: 1024, height: 1024 },
+      ],
+    });
+    const object = (url: string, width: number, height: number) => ({ "@type": "ImageObject", url: `${SITE_URL}${url}`, width, height });
+    // No text-heavy image here (Google's Discover guidance): the card stays the og:image only.
+    assert.deepEqual(article.image, [
+      object(media("hero-1123456789abcdef-16x9.webp"), 1536, 864),
+      object(media("hero-2123456789abcdef-4x3.webp"), 1365, 1024),
+      object(media("hero-3123456789abcdef-1x1.webp"), 1024, 1024),
+      object(hero.url, 1536, 1024),
+    ]);
+    // The page's image is the illustration as it shows; crops of a hero that is not shown are not
+    // listed, and a post without an illustration has its card, the only image it has.
+    assert.deepEqual((article.mainEntityOfPage as Node).primaryImageOfPage, object(hero.url, 1536, 1024));
+    const withoutHero = getArticleSchema({
+      baseUrl: SITE_URL,
+      slug: "a-post",
+      title: "A post",
+      description: "D",
+      datePublished: "2026-11-20T15:00:00Z",
+      imageUrl: card,
+      heroCrops: [{ url: media("hero-1123456789abcdef-16x9.webp"), width: 1536, height: 864 }],
+    });
+    assert.equal(withoutHero.image, card);
   });
 
   test("a post without a hero, hub or corrections keeps the social card and the site alone", () => {

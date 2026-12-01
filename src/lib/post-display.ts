@@ -1,4 +1,4 @@
-import type { BlogPostMeta, HeroImage } from "./blog-types.ts";
+import type { BlogPostMeta, HeroImage, ImageVariant } from "./blog-types.ts";
 
 /**
  * Display decisions for posts in lists and on article pages. Pure functions, so they are unit
@@ -25,6 +25,16 @@ export function displayHero(post: Pick<BlogPostMeta, "heroImage" | "ogImage">): 
   return post.heroImage && !isTitleCard(post) ? post.heroImage : undefined;
 }
 
+/**
+ * srcset for an image's renditions, narrowest first as the post lists them (BlogPostMeta
+ * imageVariants): "<url> 640w, <url> 960w, <url> 1200w, <url> 1536w" for a hero. Undefined without
+ * a choice to offer.
+ */
+export function srcSetOf(variants: readonly ImageVariant[] | undefined): string | undefined {
+  if (!variants || variants.length < 2) return undefined;
+  return variants.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
+}
+
 /** The host a post's source URL points at, without "www.": thomasmaurer.ch. Undefined when there is none. */
 export function sourceHost(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -49,18 +59,22 @@ export interface PostSummary {
   publishedAt: string;
   readingTimeMinutes?: number;
   heroImage?: HeroImage;
+  /** The hero image's renditions, for its srcset (when Blog Writer lists width variants of it). */
+  heroVariants?: ImageVariant[];
   tags: string[];
   pillar?: string;
 }
 
 export function toLatestWritingPost(post: BlogPostMeta): PostSummary {
+  const hero = displayHero(post);
   return {
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt,
     publishedAt: post.publishedAt,
     readingTimeMinutes: post.readingTimeMinutes,
-    heroImage: displayHero(post),
+    heroImage: hero,
+    heroVariants: hero ? post.imageVariants?.get(hero.url) : undefined,
     tags: post.tags,
     pillar: post.pillar,
   };

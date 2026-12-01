@@ -3,13 +3,14 @@
  * footnotes out of the sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
  * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone. An article with
  * a "References" heading of its own gets its footnotes as "Sources cited": one References section, no id twice.
+ * The same pass gives images their srcsets and lets wide diagrams scroll.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { prepareArticleHtml } from "../src/lib/article-html.ts";
+import { ARTICLE_IMAGE_SIZES, DIAGRAM_ROOM_PX, diagramMinWidth, prepareArticleHtml } from "../src/lib/article-html.ts";
 import { GENERIC_DIAGRAM_ALT, processDocument } from "../src/lib/blog-normalize.ts";
 import type { TocEntry } from "../src/lib/blog-types.ts";
 import { referencesSection, splitReferences } from "../src/lib/references.ts";
@@ -176,6 +177,75 @@ describe("prepareArticleHtml", () => {
 
   test("passes plain HTML through untouched", () => {
     assert.deepEqual(prepareArticleHtml("<p>Plain.</p>"), { body: "<p>Plain.</p>", references: [] });
+  });
+
+  test("an image whose src is a master with width variants gets their srcset and the column's sizes", () => {
+    const imageVariants = new Map([
+      [
+        "/blog-media/a/gate.webp",
+        [
+          { url: "/blog-media/a/gate-640w.webp", width: 640 },
+          { url: "/blog-media/a/gate-1024w.webp", width: 1024 },
+          { url: "/blog-media/a/gate.webp", width: 1536 },
+        ],
+      ],
+    ]);
+    const { body } = prepareArticleHtml(
+      '<p><img src="/blog-media/a/gate.webp" alt="A gate" title="The gate" width="1536" height="1024"></p>\n<p><img src="/blog-media/a/gate-640w.webp" alt="A variant used as it is"></p>',
+      { imageVariants },
+    );
+    assert.equal(
+      body,
+      '<figure><img src="/blog-media/a/gate.webp" alt="A gate" width="1536" height="1024" srcset="/blog-media/a/gate-640w.webp 640w, /blog-media/a/gate-1024w.webp 1024w, /blog-media/a/gate.webp 1536w" sizes="' +
+        ARTICLE_IMAGE_SIZES +
+        '" loading="lazy" decoding="async"><figcaption>The gate</figcaption></figure>\n<p><img src="/blog-media/a/gate-640w.webp" alt="A variant used as it is" loading="lazy" decoding="async"></p>',
+    );
+    assert.equal(ARTICLE_IMAGE_SIZES, "(min-width: 768px) 42rem, calc(100vw - 2.5rem)");
+    // Without variants (most posts), nothing changes but the lazy loading.
+    assert.doesNotMatch(prepareArticleHtml('<p><img src="/blog-media/a/gate.webp" alt="A gate"></p>').body, /srcset|sizes/u);
+  });
+
+  test("a diagram wider than the column scrolls sideways in a named region, never below 70%, with a link to the SVG", () => {
+    const { body } = prepareArticleHtml(
+      `<figure class="mermaid" data-diagram="aa"><img src="/blog-media/a/narrow.svg" alt="A narrow flow" width="${DIAGRAM_ROOM_PX}" height="300"></figure>\n` +
+        '<figure class="mermaid" data-diagram="bb"><img src="/blog-media/a/wide.svg" alt="A wide flow" title="How the token flows" width="3615" height="420"></figure>\n' +
+        '<aside class="callout"><p><img src="/blog-media/a/plain.svg" alt="Not a diagram figure" width="3615" height="420"></p></aside>',
+    );
+    assert.equal(
+      body,
+      '<figure class="mermaid" data-diagram="aa"><img src="/blog-media/a/narrow.svg" alt="A narrow flow" width="638" height="300" loading="lazy" decoding="async"></figure>\n' +
+        '<figure class="mermaid" data-diagram="bb"><div class="diagram-scroll" tabindex="0" role="region" aria-label="Diagram 2">' +
+        '<img src="/blog-media/a/wide.svg" alt="A wide flow" width="3615" height="420" loading="lazy" decoding="async" style="--diagram-min-width:2531px"></div>' +
+        '<a class="diagram-full" href="/blog-media/a/wide.svg">View full size<span class="sr-only"> of diagram 2</span></a>' +
+        "<figcaption>How the token flows</figcaption></figure>\n" +
+        '<aside class="callout"><p><img src="/blog-media/a/plain.svg" alt="Not a diagram figure" width="3615" height="420" loading="lazy" decoding="async"></p></aside>',
+    );
+    // A diagram without a width is left as it is.
+    assert.doesNotMatch(prepareArticleHtml('<figure class="mermaid"><img src="/blog-media/a/d.svg" alt="x"></figure>').body, /diagram-scroll/u);
+  });
+
+  test("a diagram that would overflow a wide screen's figure by a few pixels at 70% fits it there instead", () => {
+    assert.equal(DIAGRAM_ROOM_PX, 638);
+    // 70% where that fits the figure, or where it overflows by more than 15%.
+    assert.equal(diagramMinWidth(800), 560);
+    assert.equal(diagramMinWidth(1100), 770);
+    // In between, the figure's width: 960 px at 70% would hide 34 px behind a scroll.
+    assert.equal(diagramMinWidth(960), DIAGRAM_ROOM_PX);
+    assert.equal(diagramMinWidth(1040), DIAGRAM_ROOM_PX);
+    assert.match(
+      prepareArticleHtml('<figure class="mermaid"><img src="/blog-media/a/d.svg" alt="x" width="960" height="420"></figure>').body,
+      /aria-label="Diagram 1"><img [^>]*style="--diagram-min-width:638px">/u,
+    );
+  });
+
+  test("the fixture post's diagram scrolls and its illustration has a srcset", () => {
+    const doc = documents.find((item) => item.id === "evidence-before-an-agent-goes-live")!;
+    const { post } = processDocument(doc, new Date("2026-11-28T00:00:00Z"));
+    assert.ok(post);
+    const { body } = prepareArticleHtml(post.htmlContent, { imageVariants: post.imageVariants });
+    assert.match(body, /<div class="diagram-scroll" tabindex="0" role="region" aria-label="Diagram 1"><img src="\/blog-media\/evidence-before-an-agent-goes-live\/diagram-[0-9a-f]{16}\.svg"[^>]* style="--diagram-min-width:2531px"><\/div><a class="diagram-full" href="\/blog-media\/evidence-before-an-agent-goes-live\/diagram-[0-9a-f]{16}\.svg">View full size/u);
+    // Blog Writer's body image: a 1024 px master with 480 and 768 px variants.
+    assert.match(body, /<figure><img src="\/blog-media\/evidence-before-an-agent-goes-live\/img-[0-9a-f]{16}\.webp"[^>]* srcset="[^"]*img-[0-9a-f]{16}-w480\.webp 480w, [^"]*img-[0-9a-f]{16}-w768\.webp 768w, [^"]*img-[0-9a-f]{16}\.webp 1024w" sizes="[^"]+"[^>]*><figcaption>/u);
   });
 
   test("no rendered post describes an image only as \"Diagram\" (Blog Writer's placeholder)", () => {

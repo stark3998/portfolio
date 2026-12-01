@@ -197,10 +197,18 @@ export interface ArticleSchemaInput {
   datePublished: string;
   dateModified?: string;
   author?: string;
-  /** Absolute URL of the post's Open Graph image. */
+  /**
+   * Absolute URL of the post's Open Graph image: the BlogPosting's image only for a post without a
+   * hero illustration (a title card is text).
+   */
   imageUrl?: string;
   /** The post's hero illustration, when it has a real one (not its title card). */
   hero?: ArticleImage;
+  /**
+   * Aspect-ratio crops of the hero, 16x9, 4x3 then 1x1 (blog-normalize.ts imageSets): the shapes
+   * Google's article and Discover thumbnails take. Listed only with the hero.
+   */
+  heroCrops?: ArticleImage[];
   keywords?: string[];
   wordCount?: number;
   section?: string;
@@ -238,9 +246,14 @@ export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
     text: correction.note,
     datePublished: correction.date,
   }));
-  const hero = input.hero
-    ? { "@type": "ImageObject", url: absolute(input.hero.url), width: input.hero.width, height: input.hero.height }
-    : undefined;
+  const imageObject = (image: ArticleImage) => ({
+    "@type": "ImageObject",
+    url: absolute(image.url),
+    width: image.width,
+    height: image.height,
+  });
+  const hero = input.hero ? imageObject(input.hero) : undefined;
+  const crops = hero ? (input.heroCrops ?? []).map(imageObject) : [];
   const card = input.imageUrl || `${baseUrl}/og-image.png`;
   const author =
     !input.author || input.author === PERSON_NAME ? personRef(baseUrl) : { "@type": "Person", name: input.author };
@@ -250,8 +263,10 @@ export function getArticleSchema(input: ArticleSchemaInput): JsonLdNode {
     "@id": articleId(baseUrl, slug),
     headline: input.title,
     description: input.description,
-    // The illustration first: Google prefers images without text, and the social card is text.
-    image: hero ? [hero, card] : card,
+    // The illustration's crops (16:9, 4:3, 1:1: the shapes search results show), then the whole
+    // image. Not the social card: it is text, and Google asks for no text-heavy images here
+    // (Discover); it stays the og:image. A post without an illustration has only the card.
+    image: hero ? [...crops, hero] : card,
     datePublished: new Date(input.datePublished).toISOString(),
     ...(input.dateModified ? { dateModified: new Date(input.dateModified).toISOString() } : {}),
     ...(input.keywords?.length ? { keywords: input.keywords.join(", ") } : {}),

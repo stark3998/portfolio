@@ -1,10 +1,17 @@
 /**
- * Display decisions for posts (src/lib/post-display.ts): which heroes are only title cards, which
- * posts are related, and the table wrapper.
+ * Display decisions for posts (src/lib/post-display.ts): which heroes are only title cards, their
+ * srcsets, which posts are related, and the table wrapper.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { displayHero, isTitleCard, prepareScrollers, relatedPosts, toLatestWritingPost } from "../src/lib/post-display.ts";
+import {
+  displayHero,
+  isTitleCard,
+  prepareScrollers,
+  relatedPosts,
+  srcSetOf,
+  toLatestWritingPost,
+} from "../src/lib/post-display.ts";
 
 const og = { url: "/blog-media/a-post/og-9cf75274ace89cc4.png", width: 1200, height: 630 };
 
@@ -41,6 +48,47 @@ describe("title cards", () => {
       ogImage: og,
     };
     assert.equal(toLatestWritingPost(post).heroImage, undefined);
+  });
+});
+
+describe("hero srcsets", () => {
+  // Blog Writer's hero: a 1536 px master with variants 640, 960 and 1200 px wide.
+  const hero = { url: "/blog-media/a-post/hero-af7f7505ae3b0c1d.webp", alt: "A gate", width: 1536, height: 1024 };
+  const variants = [
+    { url: "/blog-media/a-post/hero-0123456789abcdef-w640.webp", width: 640 },
+    { url: "/blog-media/a-post/hero-1123456789abcdef-w960.webp", width: 960 },
+    { url: "/blog-media/a-post/hero-2123456789abcdef-w1200.webp", width: 1200 },
+    { url: hero.url, width: 1536 },
+  ];
+
+  test("a srcset lists the renditions narrowest first, with their widths", () => {
+    assert.equal(
+      srcSetOf(variants),
+      "/blog-media/a-post/hero-0123456789abcdef-w640.webp 640w, /blog-media/a-post/hero-1123456789abcdef-w960.webp 960w, " +
+        "/blog-media/a-post/hero-2123456789abcdef-w1200.webp 1200w, /blog-media/a-post/hero-af7f7505ae3b0c1d.webp 1536w",
+    );
+    // Nothing to choose from: no srcset.
+    assert.equal(srcSetOf(undefined), undefined);
+    assert.equal(srcSetOf([{ url: hero.url, width: 1536 }]), undefined);
+  });
+
+  test("a card carries its hero's renditions; a title card has none", () => {
+    const post = {
+      id: "a-post",
+      slug: "a-post",
+      title: "A post",
+      excerpt: "E",
+      publishedAt: "2026-11-01T00:00:00Z",
+      schemaVersion: 2 as const,
+      type: "article" as const,
+      tags: [],
+      heroImage: hero,
+      ogImage: og,
+      imageVariants: new Map([[hero.url, variants]]),
+    };
+    assert.deepEqual(toLatestWritingPost(post).heroVariants, variants);
+    assert.equal(toLatestWritingPost({ ...post, heroImage: { ...og, alt: "Title card" } }).heroVariants, undefined);
+    assert.equal(toLatestWritingPost({ ...post, imageVariants: undefined }).heroVariants, undefined);
   });
 });
 
