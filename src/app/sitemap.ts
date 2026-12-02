@@ -46,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("", newest(everything)),
     page("/work"),
     page("/blog", newest(everything)),
-    page("/about", day(PROFILE_UPDATED)),
+    page("/about", new Date(PROFILE_UPDATED)),
     page("/editorial", day(EDITORIAL_UPDATED)),
     page("/ai", newest(items.filter(isAIItem))),
     page("/contact"),

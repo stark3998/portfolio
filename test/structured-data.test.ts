@@ -15,7 +15,15 @@ import {
   serializeJsonLd,
   websiteId,
 } from "../src/lib/structuredData.ts";
-import { CERTIFICATIONS, EDUCATION, SITE_URL, SOCIAL_PROFILES, isActive } from "../src/lib/profile.ts";
+import {
+  CERTIFICATIONS,
+  EDUCATION,
+  PROFILE_PAGE_CREATED,
+  PROFILE_UPDATED,
+  SITE_URL,
+  SOCIAL_PROFILES,
+  isActive,
+} from "../src/lib/profile.ts";
 
 type Node = Record<string, unknown>;
 
@@ -81,8 +89,18 @@ describe("page schemas", () => {
     assert.equal(page.url, `${SITE_URL}/about`);
     assert.equal((page.mainEntity as Node)["@id"], personId());
     assert.deepEqual(page.isPartOf, { "@id": websiteId() });
-    assert.match(String(page.dateCreated), /^\d{4}-\d{2}-\d{2}$/u);
-    assert.match(String(page.dateModified), /^\d{4}-\d{2}-\d{2}$/u);
+    // Google's ProfilePage takes DateTimes: a bare date is "Invalid datetime value" in Search Console.
+    const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
+    assert.match(String(page.dateCreated), dateTime);
+    assert.match(String(page.dateModified), dateTime);
+    assert.ok(String(page.dateCreated) <= String(page.dateModified));
+  });
+
+  test("the profile dates are recorded as date-times with a time zone, never bare dates", () => {
+    for (const value of [PROFILE_PAGE_CREATED, PROFILE_UPDATED]) {
+      assert.match(value, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/u, value);
+      assert.ok(!Number.isNaN(Date.parse(value)), value);
+    }
   });
 
   test("the home page is a WebPage about the same Person, not a profile page", () => {

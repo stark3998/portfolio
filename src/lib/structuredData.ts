@@ -152,8 +152,9 @@ export function getProfilePageSchema(input: {
     name: input.name,
     description: input.description,
     inLanguage: "en-US",
-    dateCreated: input.dateCreated ?? PROFILE_PAGE_CREATED,
-    dateModified: input.dateModified ?? PROFILE_UPDATED,
+    // Full ISO 8601 date-times: Google's ProfilePage rejects a bare date ("Invalid datetime value").
+    dateCreated: new Date(input.dateCreated ?? PROFILE_PAGE_CREATED).toISOString(),
+    dateModified: new Date(input.dateModified ?? PROFILE_UPDATED).toISOString(),
     isPartOf: { "@id": websiteId(baseUrl) },
     mainEntity: personRef(baseUrl),
     about: { "@id": personId(baseUrl) },

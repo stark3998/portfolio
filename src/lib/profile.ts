@@ -21,13 +21,17 @@ export const EMAIL = "jatinmadan39@gmail.com";
 export const RESUME_PATH = "/resume.pdf";
 /** Shown in the footer of every page and in the author box of every article. */
 export const DISCLAIMER = `Personal site. Views are my own and do not represent ${EMPLOYER} or its clients.`;
-/** The day /about was first published (YYYY-MM-DD): its ProfilePage dateCreated. */
-export const PROFILE_PAGE_CREATED = "2026-11-28";
 /**
- * The day the facts in this file last changed (YYYY-MM-DD): /about's ProfilePage dateModified and its
- * sitemap lastmod. Update it with the facts.
+ * When /about became the profile page (ISO 8601 date and time, UTC): its ProfilePage dateCreated.
+ * Google's ProfilePage takes a DateTime; Search Console flags a bare date as "Invalid datetime value".
  */
-export const PROFILE_UPDATED = "2026-11-29";
+export const PROFILE_PAGE_CREATED = "2026-11-28T16:16:37Z";
+/**
+ * When the facts in this file last changed (ISO 8601 date and time, UTC): /about's ProfilePage
+ * dateModified and its sitemap lastmod. Update it with the facts, to the time of the change
+ * (`date -u +%Y-%m-%dT%H:%M:%SZ`), never to a bare date.
+ */
+export const PROFILE_UPDATED = "2026-11-29T10:35:03Z";
 /** The writing feed (src/app/blog/rss.xml/route.ts). */
 export const RSS_PATH = "/blog/rss.xml";
 
