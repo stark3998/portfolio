@@ -81,7 +81,8 @@ export default function RootLayout({
     <html lang="en-US">
       <head>
         <link rel="alternate" type="application/rss+xml" href="/blog/rss.xml" title="Jatin Madan: writing (RSS)" />
-        <JsonLd data={getSiteGraph(SITE_URL, `${SITE_URL}${OG_IMAGE.url}`)} />
+        {/* No Person.image until the site has a photo of the person: the social card is not one. */}
+        <JsonLd data={getSiteGraph(SITE_URL)} />
       </head>
       <body>
         <a href="#main" className="skip-link">

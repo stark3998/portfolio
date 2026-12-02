@@ -69,7 +69,11 @@ const PERSON_DESCRIPTION =
   `${JOB_TITLES.join(" and ")} at ${EMPLOYER}, working on enterprise AI security and governance, ` +
   "Microsoft Entra identity modernization, cloud security architecture, and agentic systems.";
 
-export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `${SITE_URL}/og-image.png`): JsonLdNode {
+/**
+ * The site's Person. `imageUrl` must be a photo of the person: without one the Person has no image,
+ * because the social card (a text graphic) would stand in for a face in profile and author features.
+ */
+export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl?: string): JsonLdNode {
   return {
     "@type": "Person",
     "@id": personId(baseUrl),
@@ -77,7 +81,7 @@ export function getPersonSchema(baseUrl: string = SITE_URL, imageUrl: string = `
     givenName: "Jatin",
     familyName: "Madan",
     url: personUrl(baseUrl),
-    image: imageUrl,
+    ...(imageUrl ? { image: imageUrl } : {}),
     description: PERSON_DESCRIPTION,
     jobTitle: [...JOB_TITLES],
     worksFor: { "@type": "Organization", name: EMPLOYER },

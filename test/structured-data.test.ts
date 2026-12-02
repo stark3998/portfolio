@@ -30,6 +30,16 @@ describe("site graph", () => {
     assert.deepEqual(website.publisher, { "@id": personId() });
   });
 
+  test("the Person has no image until a real photo is passed: never the social card", () => {
+    assert.equal(person.image, undefined);
+    assert.equal(JSON.stringify(graph).includes("og-image"), false);
+    const photo = `${SITE_URL}/photo.jpg`;
+    const withPhoto = (getSiteGraph(SITE_URL, photo) as { "@graph": Node[] })["@graph"].find(
+      (node) => node["@type"] === "Person"
+    ) as Node;
+    assert.equal(withPhoto.image, photo);
+  });
+
   test("the Person carries the profile facts", () => {
     assert.equal(person.name, "Jatin Madan");
     assert.deepEqual(person.jobTitle, ["Engineering Manager 2", "Enterprise AI Program Architect"]);
