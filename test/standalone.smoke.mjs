@@ -123,6 +123,19 @@ describe("standalone server (fixtures)", () => {
     assert.equal((await get(stylesheet)).response.status, 200);
   });
 
+  // Bing Webmaster Tools reports an empty alt as "Alt attribute for images is missing": every image
+  // carries a description, and the ones a screen reader should skip say so with aria-hidden instead.
+  test("every image on every page has non-empty alt text", async () => {
+    for (const pathname of ["/", "/work", "/about", "/blog", "/topics/agents", "/ignite-2026", "/contact", "/editorial", `/blog/${POST}`]) {
+      const { text } = await get(pathname);
+      const images = text.match(/<img\b[^>]*>/gu) ?? [];
+      for (const tag of images) {
+        const alt = tag.match(/\balt="([^"]*)"/u)?.[1];
+        assert.ok(alt && alt.trim(), `${pathname}: ${tag.slice(0, 160)}`);
+      }
+    }
+  });
+
   test("the résumé is served as a PDF and linked from the header, the menu, /about and /contact", async () => {
     const pdf = await fetch(`${base}/resume.pdf`);
     assert.equal(pdf.status, 200);

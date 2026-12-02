@@ -13,7 +13,10 @@ function Shot({ item }: { item: WorkItem }) {
       sizes={SIZES[kind]}
       width={WORK_SHOTS[kind].width}
       height={WORK_SHOTS[kind].height}
-      alt=""
+      // The collage is hidden from assistive technology (aria-hidden below), so this alt is for search
+      // engines and image search only: the same description the shot has on /work (Bing reports an
+      // empty alt as missing).
+      alt={item.shot.alt}
       loading="lazy"
       decoding="async"
     />

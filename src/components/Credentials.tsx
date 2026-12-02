@@ -90,9 +90,12 @@ function CertificationRow({ cert }: { cert: Certification }) {
         data-track="certification"
         data-track-label={cert.title}
       >
+        {/* The link's text names the certification, so screen readers skip the badge (aria-hidden); the
+            alt still describes it for search engines and image search (Bing reports an empty alt as missing). */}
         <img
           src={cert.image}
-          alt=""
+          alt={`${cert.title} certification badge`}
+          aria-hidden="true"
           width={52}
           height={52}
           loading="lazy"
