@@ -61,9 +61,12 @@ function openGraphImage(post: BlogPost) {
 }
 
 /**
- * The article HTML without its footnotes (with row headers, lazy images with their srcsets and wide
- * diagrams that scroll, src/lib/article-html.ts) and the footnotes as references. Parsed once per
- * loaded version of a post: the blog cache keeps a post's object until the document changes.
+ * The article HTML without its footnotes (with row headers, lazy images with their srcsets, wide
+ * diagrams, tables and code blocks in named regions that scroll, checklist boxes, and citation
+ * markers numbered like the references: src/lib/article-html.ts) and the footnotes as references.
+ * Parsed once per loaded version of a post: the blog cache keeps a post's object until the document
+ * changes. If that pass fails, the sanitized HTML is shown with its tables and code in numbered
+ * regions (prepareScrollers).
  */
 const articleParts = new WeakMap<BlogPost, ArticleParts>();
 function partsOf(post: BlogPost): ArticleParts {
@@ -73,7 +76,7 @@ function partsOf(post: BlogPost): ArticleParts {
       parts = prepareArticleHtml(post.htmlContent, { imageVariants: post.imageVariants });
     } catch (error) {
       console.error(`[blog] references of ${post.slug}: ${error instanceof Error ? error.message : String(error)}`);
-      parts = { body: post.htmlContent, references: [] };
+      parts = { body: prepareScrollers(post.htmlContent), references: [] };
     }
     articleParts.set(post, parts);
   }
@@ -301,7 +304,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               ) : null}
 
               {/* Sanitized when loaded, with the shared sanitizer profile (src/lib/sanitize.ts). */}
-              <div className="blog-content" dangerouslySetInnerHTML={{ __html: prepareScrollers(body) }} />
+              <div className="blog-content" dangerouslySetInnerHTML={{ __html: body }} />
 
               <ReferencesList references={references} id={cited.id} title={cited.title} />
 

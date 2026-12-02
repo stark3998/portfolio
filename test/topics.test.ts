@@ -1,6 +1,6 @@
 /**
- * Topic hubs and the Ignite 2026 hub (src/lib/topics.ts): which posts each one lists, and how a hub
- * introduces itself.
+ * Topic hubs and the Ignite 2026 hub (src/lib/topics.ts): which posts each one lists, how a hub
+ * introduces itself, and which hub a retired post's address points to.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -13,6 +13,7 @@ import {
   normalizeTag,
   postsInTopic,
   primaryTopic,
+  topicOfSlug,
 } from "../src/lib/topics.ts";
 
 describe("topic hubs", () => {
@@ -62,6 +63,29 @@ describe("topic hubs", () => {
     assert.equal(primaryTopic({ pillar: "governance" })?.name, "Governance");
     assert.equal(primaryTopic({ pillar: "platform" }), undefined);
     assert.equal(primaryTopic({}), undefined);
+  });
+});
+
+describe("the hub closest to a retired post's address", () => {
+  test("the topic whose id and tags cover the most words of the slug", () => {
+    assert.equal(topicOfSlug("entra-conditional-access-for-agents")?.id, "identity");
+    assert.equal(topicOfSlug("azure-policy-guardrails-for-landing-zones")?.id, "governance");
+    assert.equal(topicOfSlug("securing-mcp-servers-on-foundry")?.id, "agents");
+    assert.equal(topicOfSlug("copilot-studio-agent-flows")?.id, "agents");
+    assert.equal(topicOfSlug("identity-governance-lifecycle-workflows")?.id, "identity");
+  });
+
+  test("a tag of several words matches only where they stand together; plurals count", () => {
+    // "conditional" and "access" apart are not the conditional-access tag.
+    assert.equal(topicOfSlug("conditional-launch-access-review"), undefined);
+    assert.equal(topicOfSlug("hosted-agent-runbooks")?.id, "agents");
+    assert.equal(topicOfSlug("why-agents-fail")?.id, "agents");
+  });
+
+  test("a slug with no word of any hub points nowhere", () => {
+    assert.equal(topicOfSlug("withdrawn-post"), undefined);
+    assert.equal(topicOfSlug("microsoft-purview-dlp-tips"), undefined);
+    assert.equal(topicOfSlug(""), undefined);
   });
 });
 

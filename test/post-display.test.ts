@@ -150,3 +150,13 @@ test("tables and code blocks become keyboard-scrollable, named regions", () => {
       '<pre tabindex="0" role="region" aria-label="Code sample 2"><code>y</code></pre>',
   );
 });
+
+test("what is in a region already stays as it is: article-html.ts's regions, and a second pass", () => {
+  const named =
+    '<h2 id="r">Results &gt; Q4</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Table: Results > Q4"><table><caption class="sr-only">Table: Results > Q4</caption><tr><td>1</td></tr></table></div>' +
+    '<pre tabindex="0" role="region" aria-label="Code sample 1" class="highlight"><code>x</code></pre>';
+  assert.equal(prepareScrollers(named), named);
+  const once = prepareScrollers('<table><tr><td>1</td></tr></table><pre class="highlight"><code>x</code></pre>');
+  assert.equal(prepareScrollers(once), once);
+  assert.equal((once.match(/<div class="table-scroll"/gu) ?? []).length, 1);
+});

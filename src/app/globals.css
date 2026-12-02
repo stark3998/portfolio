@@ -1369,6 +1369,44 @@
   padding-left: 0.25em;
 }
 
+/* A checklist item's box. article-html.ts puts it in place of Blog Writer's read-only checkbox,
+ * hidden from assistive technology (a ticked item says "Checked" in visually hidden text). Drawn in
+ * the palette's tokens, and with borders, which forced colours keep: there the box and its tick
+ * take the system's text colour. */
+.blog-content .task-box {
+  display: inline-block;
+  position: relative;
+  box-sizing: border-box;
+  width: 0.875em;
+  height: 0.875em;
+  margin-right: 0.3em;
+  border: 1.5px solid var(--ink-muted);
+  border-radius: 0.2em;
+  vertical-align: -0.125em;
+}
+
+.blog-content .task-box-checked {
+  border-color: var(--seal);
+  background-color: var(--seal);
+  /* Print the fill and the tick: browsers drop background colours when printing by default. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* The tick: the right and bottom borders of a narrow box, turned 45 degrees. */
+.blog-content .task-box-checked::after {
+  content: "";
+  position: absolute;
+  top: 0.07em;
+  left: 0.24em;
+  width: 0.2em;
+  height: 0.42em;
+  border: solid var(--on-seal);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* The checkbox itself shows only if that pass ever fails. */
 .blog-content li.task-list-item input {
   margin-right: 0.5em;
   vertical-align: middle;
@@ -1472,8 +1510,11 @@
   font-size: inherit;
 }
 
-/* Tables scroll inside their own wrapper (added by the page), keeping table semantics. */
+/* Tables scroll inside their own wrapper (article-html.ts), keeping table semantics. The wrapper is
+ * the containing block of the table's visually hidden caption, so the caption is clipped with the
+ * table instead of widening the page. */
 .blog-content .table-scroll {
+  position: relative;
   margin: 1.6em 0;
   overflow-x: auto;
 }

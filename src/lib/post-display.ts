@@ -133,18 +133,24 @@ export function relatedPosts<T extends Pick<BlogPostMeta, "slug" | "tags" | "pil
 
 /**
  * Makes the parts of sanitized article HTML that scroll sideways on small screens reachable and
- * named for keyboard and screen-reader users:
+ * named for keyboard and screen-reader users, when src/lib/article-html.ts could not prepare it
+ * (that pass names each table's region after the heading above it, on the parsed tree):
  *
  * - each <table> goes in a scroll container (display: block on the table would give up table
  *   semantics), focusable, a region named "Table <n>";
  * - each <pre> code block becomes focusable, a region named "Code sample <n>". Chrome and Firefox
  *   make scrollable areas focusable on their own; Safari does not.
+ *
+ * What is in a region already keeps it (an article's tables are all in one, or none is), so
+ * preparing twice, or after article-html.ts, changes nothing.
  */
 export function prepareScrollers(html: string): string {
   let table = 0;
   let code = 0;
-  return html
-    .replace(/<table\b/giu, () => `<div class="table-scroll" tabindex="0" role="region" aria-label="Table ${++table}"><table`)
-    .replace(/<\/table>/giu, "</table></div>")
-    .replace(/<pre\b/giu, () => `<pre tabindex="0" role="region" aria-label="Code sample ${++code}"`);
+  const tables = /<div class="table-scroll"/u.test(html)
+    ? html
+    : html
+        .replace(/<table\b/giu, () => `<div class="table-scroll" tabindex="0" role="region" aria-label="Table ${++table}"><table`)
+        .replace(/<\/table>/giu, "</table></div>");
+  return tables.replace(/<pre\b(?![^>]*\srole=)/giu, () => `<pre tabindex="0" role="region" aria-label="Code sample ${++code}"`);
 }

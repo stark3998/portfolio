@@ -1,9 +1,10 @@
 /**
  * Smoke test of the built standalone server (`npm run build`, then `npm run test:smoke`): starts
  * start.mjs on a free port with BLOG_SOURCE=fixtures and checks what Blog Writer and visitors rely
- * on: the pages (hubs, work, about), real 404s and the 410 of a post taken down, the bw-updated-at
- * marker, the article's references, its images' srcsets, wide diagrams and hero crops, /blog-media
- * with its headers, the IndexNow key file and the internal /_bw routes. No Azure access.
+ * on: the pages (hubs, work, about), real 404s and the 410 of a post taken down (with its ways on),
+ * the bw-updated-at marker, the article's references, its checklist, citation markers and named
+ * tables, its images' srcsets, wide diagrams and hero crops, /blog-media with its headers, the
+ * IndexNow key file and the internal /_bw routes. No Azure access.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -275,6 +276,46 @@ describe("standalone server (fixtures)", () => {
     assert.match(text, /href="mailto:[^"?]+\?subject=Correction%3A%20Least-privilege/u);
   });
 
+  test("an article's checklist, citation markers and tables are named for assistive technology", async () => {
+    const text = (await get(`/blog/${POST}`)).text;
+    const body = text.match(/<div class="blog-content">([\s\S]*?)<\/div><section id="references"/u)?.[1] ?? "";
+    assert.ok(body.length > 0, "no article body");
+    // The checklist: no checkbox without a name, a box drawn in CSS; a ticked item says so.
+    assert.doesNotMatch(body, /<input/u);
+    assert.match(body, /<ul class="contains-task-list" role="list">/u);
+    assert.equal((body.match(/<span class="task-box task-box-checked" aria-hidden="true"><\/span><span class="sr-only">Checked: <\/span>/gu) ?? []).length, 2);
+    assert.equal((body.match(/<span class="task-box" aria-hidden="true"><\/span> /gu) ?? []).length, 4);
+    // Every marker shows its source's number, as the References list numbers it, never [2:1].
+    const markers = [...body.matchAll(/<sup class="footnote-ref"><a ([^>]*)>([^<]*)<\/a><\/sup>/gu)].map(([, attributes, label]) => ({
+      href: /href="#fn(\d+)"/u.exec(attributes)?.[1],
+      id: /id="([^"]+)"/u.exec(attributes)?.[1],
+      name: /aria-label="Reference (\d+)"/u.exec(attributes)?.[1],
+      label,
+    }));
+    assert.equal(markers.length, 8);
+    for (const marker of markers) assert.ok(marker.href && marker.label === `[${marker.href}]` && marker.name === marker.href, JSON.stringify(marker));
+    assert.ok(markers.some((marker) => marker.id === "fnref2:1" && marker.label === "[2]"));
+    assert.doesNotMatch(body, /\[\d+:\d+\]/u);
+    // ...and each of reference 2's back-links (a, b) returns to its own marker.
+    const reference = text.match(/<li id="fn2"[\s\S]*?<\/li>/u)?.[0] ?? "";
+    assert.deepEqual(
+      [...reference.matchAll(/<a href="#(fnref[^"]+)"[^>]*>([a-z])</gu)].map(([, href, letter]) => `${letter} ${href}`),
+      ["a fnref2", "b fnref2:1"]
+    );
+    // The table's region and its visually hidden caption are named after the heading above it.
+    assert.match(body, /<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Threat model"><table><caption class="sr-only">Table: Threat model<\/caption>/u);
+    assert.doesNotMatch(body, /aria-label="Table \d+"/u);
+
+    const dialect = (await get("/blog/code-blocks-callouts-and-tables")).text;
+    assert.deepEqual(
+      [...dialect.matchAll(/<div class="table-scroll" tabindex="0" role="region" aria-label="([^"]+)"><table><caption class="sr-only">([^<]+)</gu)].map(
+        ([, region, caption]) => (region === caption ? region : `${region} / ${caption}`)
+      ),
+      ["Table: Callouts", "Table 1: Tables", "Table 2: Tables", "Table 3: Tables", "Table 4: Tables"]
+    );
+    assert.match(dialect, /<pre tabindex="0" role="region" aria-label="Code sample 1" class="highlight">/u);
+  });
+
   test("the editorial standards say how articles are made, cited, corrected and credited", async () => {
     const { text } = await get("/editorial");
     for (const heading of ["How an article is made", "Sources are cited", "Corrections are dated", "Community work is credited"]) {
@@ -381,7 +422,7 @@ describe("standalone server (fixtures)", () => {
     }
   });
 
-  test("a post taken down (its document a tombstone) answers 410 Gone, noindex, with a page that links /blog", async () => {
+  test("a post taken down (its document a tombstone) answers 410 Gone, noindex, with a page that leads on", async () => {
     const { response, text } = await get("/blog/withdrawn-post");
     assert.equal(response.status, 410);
     assert.match(response.headers.get("content-type") ?? "", /^text\/html/u);
@@ -390,7 +431,19 @@ describe("standalone server (fixtures)", () => {
     assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'self'/u);
     assert.match(text, /<meta name="robots" content="noindex">/u);
     assert.equal((text.match(/<h1[\s>]/gu) ?? []).length, 1);
+    assert.match(text, /<h1>This article was retired<\/h1>/u);
     assert.match(text, /<a [^>]*href="\/blog"/u);
+    // No dead end: the site's sections, the newest posts from the blog cache, the hubs and Ignite 2026.
+    const links = (id) =>
+      [...(text.match(new RegExp(`<section aria-labelledby="${id}">([\\s\\S]*?)</section>`, "u"))?.[1] ?? "").matchAll(/<a href="([^"]+)">/gu)].map(
+        (match) => match[1]
+      );
+    assert.deepEqual(links("latest-title"), ["/blog/code-blocks-callouts-and-tables", `/blog/${POST}`, `/blog/${IMAGES_POST}`]);
+    assert.deepEqual(links("topics-title"), ["/topics/agents", "/topics/identity", "/topics/governance", "/ignite-2026"]);
+    for (const href of ["/work", "/about", "/contact"]) assert.ok(text.includes(`<li><a href="${href}">`), href);
+    for (const href of [...links("latest-title"), ...links("topics-title")]) {
+      assert.equal((await get(href)).response.status, 200, href);
+    }
     const head = await get("/blog/withdrawn-post", { method: "HEAD" });
     assert.equal(head.response.status, 410);
     assert.equal(head.text, "");

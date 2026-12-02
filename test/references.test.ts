@@ -3,16 +3,18 @@
  * footnotes out of the sanitized HTML and renders them as a References list. The body must stay exactly as sanitized,
  * the ids the citation markers point at must survive, and anything unexpected leaves the HTML alone. An article with
  * a "References" heading of its own gets its footnotes as "Sources cited": one References section, no id twice.
- * The same pass gives images their srcsets and lets wide diagrams scroll.
+ * The same pass gives images their srcsets, lets wide diagrams and tables scroll in named regions,
+ * swaps a checklist's checkboxes for boxes, and numbers every citation marker like its reference.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ARTICLE_IMAGE_SIZES, DIAGRAM_ROOM_PX, diagramMinWidth, prepareArticleHtml } from "../src/lib/article-html.ts";
+import { ARTICLE_IMAGE_SIZES, CHECKED_TEXT, DIAGRAM_ROOM_PX, diagramMinWidth, prepareArticleHtml } from "../src/lib/article-html.ts";
 import { GENERIC_DIAGRAM_ALT, processDocument } from "../src/lib/blog-normalize.ts";
 import type { TocEntry } from "../src/lib/blog-types.ts";
+import { prepareScrollers } from "../src/lib/post-display.ts";
 import { referencesSection, splitReferences } from "../src/lib/references.ts";
 import { sanitizeArticleHtml } from "../src/lib/sanitize.ts";
 
@@ -142,9 +144,9 @@ describe("prepareArticleHtml", () => {
     assert.match(body, /<img src="\/blog-media\/a\/b.webp" alt="kept" loading="lazy" decoding="async">/u);
   });
 
-  test("leaves tables with a labelled corner cell alone", () => {
+  test("leaves tables with a labelled corner cell as they are, in their region", () => {
     const html = "<table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table>";
-    assert.equal(prepareArticleHtml(html).body, html);
+    assert.equal(prepareArticleHtml(html).body, `<div class="table-scroll" tabindex="0" role="region" aria-label="Table 1">${html}</div>`);
   });
 
   test("body images load lazily; the references come out as with splitReferences", () => {
@@ -265,6 +267,124 @@ describe("prepareArticleHtml", () => {
   });
 });
 
+describe("checklists, citation markers and tables for assistive technology", () => {
+  test("a checklist's read-only checkboxes become boxes hidden from screen readers; a ticked one says so", () => {
+    // As Blog Writer renders a task list, nested and loose items included, then sanitized.
+    const html = sanitizeArticleHtml(
+      '<ul class="contains-task-list">\n<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Threat model reviewed</li>\n' +
+        '<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Break-glass accounts tested\n<ul class="contains-task-list">\n' +
+        '<li class="task-list-item"><p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> In a paragraph</p></li>\n</ul>\n</li>\n</ul>',
+    );
+    assert.match(html, /<input class="task-list-item-checkbox" checked disabled type="checkbox">/u);
+    assert.equal(
+      prepareArticleHtml(html).body,
+      '<ul class="contains-task-list" role="list">\n' +
+        '<li class="task-list-item"><span class="task-box task-box-checked" aria-hidden="true"></span><span class="sr-only">Checked: </span> Threat model reviewed</li>\n' +
+        '<li class="task-list-item"><span class="task-box" aria-hidden="true"></span> Break-glass accounts tested\n<ul class="contains-task-list" role="list">\n' +
+        '<li class="task-list-item"><p><span class="task-box" aria-hidden="true"></span> In a paragraph</p></li>\n</ul>\n</li>\n</ul>',
+    );
+    assert.equal(CHECKED_TEXT, "Checked: ");
+  });
+
+  test("every citation marker shows its source's number, [2] not [2:1], named Reference 2; ids and back-links stay", () => {
+    const { body, references } = prepareArticleHtml(FOOTNOTES);
+    assert.equal(
+      body,
+      '<p>Text<sup class="footnote-ref"><a href="#fn1" id="fnref1" aria-label="Reference 1">[1]</a></sup> and more' +
+        '<sup class="footnote-ref"><a href="#fn2" id="fnref2" aria-label="Reference 2">[2]</a></sup>' +
+        '<sup class="footnote-ref"><a href="#fn2" id="fnref2:1" aria-label="Reference 2">[2]</a></sup>.</p>',
+    );
+    // Reference 2's back-links (a, b) each still find their own marker.
+    assert.deepEqual(references[1].backrefs, ["fnref2", "fnref2:1"]);
+    const ids = [...body.matchAll(/\sid="([^"]+)"/gu)].map((match) => match[1]);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const backref of references.flatMap((reference) => reference.backrefs)) assert.ok(ids.includes(backref), backref);
+    // A marker that does not point at a footnote keeps its label.
+    const odd = '<p>x<sup class="footnote-ref"><a href="#elsewhere" id="fnref9">[9:1]</a></sup></p>';
+    assert.equal(prepareArticleHtml(odd).body, odd);
+  });
+
+  test("a table's region and caption are named after the heading above it, numbered when one name serves several", () => {
+    const table = (header: string) => `<table><thead><tr><th>${header}</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>`;
+    const { body } = prepareArticleHtml(
+      `${table("Before any heading")}\n<h2 id="threat-model">Threat <code>model</code></h2>\n<p>Intro.</p>\n${table("A")}\n` +
+        `<h2 id="results">Results</h2>\n${table("B")}\n<aside class="callout"><p>In a callout:</p>\n${table("C")}</aside>\n` +
+        `<h3 id="threat-model-2">Threat model</h3>\n${table("D")}`,
+    );
+    const named = [...body.matchAll(/<div class="table-scroll" tabindex="0" role="region" aria-label="([^"]+)"><table>(?:<caption class="sr-only">([^<]+)<\/caption>)?<thead><tr><th>([^<]+)</gu)];
+    assert.deepEqual(
+      named.map(([, region, caption, header]) => [header, region, caption]),
+      [
+        // Above the first heading: its place among the tables, and no caption (a number names nothing).
+        ["Before any heading", "Table 1", undefined],
+        // Two headings say "Threat model": their tables are numbered, so no two regions share a name.
+        ["A", "Table 1: Threat model", "Table 1: Threat model"],
+        ["B", "Table 1: Results", "Table 1: Results"],
+        ["C", "Table 2: Results", "Table 2: Results"],
+        ["D", "Table 2: Threat model", "Table 2: Threat model"],
+      ],
+    );
+    // A heading of its own: no number.
+    assert.match(prepareArticleHtml(`<h2 id="x">Pricing</h2>\n${table("P")}`).body, /aria-label="Table: Pricing"><table><caption class="sr-only">Table: Pricing<\/caption>/u);
+  });
+
+  test("a heading's name is a label like any other, a > or a quote in it too, and a second pass leaves it", () => {
+    const once = prepareArticleHtml(
+      '<h2 id="settings">Settings &gt; Security &amp; "keys"</h2>\n<table><thead><tr><th>Key</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>',
+    ).body;
+    assert.match(
+      once,
+      /<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Settings > Security &amp; &quot;keys&quot;"><table><caption class="sr-only">Table: Settings > Security &amp; "keys"<\/caption>/u,
+    );
+    assert.equal(prepareArticleHtml(once).body, once);
+    assert.equal(prepareScrollers(once), once);
+  });
+
+  test("code blocks are focusable regions, numbered in order", () => {
+    const { body } = prepareArticleHtml(
+      '<pre class="highlight"><code>x</code></pre>\n<aside class="callout callout-tip"><pre class="highlight"><code class="language-bash">y</code></pre></aside>',
+    );
+    assert.equal(
+      body,
+      '<pre tabindex="0" role="region" aria-label="Code sample 1" class="highlight"><code>x</code></pre>\n' +
+        '<aside class="callout callout-tip"><pre tabindex="0" role="region" aria-label="Code sample 2" class="highlight"><code class="language-bash">y</code></pre></aside>',
+    );
+  });
+
+  test("the fixture post: no checkbox left, two ticked boxes, every marker numbered like its reference, a named table", () => {
+    const doc = documents.find((item) => item.id === "least-privilege-tool-calls-for-ai-agents")!;
+    const { post } = processDocument(doc, new Date("2026-11-28T00:00:00Z"));
+    assert.ok(post);
+    const { body, references } = prepareArticleHtml(post.htmlContent);
+    assert.doesNotMatch(body, /<input/u);
+    assert.equal((body.match(/<span class="task-box task-box-checked" aria-hidden="true"><\/span><span class="sr-only">Checked: <\/span>/gu) ?? []).length, 2);
+    assert.equal((body.match(/<span class="task-box" aria-hidden="true"><\/span> /gu) ?? []).length, 4);
+    const markers = [...body.matchAll(/<sup class="footnote-ref"><a href="#fn(\d+)" id="(fnref[\d:]+)"[^>]* aria-label="Reference (\d+)">\[(\d+)\]<\/a><\/sup>/gu)];
+    assert.equal(markers.length, (post.htmlContent.match(/class="footnote-ref"/gu) ?? []).length);
+    assert.ok(markers.some(([, , id]) => id === "fnref2:1"));
+    for (const [, target, id, name, label] of markers) {
+      assert.ok(target === name && name === label, id);
+      assert.ok(references.find((reference) => reference.number === Number(label))?.backrefs.includes(id), id);
+    }
+    assert.match(body, /<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Threat model"><table><caption class="sr-only">Table: Threat model<\/caption>/u);
+  });
+
+  test("preparing prepared HTML changes nothing; the fallback scrollers leave it alone too", () => {
+    const now = new Date("2026-11-28T00:00:00Z");
+    for (const doc of documents) {
+      const { post } = processDocument(doc, now);
+      if (!post) continue;
+      const options = { imageVariants: post.imageVariants };
+      const once = prepareArticleHtml(post.htmlContent, options).body;
+      assert.equal(prepareArticleHtml(once, options).body, once, doc.id);
+      assert.equal(prepareScrollers(once), once, doc.id);
+      // Every table and code block is in a region, once.
+      assert.equal((once.match(/<div class="table-scroll"/gu) ?? []).length, (post.htmlContent.match(/<table\b/gu) ?? []).length, doc.id);
+      assert.equal((once.match(/<pre tabindex="0" role="region" aria-label="Code sample \d+"/gu) ?? []).length, (post.htmlContent.match(/<pre\b/gu) ?? []).length, doc.id);
+    }
+  });
+});
+
 describe("referencesSection", () => {
   const toc = (...ids: string[]): TocEntry[] => ids.map((id) => ({ id, text: id, level: 2 }));
 
@@ -322,4 +442,13 @@ describe("referencesSection", () => {
     assert.equal(new Set(tocIds).size, tocIds.length);
     assert.equal(tocIds.filter((id) => id === "references").length, 1);
   });
+});
+
+test("a table is named after its heading's words, without the heading's citation markers", () => {
+  const html = prepareArticleHtml(
+    '<h2 id="results">Results<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup></h2>' +
+      "<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>",
+  ).body;
+  assert.match(html, /aria-label="Table: Results"/u);
+  assert.doesNotMatch(html, /Table: Results\[1\]/u);
 });

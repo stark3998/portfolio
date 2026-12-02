@@ -1,7 +1,8 @@
 /**
  * Topic hubs (/topics/<id>) and the Microsoft Ignite 2026 hub (/ignite-2026): which posts belong
- * where, decided from the blog data alone (the post's pillar and tags, src/lib/blog.ts). Pure
- * functions, unit tested in test/topics.test.ts.
+ * where, decided from the blog data alone (the post's pillar and tags, src/lib/blog.ts), and which
+ * hub a retired post's address is closest to (topicOfSlug). Pure functions, unit tested in
+ * test/topics.test.ts.
  */
 import type { BlogPostMeta } from "./blog-types.ts";
 import type { WorkId } from "./work.ts";
@@ -135,6 +136,40 @@ export function postsInTopic<T extends TopicPost>(posts: readonly T[], id: Topic
 /** The topic a post is filed under: its pillar when that has a hub. */
 export function primaryTopic(post: Pick<BlogPostMeta, "pillar">): Topic | undefined {
   return post.pillar && isTopicId(post.pillar) ? topic(post.pillar) : undefined;
+}
+
+/** "agents" and "agent" are the same word; "access" and short words keep their s. */
+function singular(word: string): string {
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+
+/**
+ * The hub closest to a retired post, from its address alone (a tombstone keeps no title or tags):
+ * the topic whose id and tags cover the most words of the slug, a tag of several words only where
+ * they stand together. "entra-conditional-access-for-agents" is identity ("entra",
+ * "conditional-access") more than AI agents ("agents"). Undefined when no word matches; a tie goes
+ * to the topic listed first.
+ */
+export function topicOfSlug(slug: string): Topic | undefined {
+  const words = slug.toLowerCase().split(/[^a-z0-9]+/u).filter(Boolean).map(singular);
+  let closest: Topic | undefined;
+  let most = 0;
+  for (const candidate of TOPICS) {
+    const covered = new Set<number>();
+    for (const term of [candidate.id, ...candidate.tags]) {
+      const parts = term.split("-").map(singular);
+      for (let start = 0; start + parts.length <= words.length; start += 1) {
+        if (parts.every((part, offset) => words[start + offset] === part)) {
+          parts.forEach((_, offset) => covered.add(start + offset));
+        }
+      }
+    }
+    if (covered.size > most) {
+      closest = candidate;
+      most = covered.size;
+    }
+  }
+  return closest;
 }
 
 /* ------------------------------------------------------------------ */

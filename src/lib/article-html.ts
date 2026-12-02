@@ -15,11 +15,21 @@
  *   its assets) gets their srcset and the column's sizes, so a phone loads a phone-sized file;
  * - a diagram wider than the column scrolls sideways in a focusable region, at a readable scale,
  *   with a "View full size" link to the SVG;
- * - images in the body load lazily (they all sit below the hero).
+ * - images in the body load lazily (they all sit below the hero);
+ * - a checklist's read-only checkboxes become boxes drawn in CSS, hidden from assistive technology
+ *   (a ticked one says "Checked" in visually hidden text);
+ * - each citation marker shows its source's number, [2], never markdown-it's [2:1], and is named
+ *   "Reference 2";
+ * - each table scrolls sideways in a focusable region named after the heading above it, which is
+ *   also its visually hidden caption, and each code block is a focusable region, "Code sample <n>".
  *
  * Everything else is serialized exactly as sanitized. Only elements the sanitizer let through are
  * touched, and only with attributes and wrappers set here (the sanitizer profile is unchanged).
- * Unit tested in test/references.test.ts.
+ * Everything is done on the parsed tree, never with regular expressions over the HTML, which text in
+ * an attribute (an alt text, a heading's name in a region's label) could mislead; post-display.ts's
+ * prepareScrollers stands in for the regions only when this pass fails. Each step leaves what it
+ * already prepared as it is, so preparing twice changes nothing. Unit tested in
+ * test/references.test.ts.
  */
 import type { Element, ElementContent, Root, RootContent } from "hast";
 import type { ImageVariant } from "./blog-types.ts";
@@ -201,9 +211,9 @@ function hasClass(element: Element, name: string): boolean {
  * A diagram (Blog Writer's <figure class="mermaid">) whose image is wider than the column's room
  * for it: shrunk to fit, a wide flowchart's labels become unreadable on a phone. The image goes in
  * a focusable region named "Diagram <n>" (its place among the post's diagrams) that scrolls
- * sideways, like a table (post-display.ts, prepareScrollers), and is never drawn narrower than
- * diagramMinWidth (--diagram-min-width, globals.css). A "View full size" link to the SVG follows
- * the region; a caption stays the figure's last child.
+ * sideways, like a table (scrollTables), and is never drawn narrower than diagramMinWidth
+ * (--diagram-min-width, globals.css). A "View full size" link to the SVG follows the region; a
+ * caption stays the figure's last child.
  */
 export function scrollWideDiagrams(tree: Root): number {
   let diagrams = 0;
@@ -253,16 +263,177 @@ export function lazyImages(tree: Root): number {
   return images.length;
 }
 
+/** Text for screen readers only (the sr-only utility). */
+function visuallyHidden(value: string): Element {
+  return { type: "element", tagName: "span", properties: { className: ["sr-only"] }, children: [{ type: "text", value }] };
+}
+
+/** What a ticked checklist item says before its text, to a screen reader. */
+export const CHECKED_TEXT = "Checked: ";
+
+/**
+ * Checklists. Blog Writer renders a Markdown task list item ("- [x] Done") with a disabled
+ * checkbox: a form control nobody can operate, without a name (WCAG 1.3.1 and 4.1.2), announced as
+ * an unavailable checkbox before every item. Each becomes a box drawn in CSS (.task-box,
+ * globals.css) and hidden from assistive technology; a ticked one is .task-box-checked, followed by
+ * CHECKED_TEXT as visually hidden text, so its state still reads. The items stay a list:
+ * role="list" keeps them one in Safari, which drops the role of a list drawn without bullets.
+ */
+export function taskListBoxes(tree: Root): number {
+  let changed = 0;
+  const visit = (parent: Root | Element) => {
+    for (let index = 0; index < parent.children.length; index += 1) {
+      const child = parent.children[index];
+      if (child.type !== "element") continue;
+      if (child.tagName === "input" && child.properties.type === "checkbox") {
+        const checked = Boolean(child.properties.checked);
+        const box: Element = {
+          type: "element",
+          tagName: "span",
+          properties: { className: checked ? ["task-box", "task-box-checked"] : ["task-box"], ariaHidden: "true" },
+          children: [],
+        };
+        const replacement = checked ? [box, visuallyHidden(CHECKED_TEXT)] : [box];
+        parent.children.splice(index, 1, ...replacement);
+        index += replacement.length - 1;
+        changed += 1;
+        continue;
+      }
+      if (child.tagName === "ul" && hasClass(child, "contains-task-list") && child.properties.role !== "list") {
+        child.properties = { ...child.properties, role: "list" };
+        changed += 1;
+      }
+      visit(child);
+    }
+  };
+  visit(tree);
+  return changed;
+}
+
+/**
+ * Citation markers. markdown-it's footnote plugin captions the second citation of footnote 2
+ * "[2:1]", a label the References list (sources numbered 1 to n, each with a back-link per
+ * citation: a, b, c) never shows. Every marker shows its source's number, [2], and is named
+ * "Reference 2"; its href and id (#fn2, fnref2:1) stay as they are, so each back-link still returns to
+ * its own marker.
+ */
+export function labelCitations(tree: Root): number {
+  let changed = 0;
+  for (const sup of elements(tree, "sup")) {
+    if (!hasClass(sup, "footnote-ref")) continue;
+    for (const link of sup.children) {
+      if (!isElement(link, "a")) continue;
+      const digits = /^#fn(\d+)$/u.exec(String(link.properties.href ?? ""))?.[1];
+      if (digits === undefined) continue;
+      const number = Number(digits);
+      const label = `[${number}]`;
+      const name = `Reference ${number}`;
+      if (link.properties.ariaLabel === name && link.children.length === 1 && text(link) === label) continue;
+      link.properties = { ...link.properties, ariaLabel: name };
+      link.children = [{ type: "text", value: label }];
+      changed += 1;
+    }
+  }
+  return changed;
+}
+
+const HEADING = /^h[1-6]$/u;
+
+/**
+ * Tables scroll sideways in a focusable region (.table-scroll, globals.css), so a wide one never
+ * widens the page and a keyboard can scroll it (Safari does not focus a scrolling area on its own).
+ * The region is named after the nearest heading above the table, "Table: Threat model", numbered
+ * when that name would serve several tables ("Table 1: Results", "Table 2: Results"); a table above
+ * the first heading is "Table <n>", its place among the post's tables. A table named after a
+ * heading gets the name as a visually hidden caption too, which names the table itself, unless it
+ * has a caption (the sanitizer allows none; a bare number would name nothing). A table already in a
+ * region (prepared before) keeps it.
+ */
+/** ``element`` without its citation markers (sup.footnote-ref), so a heading names a table by its words. */
+function withoutCitations(element: Element): Element {
+  const children = element.children
+    .filter((child) => !(child.type === "element" && child.tagName === "sup" && hasClass(child, "footnote-ref")))
+    .map((child) => (child.type === "element" ? withoutCitations(child) : child));
+  return { ...element, children };
+}
+
+export function scrollTables(tree: Root): number {
+  const tables: { table: Element; parent: Root | Element; heading?: string }[] = [];
+  let heading: string | undefined;
+  const visit = (parent: Root | Element) => {
+    for (const child of parent.children) {
+      if (child.type !== "element") continue;
+      if (HEADING.test(child.tagName)) {
+        heading = text(withoutCitations(child)).replace(/\s+/gu, " ").trim() || undefined;
+        continue;
+      }
+      if (child.tagName === "table") tables.push({ table: child, parent, heading });
+      visit(child);
+    }
+  };
+  visit(tree);
+
+  const perHeading = new Map<string, number>();
+  for (const { heading: name } of tables) if (name) perHeading.set(name, (perHeading.get(name) ?? 0) + 1);
+  const numbered = new Map<string, number>();
+  let changed = 0;
+  tables.forEach(({ table, parent, heading: name }, index) => {
+    let label = `Table ${index + 1}`;
+    if (name) {
+      const nth = (numbered.get(name) ?? 0) + 1;
+      numbered.set(name, nth);
+      label = (perHeading.get(name) ?? 0) > 1 ? `Table ${nth}: ${name}` : `Table: ${name}`;
+    }
+    const region = { className: ["table-scroll"], tabIndex: 0, role: "region", ariaLabel: label };
+    if (parent.type === "element" && parent.tagName === "div" && hasClass(parent, "table-scroll")) {
+      if (parent.properties.ariaLabel !== label) {
+        parent.properties = { ...parent.properties, ...region };
+        changed += 1;
+      }
+    } else {
+      parent.children[parent.children.indexOf(table)] = { type: "element", tagName: "div", properties: region, children: [table] };
+      changed += 1;
+    }
+    if (name && !table.children.some((child) => isElement(child, "caption"))) {
+      table.children.unshift({
+        type: "element",
+        tagName: "caption",
+        properties: { className: ["sr-only"] },
+        children: [{ type: "text", value: label }],
+      });
+      changed += 1;
+    }
+  });
+  return changed;
+}
+
+/**
+ * Code blocks scroll sideways too (globals.css): each <pre> becomes focusable, a region named "Code
+ * sample <n>" (its place among the post's code blocks). Chrome and Firefox make scrollable areas
+ * focusable on their own; Safari does not. A code block with a role (prepared before) keeps it.
+ */
+export function scrollCode(tree: Root): number {
+  let changed = 0;
+  elements(tree, "pre").forEach((pre, index) => {
+    if (pre.properties.role !== undefined) return;
+    pre.properties = { tabIndex: 0, role: "region", ariaLabel: `Code sample ${index + 1}`, ...pre.properties };
+    changed += 1;
+  });
+  return changed;
+}
+
 export interface ArticleHtmlOptions {
   /** The post's images with width variants (BlogPostMeta.imageVariants): their srcsets. */
   imageVariants?: ReadonlyMap<string, ImageVariant[]>;
 }
 
+/** HTML with something to prepare: footnotes and their markers, tables, images, checklists, code. */
+const PREPARED = /footnote|<(?:table|img|input|pre)\b/u;
+
 export function prepareArticleHtml(html: string, options: ArticleHtmlOptions = {}): ArticleParts {
-  const hasFootnotes = html.includes("footnotes");
-  if (!hasFootnotes && !html.includes("<table") && !html.includes("<img")) return { body: html, references: [] };
+  if (!PREPARED.test(html)) return { body: html, references: [] };
   const tree = parseArticleHtml(html);
-  const references = hasFootnotes ? extractReferences(tree) : [];
+  const references = html.includes("footnotes") ? extractReferences(tree) : [];
   const changed =
     dropOffsiteImages(tree) +
     markRowHeaders(tree) +
@@ -270,6 +441,10 @@ export function prepareArticleHtml(html: string, options: ArticleHtmlOptions = {
     responsiveImages(tree, options.imageVariants) +
     lazyImages(tree) +
     scrollWideDiagrams(tree) +
+    taskListBoxes(tree) +
+    labelCitations(tree) +
+    scrollTables(tree) +
+    scrollCode(tree) +
     references.length;
   return { body: changed > 0 ? serializeArticleHtml(tree) : html, references };
 }
