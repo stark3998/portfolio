@@ -6,7 +6,12 @@
 #
 # Usage: scripts/deploy-aca.sh [options] [command ...]
 #
-# Commands (default: build update wait; with --skip-build: image-exists update wait):
+# Commands (default: freeze build update wait; with --skip-build: freeze image-exists update wait):
+#   freeze        refuse to deploy inside a publish window (America/New_York): Monday 08:30-09:30
+#                 and Tuesday-Thursday 09:30-12:30, unless --force. Every deploy restarts the
+#                 container app Blog Writer shares, so the windows are Blog Writer's own
+#                 (scripts/deploy-v2.sh in the Blog-Writer repository): keep the two copies equal.
+#                 Needs no Azure access, so the workflow runs it before signing in.
 #   build         az acr build of the repository root: portfolio:<tag>
 #   image-exists  check that portfolio:<tag> is in the registry (before a rollback)
 #   update        az containerapp update --container-name portfolio --image <registry>/portfolio:<tag>
@@ -24,6 +29,7 @@
 #       --site-url URL          [NEXT_PUBLIC_SITE_URL]  canonical site URL baked into the build
 #                               (default https://jatinmadan.com)
 #       --skip-build                                    deploy an existing tag (rollback)
+#   -f, --force                 [DEPLOY_FORCE=true]     deploy inside a publish window
 #   -h, --help
 # Also: ACR_LOGIN_SERVER (default: read from the registry), DEPLOY_WAIT_TIMEOUT_S (900), and the
 # build-time IDs, which next build inlines into the pages (not set or empty: left out of them):
@@ -52,6 +58,7 @@ readonly NAME_PATTERN='^[A-Za-z0-9][A-Za-z0-9._()-]{0,89}$'
 # A build-time ID as the pages use it: the value alone (a GA4 or Clarity ID, a verification token).
 readonly ID_PATTERN='^[A-Za-z0-9_-]{1,128}$'
 readonly BUILD_IDS="GA_MEASUREMENT_ID CLARITY_PROJECT_ID GOOGLE_SITE_VERIFICATION BING_SITE_VERIFICATION"
+readonly TIMEZONE="America/New_York"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 
@@ -69,6 +76,7 @@ CLARITY_PROJECT_ID=${NEXT_PUBLIC_CLARITY_PROJECT_ID:-${CLARITY_PROJECT_ID:-}}
 GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-${GOOGLE_SITE_VERIFICATION:-}}
 BING_SITE_VERIFICATION=${NEXT_PUBLIC_BING_SITE_VERIFICATION:-${BING_SITE_VERIFICATION:-}}
 SKIP_BUILD=false
+DEPLOY_FORCE=${DEPLOY_FORCE:-false}
 COMMANDS=""
 WORK_DIR=""
 
@@ -123,14 +131,44 @@ parse_args() {
       -t | --tag) need_value "$1" $#; TAG=$2; shift 2 ;;
       --site-url) need_value "$1" $#; SITE_URL=$2; shift 2 ;;
       --skip-build) SKIP_BUILD=true; shift ;;
+      -f | --force) DEPLOY_FORCE=true; shift ;;
       -h | --help) usage; exit 0 ;;
       -*) die "unknown option: $1 (see --help)" ;;
-      build | image-exists | update | wait) COMMANDS="$COMMANDS $1"; shift ;;
+      freeze | build | image-exists | update | wait) COMMANDS="$COMMANDS $1"; shift ;;
       *) die "unknown command: $1 (see --help)" ;;
     esac
   done
   if [[ -z "$COMMANDS" ]]; then
-    if [[ "$SKIP_BUILD" == true ]]; then COMMANDS="image-exists update wait"; else COMMANDS="build update wait"; fi
+    if [[ "$SKIP_BUILD" == true ]]; then COMMANDS="freeze image-exists update wait"; else COMMANDS="freeze build update wait"; fi
+  fi
+  case "$DEPLOY_FORCE" in
+    true | 1 | yes) DEPLOY_FORCE=true ;;
+    *) DEPLOY_FORCE=false ;;
+  esac
+}
+
+# --- freeze -------------------------------------------------------------------------------------
+
+# Prints the publish window a moment falls in, or nothing. $1: ISO weekday (1 = Monday), $2: HHMM,
+# both in America/New_York. Windows are half-open: 09:30 on a Monday is already outside.
+freeze_window() {
+  local day=$1 hhmm=$((10#$2))
+  if [[ "$day" == 1 ]] && ((hhmm >= 830 && hhmm < 930)); then
+    printf 'Monday 08:30-09:30\n'
+  elif [[ "$day" == [234] ]] && ((hhmm >= 930 && hhmm < 1230)); then
+    printf 'Tuesday-Thursday 09:30-12:30\n'
+  fi
+}
+
+cmd_freeze() {
+  local window
+  window=$(freeze_window "$(TZ="$TIMEZONE" date +%u)" "$(TZ="$TIMEZONE" date +%H%M)")
+  if [[ -z "$window" ]]; then
+    log "Deploy freeze: outside the publish windows."
+  elif [[ "$DEPLOY_FORCE" == true ]]; then
+    log "Deploy freeze: inside the $window publish window ($TIMEZONE); continuing (--force)."
+  else
+    die "Deploy freeze: inside the $window publish window ($TIMEZONE). Deploy after it ends, or re-run with --force (workflow input: force)."
   fi
 }
 
@@ -298,6 +336,11 @@ cmd_wait() {
 
 main() {
   parse_args "$@"
+  # The freeze needs no tools or Azure access: check it first, and stop when it is all there is.
+  if for_commands freeze; then
+    cmd_freeze
+    [[ "$COMMANDS" != " freeze" ]] || return 0
+  fi
   need_tools az git jq
   WORK_DIR=$(mktemp -d)
   trap 'rm -rf "$WORK_DIR"' EXIT
@@ -306,6 +349,7 @@ main() {
   local command
   for command in $COMMANDS; do
     case "$command" in
+      freeze) ;; # checked above
       build) cmd_build ;;
       image-exists) cmd_image_exists ;;
       update) cmd_update ;;
@@ -314,4 +358,7 @@ main() {
   done
 }
 
-main "$@"
+# Sourcing the file (tests) defines the functions without running anything.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

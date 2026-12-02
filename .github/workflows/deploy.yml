@@ -15,6 +15,10 @@ on:
     branches: [master]
   workflow_dispatch:
     inputs:
+      force:
+        description: "Deploy even inside a publish window (skips the deploy-freeze check)"
+        type: boolean
+        default: false
       rollback_to:
         description: "Roll back to this existing image tag (portfolio:<tag>) instead of building"
         type: string
@@ -46,6 +50,7 @@ jobs:
       RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
       CONTAINER_APP: ${{ vars.CONTAINER_APP }}
       ROLLBACK_TO: ${{ inputs.rollback_to }}
+      DEPLOY_FORCE: ${{ inputs.force && 'true' || 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,6 +58,11 @@ jobs:
           # The commit CI tested (a workflow_run event's github.sha is the branch head).
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+
+      # Every deploy restarts the container app Blog Writer shares: never inside its publish windows
+      # (Monday 08:30-09:30 and Tuesday-Thursday 09:30-12:30, America/New_York) unless forced.
+      - name: Deploy-freeze check
+        run: scripts/deploy-aca.sh freeze
 
       - name: Azure login (OIDC, portfolio-deploy identity)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -74,4 +84,4 @@ jobs:
 
       - name: Roll back to an existing image
         if: ${{ inputs.rollback_to }}
-        run: scripts/deploy-aca.sh --skip-build --tag "$ROLLBACK_TO"
+        run: scripts/deploy-aca.sh --skip-build --tag "$ROLLBACK_TO" image-exists update wait

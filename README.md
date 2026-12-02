@@ -231,7 +231,7 @@ The image (`Dockerfile`): `node:24-bookworm-slim` pinned by digest, `npm ci` and
 ### GitHub Actions
 
 - **`.github/workflows/ci.yml`** (pull requests and pushes to `master`): `npm ci`, lint, unit tests, `npm run build` with `BLOG_SOURCE=fixtures` and no Azure access, and the standalone smoke test.
-- **`.github/workflows/deploy.yml`** (after CI succeeds on a push to `master`, or run by hand from `master`): signs in to Azure with GitHub OIDC, builds `portfolio:<short sha>-<UTC time>` in the registry with `az acr build`, runs `az containerapp update --container-name portfolio --image ...`, and waits until the new revision runs it. A manual run can roll back to an existing tag (`rollback_to`).
+- **`.github/workflows/deploy.yml`** (after CI succeeds on a push to `master`, or run by hand from `master`): signs in to Azure with GitHub OIDC, builds `portfolio:<short sha>-<UTC time>` in the registry with `az acr build`, runs `az containerapp update --container-name portfolio --image ...`, and waits until the new revision runs it. A manual run can roll back to an existing tag (`rollback_to`). Every deploy restarts the container app Blog Writer shares, so a deploy-freeze check refuses to start inside Blog Writer's publish windows (Monday 08:30-09:30 and Tuesday-Thursday 09:30-12:30, America/New_York): re-run after the window, or run the workflow by hand with `force` (`scripts/deploy-aca.sh --force` from a laptop).
 
 The job runs in the **`deploy`** environment: the federated credential of the **portfolio-deploy** managed identity trusts `repo:<owner>/portfolio:environment:deploy` (any other subject fails the sign-in). Settings → Environments → `deploy`:
 
